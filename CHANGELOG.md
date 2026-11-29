@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v25 · 2026-11-29 · Neues Aquariummon: Eisvogi
+
+**Eisvogi** (Typ Luft) ist ein flinker Stoßtaucher mit türkisblauem Rücken und orangem Bauch. Es lauert auf einem Ast über dem Wasser und schlägt mit den neuen Attacken **Stoßtauchen** und **Schillergefieder** (erhöht die Initiative) zu. Vorbild ist der **Eisvogel**, der an klaren Bächen rund um den Bodensee jagt und seine Brutröhren in steile Uferwände gräbt. Ab Lv3 entwickelt sich Eisvogi zu **Azurschwinge**.
+
+**So findest du es:** Beim Angeln in Ravensburg (an der Schussen); Steckbrief im 📖 Seebuch.
+
 ## v24 · 2026-11-29 · Reisebilanz
 
 Im 🎒-Tab fasst die neue Karte **📊 Reisebilanz** die eigene Reise zusammen: Spieltage, Fänge, Arten im Seebuch, Schillernde, Angelrekorde, Wahrzeichen, Truhen, Köder, Erfolge, Tagesaufträge und Schnäppchen. Spieltage werden ab dieser Version mit dem Tagesgeschenk gezählt. Neuer Erfolg **„Seebär“** für 7 Spieltage.

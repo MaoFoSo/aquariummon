@@ -47,9 +47,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v22 · 2026-11-27 · NEU: Lautstärke – im Menü schaltet ein 🔉-Knopf die Gesamtlautstärke in vier Stufen (25 / 50 / 75 / 100 %); die Einstellung wird im Spielstand gespeichert.
    v23 · 2026-11-28 · NEU: Wochenend-Glück – samstags und sonntags sind schillernde Aquariummon doppelt so häufig (1/8 statt 1/16); Hinweis beim Tagesgeschenk, im 🗺️-Atlas und im 📖 Seebuch; neuer Erfolg „Sonntagskind“ für einen schillernden Fang am Wochenende.
    v24 · 2026-11-29 · NEU: Reisebilanz – im 🎒-Tab fasst eine Karte die eigene Reise zusammen (Spieltage, Fänge, Arten, Schillernde, Angelrekorde, Wahrzeichen, Truhen, Köder, Erfolge, Aufträge, Schnäppchen); Spieltage werden ab jetzt gezählt; neuer Erfolg „Seebär“ für 7 Spieltage.
+   v25 · 2026-11-29 · NEU: Aquariummon Eisvogi (Luft, Vorbild Eisvogel) – flinker Stoßtaucher mit Schillergefieder, beißt beim Angeln in Ravensburg (Schussen); entwickelt sich zu Azurschwinge.
 */
 try{
-const GAME_VERSION = "v24";
+const GAME_VERSION = "v25";
 const {
   useState,
   useEffect,
@@ -652,10 +653,21 @@ const MONS = {
     spd: 18,
     catch: 22,
     moves: ["Schlängeln", "Stromschlag", "Glitschhaut", "Tiefentauchen"]
+  },
+  eisvogi: {
+    name: "Eisvogi",
+    type: "Luft",
+    color: "#06b6d4",
+    maxHp: 34,
+    atk: 19,
+    def: 9,
+    spd: 22,
+    catch: 40,
+    moves: ["Schnabelhieb", "Stoßtauchen", "Schillergefieder", "Sturzflug"]
   }
 };
 // Entwicklungen der neuen Arten: Werte aus der Basis abgeleitet, Sprite = veredelte Basisform
-[["schnecki", "spiralon", "Spiralon", 30], ["velvetto", "velvaris", "Velvaris", -40], ["muschelix", "perlmuttor", "Perlmuttor", 200], ["wurmli", "wurmodon", "Wurmodon", -60], ["moewix", "sturmwix", "Sturmwix", 190], ["haubi", "haubenkoenig", "Haubenkönig", 30], ["libella", "libellara", "Libellara", 60], ["laeufi", "laeufurio", "Läufurio", -70], ["krebsor", "krebsidon", "Krebsidon", 25], ["aalwyn", "voltaal", "Voltaal", -30]].forEach(([b, k, n, hue]) => {
+[["schnecki", "spiralon", "Spiralon", 30], ["velvetto", "velvaris", "Velvaris", -40], ["muschelix", "perlmuttor", "Perlmuttor", 200], ["wurmli", "wurmodon", "Wurmodon", -60], ["moewix", "sturmwix", "Sturmwix", 190], ["haubi", "haubenkoenig", "Haubenkönig", 30], ["libella", "libellara", "Libellara", 60], ["laeufi", "laeufurio", "Läufurio", -70], ["krebsor", "krebsidon", "Krebsidon", 25], ["aalwyn", "voltaal", "Voltaal", -30], ["eisvogi", "azurschwinge", "Azurschwinge", 25]].forEach(([b, k, n, hue]) => {
   const B = MONS[b];
   MONS[k] = {
     name: n,
@@ -688,7 +700,8 @@ const EVO = {
   libella: "libellara",
   laeufi: "laeufurio",
   krebsor: "krebsidon",
-  aalwyn: "voltaal"
+  aalwyn: "voltaal",
+  eisvogi: "azurschwinge"
 };
 const STARTER_EVOS = ["koidrako", "barrakoloss", "salmorai"];
 const EVOLVED_KEYS = Object.values(EVO);
@@ -846,6 +859,13 @@ const MOVES = {
   "Sturzflug": {
     p: 45
   },
+  "Stoßtauchen": {
+    p: 48
+  },
+  "Schillergefieder": {
+    p: 0,
+    buff: "spd"
+  },
   "Federkamm": {
     p: 0,
     buff: "def"
@@ -965,7 +985,7 @@ const CITIES = [{
   y: 5,
   ex: 20,
   ey: 6,
-  wild: ["forellius", "barschi"],
+  wild: ["forellius", "barschi", "eisvogi"],
   boss: {
     name: "Rivale Yuri",
     mons: ["zanderex", "welsemoth", "hechtaris"],
@@ -1178,7 +1198,8 @@ const DEX_INFO = {
   libella: "Schwirrt an sonnigen Tagen über das Wasser. Ihre Flügel glitzern wie Glas.",
   laeufi: "Läuft auf der Wasseroberfläche, ohne einzusinken. Läufi spürt jede Welle mit den Beinen.",
   krebsor: "Ein grantiger Flusskrebs, der gern im Nebel auftaucht. Seine Scheren knacken Nüsse.",
-  aalwyn: "Ein geheimnisvoller Aal der Tiefe. Aalwyn lädt kleine Funken auf und taucht im Nebel auf."
+  aalwyn: "Ein geheimnisvoller Aal der Tiefe. Aalwyn lädt kleine Funken auf und taucht im Nebel auf.",
+  eisvogi: "Sitzt still auf einem Ast über dem Bach und stößt blitzschnell ins Wasser. Wie sein Vorbild, der Eisvogel, brütet es in selbst gegrabenen Röhren in steilen Uferwänden."
 };
 function dexLocations(k) {
   const out = [];
@@ -1264,7 +1285,7 @@ function questCard(p) {
 const FISH_LEN = {
   karpfi: 60, hechtus: 85, barschi: 28, forellius: 45, welsio: 150, zanderan: 65,
   schnecki: 4.5, velvetto: 12, muschelix: 9, wurmli: 15, moewix: 42, haubi: 48,
-  libella: 7, laeufi: 1.4, krebsor: 13, aalwyn: 75
+  libella: 7, laeufi: 1.4, krebsor: 13, aalwyn: 75, eisvogi: 17
 };
 function rollFishSize(k, perfect) {
   const base = FISH_LEN[k] || 30;
@@ -4470,6 +4491,123 @@ function MonSprite({
     }), /*#__PURE__*/React.createElement("circle", {
       cx: "12.4",
       cy: "8.4",
+      r: "0.9",
+      fill: "#fff"
+    })),
+    eisvogi: /*#__PURE__*/React.createElement("svg", {
+      viewBox: "0 0 100 72",
+      width: size,
+      overflow: "visible"
+    }, /*#__PURE__*/React.createElement("defs", null, /*#__PURE__*/React.createElement("linearGradient", {
+      id: gid,
+      x1: "0%",
+      y1: "0%",
+      x2: "0%",
+      y2: "100%"
+    }, /*#__PURE__*/React.createElement("stop", {
+      offset: "0%",
+      stopColor: "#22d3ee"
+    }), /*#__PURE__*/React.createElement("stop", {
+      offset: "100%",
+      stopColor: "#0369a1"
+    }))), /*#__PURE__*/React.createElement("path", {
+      d: "M4,63 Q50,57 96,59",
+      fill: "none",
+      stroke: "#78350f",
+      strokeWidth: "4",
+      strokeLinecap: "round"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M24,40 L6,50 L11,55 L28,46 Z",
+      fill: "#0e7490",
+      stroke: "#164e63",
+      strokeWidth: "1.2"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "42",
+      cy: "39",
+      rx: "21",
+      ry: "15",
+      fill: `url(#${gid})`,
+      stroke: "#0c4a6e",
+      strokeWidth: "1.5"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "47",
+      cy: "47",
+      rx: "14",
+      ry: "8",
+      fill: "#f97316"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M28,33 Q44,24 57,36 Q45,46 28,41 Z",
+      fill: "#0284c7",
+      stroke: "#075985",
+      strokeWidth: "1.2"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "38",
+      cy: "33",
+      r: "1.3",
+      fill: "#a5f3fc"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "45",
+      cy: "35",
+      r: "1.3",
+      fill: "#a5f3fc"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "41",
+      cy: "38",
+      r: "1.1",
+      fill: "#a5f3fc"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M44,54 L43,61 M51,54 L51,61",
+      stroke: "#ea580c",
+      strokeWidth: "2.2",
+      strokeLinecap: "round"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "64",
+      cy: "26",
+      r: "13",
+      fill: `url(#${gid})`,
+      stroke: "#0c4a6e",
+      strokeWidth: "1.5"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "59",
+      cy: "19",
+      r: "1.1",
+      fill: "#a5f3fc"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "64",
+      cy: "16",
+      r: "1.1",
+      fill: "#a5f3fc"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "69",
+      cy: "17",
+      r: "1.1",
+      fill: "#a5f3fc"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "65",
+      cy: "30",
+      rx: "6.5",
+      ry: "3.6",
+      fill: "#fb923c"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "59",
+      cy: "35",
+      rx: "4",
+      ry: "2.4",
+      fill: "#fff"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M74,23 L99,28 L74,31 Z",
+      fill: "#1c1917",
+      stroke: "#0c0a09",
+      strokeWidth: "0.8",
+      strokeLinejoin: "round"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "69",
+      cy: "23",
+      r: "2.7",
+      fill: "#0f172a"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "69.9",
+      cy: "22.2",
       r: "0.9",
       fill: "#fff"
     })),
