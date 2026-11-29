@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v24 · 2026-11-29 · Reisebilanz
+
+Im 🎒-Tab fasst die neue Karte **📊 Reisebilanz** die eigene Reise zusammen: Spieltage, Fänge, Arten im Seebuch, Schillernde, Angelrekorde, Wahrzeichen, Truhen, Köder, Erfolge, Tagesaufträge und Schnäppchen. Spieltage werden ab dieser Version mit dem Tagesgeschenk gezählt. Neuer Erfolg **„Seebär“** für 7 Spieltage.
+
+**So findest du es:** Menü → 🎒-Tab, unter dem Tagesauftrag.
+
 ## v23 · 2026-11-28 · Wochenend-Glück
 
 Samstags und sonntags sind schillernde Aquariummon doppelt so häufig (1/8 statt 1/16) – in der Oberwelt, beim Angeln und unter Wasser. Am Wochenende weist eine Meldung beim Tagesgeschenk darauf hin, außerdem stehen Hinweise im 🗺️-Atlas (unter der Woche: wann es wieder so weit ist) und im 📖 Seebuch. Neuer Erfolg **„Sonntagskind“** für einen schillernden Fang am Wochenende.
