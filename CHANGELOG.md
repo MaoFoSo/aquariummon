@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v26 · 2026-11-30 · Adventskalender
+
+Vom 1. bis 24. Dezember öffnet sich im 🎒-Tab jeden Tag ein Türchen mit Perlen oder Items – am Nikolaustag (🎅) und an Heiligabend (⭐) mit Extra-Geschenk. Verpasste Türchen lassen sich bis Silvester nachholen; schon jetzt zählt der Kalender die Tage bis zum 1. Dezember herunter. Neuer Erfolg **„Türchenöffner“** für 12 geöffnete Türchen.
+
+**So findest du es:** Menü → 🎒-Tab, ganz oben.
+
 ## v25 · 2026-11-29 · Neues Aquariummon: Eisvogi
 
 **Eisvogi** (Typ Luft) ist ein flinker Stoßtaucher mit türkisblauem Rücken und orangem Bauch. Es lauert auf einem Ast über dem Wasser und schlägt mit den neuen Attacken **Stoßtauchen** und **Schillergefieder** (erhöht die Initiative) zu. Vorbild ist der **Eisvogel**, der an klaren Bächen rund um den Bodensee jagt und seine Brutröhren in steile Uferwände gräbt. Ab Lv3 entwickelt sich Eisvogi zu **Azurschwinge**.
