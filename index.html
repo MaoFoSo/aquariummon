@@ -48,9 +48,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v23 · 2026-11-28 · NEU: Wochenend-Glück – samstags und sonntags sind schillernde Aquariummon doppelt so häufig (1/8 statt 1/16); Hinweis beim Tagesgeschenk, im 🗺️-Atlas und im 📖 Seebuch; neuer Erfolg „Sonntagskind“ für einen schillernden Fang am Wochenende.
    v24 · 2026-11-29 · NEU: Reisebilanz – im 🎒-Tab fasst eine Karte die eigene Reise zusammen (Spieltage, Fänge, Arten, Schillernde, Angelrekorde, Wahrzeichen, Truhen, Köder, Erfolge, Aufträge, Schnäppchen); Spieltage werden ab jetzt gezählt; neuer Erfolg „Seebär“ für 7 Spieltage.
    v25 · 2026-11-29 · NEU: Aquariummon Eisvogi (Luft, Vorbild Eisvogel) – flinker Stoßtaucher mit Schillergefieder, beißt beim Angeln in Ravensburg (Schussen); entwickelt sich zu Azurschwinge.
+   v26 · 2026-11-30 · NEU: Adventskalender – vom 1. bis 24. Dezember öffnet sich im 🎒-Tab jeden Tag ein Türchen mit Perlen oder Items (verpasste Türchen lassen sich bis Silvester nachholen; Nikolaus und Heiligabend mit Extra-Geschenk); neuer Erfolg „Türchenöffner“ für 12 Türchen.
 */
 try{
-const GAME_VERSION = "v25";
+const GAME_VERSION = "v26";
 const {
   useState,
   useEffect,
@@ -1179,6 +1180,7 @@ const ACHIEVEMENTS = [
   {id:"schnaeppchen",ico:"🏷️",name:"Schnäppchenjäger",desc:"Kaufe 10 Angebote des Tages im Aquariummon-Center.",test:p=>(p.dealCount||0)>=10},
   {id:"sonntagskind",ico:"🌟",name:"Sonntagskind",desc:"Fange am Wochenende ein schillerndes Aquariummon.",test:p=>(p.weekendShiny||0)>=1},
   {id:"seebaer",ico:"⚓",name:"Seebär",desc:"Spiele an 7 verschiedenen Tagen (Reisebilanz im 🎒-Tab).",test:p=>(p.playDays||0)>=7},
+  {id:"tuerchen",ico:"🎄",name:"Türchenöffner",desc:"Öffne 12 Türchen im Adventskalender (🎒-Tab, Dezember).",test:p=>(p.advent||[]).length>=12},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* DEX-STECKBRIEFE (v9) */
@@ -1244,6 +1246,38 @@ function questTarget(dateStr) {
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
   return BASE_KEYS[h % BASE_KEYS.length];
+}
+/* ADVENTSKALENDER (v26): 1.–24. Dezember je ein Türchen; Nachholen bis 31.12. */
+function adventGift(day) {
+  if (day === 24) return { perlen: 200, item: "beleber", n: 2 };
+  if (day === 6) return { perlen: 60, item: "supertrank", n: 1 };
+  const cyc = [{ perlen: 40 }, { perlen: 20, item: "heiltrank", n: 1 }, { perlen: 30, item: "koederdose", n: 1 }, { perlen: 50 }, { perlen: 20, item: "profikoeder", n: 1 }];
+  return cyc[(day - 1) % cyc.length];
+}
+const adventGiftText = g => "💰" + g.perlen + (g.item ? " + " + ITEMS[g.item].ico + "×" + g.n : "");
+function adventState(d) {
+  d = d || new Date();
+  const m = d.getMonth(), day = d.getDate(), y = d.getFullYear();
+  if (m === 11) return { show: true, open: Math.min(day, 24), year: y, days: 0 };
+  if (m === 10 && day >= 23) return { show: true, open: 0, year: y, days: 31 - day + 0 };
+  return { show: false, open: 0, year: y, days: 0 };
+}
+function adventCard(p, onOpen) {
+  const E = React.createElement, st = adventState();
+  if (!st.show) return null;
+  const done = (p.advent || []).filter(id => String(id).startsWith(st.year + "-"));
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#1a0a0a", border: "1px solid #ef444477", borderRadius: 5 } },
+    E("div", { style: { color: "#fca5a5", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 4 } }, "🎄 Adventskalender ", st.year, " – ", done.length, "/24 geöffnet"),
+    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginBottom: 6, lineHeight: 1.8 } }, st.open ? "Jeden Tag bis Heiligabend ein Türchen – verpasste kannst du bis Silvester nachholen." : "Ab 1. Dezember öffnet sich hier jeden Tag ein Türchen" + (st.days === 1 ? " – schon morgen!" : " – noch " + st.days + " Tage.")),
+    E("div", { style: { display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4 } },
+      Array.from({ length: 24 }, (_, i) => {
+        const day = i + 1, id = st.year + "-" + day, isDone = done.includes(id), can = !isDone && day <= st.open;
+        return E("button", { key: day, disabled: !can, title: can ? adventGiftText(adventGift(day)) : "", onClick: () => can && onOpen && onOpen(day),
+          style: { padding: "5px 0", borderRadius: 4, cursor: can ? "pointer" : "default", fontFamily: "inherit", fontSize: "clamp(4px,.75vw,7px)",
+            background: isDone ? "#14532d" : can ? "#7f1d1d" : "#1e1b1b", color: isDone ? "#86efac" : can ? "#fde68a" : "#57534e",
+            border: "1px solid " + (isDone ? "#22c55e88" : can ? "#fbbf24" : "#292524"), boxShadow: can ? "0 0 6px #fbbf2466" : "none" } },
+          isDone ? "✓" : day === 24 ? "⭐" : day === 6 ? "🎅" : day);
+      })));
 }
 /* REISEBILANZ (v24): Statistik-Karte im 🎒-Tab */
 function statsCard(p) {
@@ -8065,7 +8099,8 @@ function MenuScreen({
   onAudio,
   onUseItem,
   onClaimAch,
-  onVolume
+  onVolume,
+  onAdvent
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -8376,7 +8411,7 @@ function MenuScreen({
       marginBottom: 8,
       lineHeight: 1.8
     }
-  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), questCard(player), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), adventCard(player, onAdvent), questCard(player), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#334155",
       fontSize: "clamp(4px,.8vw,7px)",
@@ -10955,7 +10990,8 @@ function AquariumMon() {
       dealCount: 0,
       achClaimed: [],
       weekendShiny: 0,
-      playDays: 0
+      playDays: 0,
+      advent: []
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -11023,6 +11059,7 @@ function AquariumMon() {
       achClaimed: [],
       weekendShiny: 0,
       playDays: 0,
+      advent: [],
       ...s
     };
     merged.items = {
@@ -11436,6 +11473,20 @@ function AquariumMon() {
     });
     AUDIO.sfx("heal");
   }
+  function openAdvent(day) {
+    const st = adventState();
+    const id = st.year + "-" + day;
+    if (!player || day > st.open || (player.advent || []).includes(id)) return;
+    const g = adventGift(day);
+    AUDIO.sfx("levelup");
+    showToast("🎄 Türchen " + day + ": " + adventGiftText(g) + (g.item ? " " + ITEMS[g.item].name : ""), 3600);
+    setPlayer(p => {
+      if (!p || (p.advent || []).includes(id)) return p;
+      const items = { ...(p.items || {}) };
+      if (g.item) items[g.item] = (items[g.item] || 0) + g.n;
+      return { ...p, advent: [...(p.advent || []), id], perlen: (p.perlen || 0) + g.perlen, items };
+    });
+  }
   function claimAch(ids) {
     const open = achOpen(player).filter(id => ids.includes(id));
     if (!open.length) return;
@@ -11809,7 +11860,8 @@ function AquariumMon() {
     } : p),
     onUseItem: useItemOn,
     onClaimAch: claimAch,
-    onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p)
+    onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p),
+    onAdvent: openAdvent
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
