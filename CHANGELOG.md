@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v27 · 2026-12-01 · Schneefall
+
+Im Winter (Dezember bis Februar) fällt in einem Teil der Niederschlagsphasen **Schnee** statt Regen: Flocken rieseln über Oberwelt und Städte, die Wetteranzeige und der Wetterbericht im 🗺️-Atlas zeigen ❄️. Beim Angeln im Schnee sind die Fänge 10 % größer – gute Zeit für neue Angelrekorde.
+
+**So findest du es:** Oberwelt (Wetteranzeige oben links) und Menü → 🗺️ Atlas → Wetterbericht.
+
 ## v26 · 2026-11-30 · Adventskalender
 
 Vom 1. bis 24. Dezember öffnet sich im 🎒-Tab jeden Tag ein Türchen mit Perlen oder Items – am Nikolaustag (🎅) und an Heiligabend (⭐) mit Extra-Geschenk. Verpasste Türchen lassen sich bis Silvester nachholen; schon jetzt zählt der Kalender die Tage bis zum 1. Dezember herunter. Neuer Erfolg **„Türchenöffner“** für 12 geöffnete Türchen.

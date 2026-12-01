@@ -49,9 +49,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v24 · 2026-11-29 · NEU: Reisebilanz – im 🎒-Tab fasst eine Karte die eigene Reise zusammen (Spieltage, Fänge, Arten, Schillernde, Angelrekorde, Wahrzeichen, Truhen, Köder, Erfolge, Aufträge, Schnäppchen); Spieltage werden ab jetzt gezählt; neuer Erfolg „Seebär“ für 7 Spieltage.
    v25 · 2026-11-29 · NEU: Aquariummon Eisvogi (Luft, Vorbild Eisvogel) – flinker Stoßtaucher mit Schillergefieder, beißt beim Angeln in Ravensburg (Schussen); entwickelt sich zu Azurschwinge.
    v26 · 2026-11-30 · NEU: Adventskalender – vom 1. bis 24. Dezember öffnet sich im 🎒-Tab jeden Tag ein Türchen mit Perlen oder Items (verpasste Türchen lassen sich bis Silvester nachholen; Nikolaus und Heiligabend mit Extra-Geschenk); neuer Erfolg „Türchenöffner“ für 12 Türchen.
+   v27 · 2026-12-01 · NEU: Schneefall – im Winter (Dezember bis Februar) fällt in einem Teil der Niederschlagsphasen Schnee statt Regen: Flocken in Oberwelt und Städten, ❄️ in Wetteranzeige und Wetterbericht; beim Angeln im Schnee sind die Fänge 10 % größer.
 */
 try{
-const GAME_VERSION = "v26";
+const GAME_VERSION = "v27";
 const {
   useState,
   useEffect,
@@ -1206,7 +1207,7 @@ const DEX_INFO = {
 function dexLocations(k) {
   const out = [];
   CITIES.forEach(c => { if ((c.wild || []).includes(k)) out.push("🎣 " + c.name); });
-  Object.keys(WEATHER_GUESTS).forEach(w => { if (WEATHER_GUESTS[w].includes(k)) out.push({ klar: "🌤️ bei Klar", wolken: "☁️ bei Wolken", regen: "🌧️ bei Regen", nebel: "🌫️ bei Nebel" }[w]); });
+  Object.keys(WEATHER_GUESTS).forEach(w => { if (WEATHER_GUESTS[w].includes(k)) out.push({ klar: "🌤️ bei Klar", wolken: "☁️ bei Wolken", regen: "🌧️ bei Regen", nebel: "🌫️ bei Nebel", schnee: "❄️ bei Schnee" }[w]); });
   Object.keys(TIME_GUESTS).forEach(ph => { if (TIME_GUESTS[ph].includes(k)) out.push((TIME_ICO[ph] || "") + " bei " + ph); });
   return out;
 }
@@ -1323,7 +1324,8 @@ const FISH_LEN = {
 };
 function rollFishSize(k, perfect) {
   const base = FISH_LEN[k] || 30;
-  const f = 0.7 + Math.random() * 0.45 + (perfect ? 0.15 : 0);
+  let f = 0.7 + Math.random() * 0.45 + (perfect ? 0.15 : 0);
+  try { if (weatherNow().id === "schnee") f *= 1.1; } catch (e) {}
   return Math.round(base * f * 10) / 10;
 }
 function fmtCm(v) {
@@ -2692,6 +2694,9 @@ function weatherNow(d) {
   const h = ((seed * 8 + blk) * 2654435761 >>> 0) % 100;
   if (h < 45) return { id: "klar", name: "Klar", ico: "🌤️" };
   if (h < 70) return { id: "wolken", name: "Wolken", ico: "☁️" };
+  // v27: im Winter (Dez–Feb) fällt ein Teil des Niederschlags als Schnee
+  const winter = d.getMonth() === 11 || d.getMonth() <= 1;
+  if (winter && h >= 78 && h < 90) return { id: "schnee", name: "Schnee", ico: "❄️" };
   if (h < 90) return { id: "regen", name: "Regen", ico: "🌧️" };
   return { id: "nebel", name: "Nebel", ico: "🌫️" };
 }
@@ -2700,7 +2705,8 @@ const WEATHER_GUESTS = {
   klar: ["libella"],
   wolken: ["moewix"],
   regen: ["wurmli", "schnecki"],
-  nebel: ["krebsor", "aalwyn"]
+  nebel: ["krebsor", "aalwyn"],
+  schnee: []
 };
 function weatherGuests() {
   try { return WEATHER_GUESTS[weatherNow().id] || []; } catch (e) { return []; }
@@ -2747,6 +2753,21 @@ function drawWeather(ctx, W, H, fr, hudY) {
       ctx.lineTo(x - 3, y + 11);
     }
     ctx.stroke();
+  } else if (w.id === "schnee") {
+    ctx.fillStyle = "rgba(226,232,240,.13)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    const rnd = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < 90; i++) {
+      const sp = .5 + rnd(i + .3) * 1.1;
+      const sway = Math.sin(fr * .03 + i * 1.7) * 6;
+      const x = ((rnd(i) * (W + 40) + fr * .35) % (W + 40)) - 20 + sway;
+      const y = ((rnd(i + .7) * (H + 20) + fr * sp) % (H + 20)) - 10;
+      const r = .9 + sp * .9;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (w.id === "nebel") {
     for (let i = 0; i < 3; i++) {
       const x = ((fr * (.15 + i * .06) + i * 200) % (W + 400)) - 200;
@@ -8832,7 +8853,7 @@ function MenuScreen({
       E("div", { style: { color: "#38bdf8", fontSize: "clamp(5px,.9vw,8px)", textAlign: "center", marginBottom: 4 } }, "BODENSEE-ATLAS"),
       E("div", { style: { color: "#475569", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 4 } }, "Orte, Wahrzeichen und die Aquariummon, die dort leben."),
       E("div", { style: { color: "#86efac", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8 } }, "🧭 Wahrzeichen entdeckt: ", LANDMARK_IDS.filter(id => (player.landmarks || []).includes(id)).length, "/", LANDMARKS_TOTAL, " – geh in den Städten nah heran!"),
-      E("div", { style: { color: "#93c5fd", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weatherNow().ico, " Wetter-Gäste (", weatherNow().name, "): ", weatherGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")),
+      E("div", { style: { color: "#93c5fd", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weatherNow().ico, " Wetter-Gäste (", weatherNow().name, "): ", weatherGuests().length ? weatherGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : weatherNow().id === "schnee" ? "keine – dafür größere Fänge beim Angeln (+10 %)" : "keine"),
       E("div", { style: { color: "#fcd34d", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (TIME_ICO[dayPhase().name] || "") + " Tageszeit-Gäste (" + dayPhase().name + "): ", timeGuests().length ? timeGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : "tagsüber keine – abends, nachts und morgens schauen!"),
       E("div", { style: { color: isWeekend() ? "#f0abfc" : "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weekendText()),
       E("div", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🔮 Wetterbericht: ", [0, 1, 2, 3].map(i => { const d = new Date(Date.now() + i * 3 * 3600 * 1000); const w = weatherNow(d); return (i === 0 ? "jetzt" : Math.floor(d.getHours() / 3) * 3 + " Uhr") + " " + w.ico + " " + w.name; }).join("  ·  ")),
@@ -9041,7 +9062,7 @@ function FishingScreen({
       color: "#93c5fd",
       fontSize: "clamp(4px,.8vw,7px)"
     }
-  }, weatherNow().ico, " ", weatherNow().name, weatherNow().id === "regen" ? ": Fangzone +6 %, Wetter-Gäste beißen" : weatherNow().id === "nebel" ? ": Wetter-Gäste beißen" : ""), /*#__PURE__*/React.createElement("div", {
+  }, weatherNow().ico, " ", weatherNow().name, weatherNow().id === "regen" ? ": Fangzone +6 %, Wetter-Gäste beißen" : weatherNow().id === "nebel" ? ": Wetter-Gäste beißen" : weatherNow().id === "schnee" ? ": Winterfische – Fänge 10 % größer" : ""), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
       fontSize: "clamp(6px,1.2vw,10px)",
