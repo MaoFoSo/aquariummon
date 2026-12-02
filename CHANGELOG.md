@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v28 · 2026-12-02 · Winterklänge
+
+Vom 1. Dezember bis 6. Januar spielen Oberwelt und Städte eigene winterliche Chiptune-Melodien mit leisen Glöckchen statt der üblichen Musik. Beim Öffnen eines Türchens im Adventskalender klingelt es jetzt. Danach kehrt die gewohnte Musik zurück.
+
+**So findest du es:** Mit eingeschalteter Musik (🎵 AN) in der Oberwelt oder einer Stadt unterwegs sein.
+
 ## v27 · 2026-12-01 · Schneefall
 
 Im Winter (Dezember bis Februar) fällt in einem Teil der Niederschlagsphasen **Schnee** statt Regen: Flocken rieseln über Oberwelt und Städte, die Wetteranzeige und der Wetterbericht im 🗺️-Atlas zeigen ❄️. Beim Angeln im Schnee sind die Fänge 10 % größer – gute Zeit für neue Angelrekorde.

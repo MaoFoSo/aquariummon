@@ -50,9 +50,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v25 · 2026-11-29 · NEU: Aquariummon Eisvogi (Luft, Vorbild Eisvogel) – flinker Stoßtaucher mit Schillergefieder, beißt beim Angeln in Ravensburg (Schussen); entwickelt sich zu Azurschwinge.
    v26 · 2026-11-30 · NEU: Adventskalender – vom 1. bis 24. Dezember öffnet sich im 🎒-Tab jeden Tag ein Türchen mit Perlen oder Items (verpasste Türchen lassen sich bis Silvester nachholen; Nikolaus und Heiligabend mit Extra-Geschenk); neuer Erfolg „Türchenöffner“ für 12 Türchen.
    v27 · 2026-12-01 · NEU: Schneefall – im Winter (Dezember bis Februar) fällt in einem Teil der Niederschlagsphasen Schnee statt Regen: Flocken in Oberwelt und Städten, ❄️ in Wetteranzeige und Wetterbericht; beim Angeln im Schnee sind die Fänge 10 % größer.
+   v28 · 2026-12-02 · NEU: Winterklänge – vom 1. Dezember bis 6. Januar spielen Oberwelt und Städte eigene winterliche Melodien mit Glöckchen; Adventstürchen klingeln beim Öffnen.
 */
 try{
-const GAME_VERSION = "v27";
+const GAME_VERSION = "v28";
 const {
   useState,
   useEffect,
@@ -258,6 +259,10 @@ const AUDIO = {
         this.tone(200, 0.14, "square", 0, 0.4);
         this.tone(150, 0.16, "square", 0.13, 0.4);
       },
+      bell: () => {
+        [1568, 2093, 2637, 2093].forEach((f, i) => this.tone(f, 0.18, "sine", i * 0.07, 0.35));
+        this.noise(0.08, 0, 0.08, 7000);
+      },
       legend: () => {
         [131, 165, 196, 262].forEach((f, i) => this.tone(f, 0.5, "sawtooth", i * 0.16, 0.4));
         this.noise(0.8, 0.3, 0.3, 500);
@@ -294,6 +299,9 @@ const AUDIO = {
       if (T.harm && mn && i % 2 === 0) this.tone(mn * 1.26, stepMs / 1000 * 0.5, "triangle", 0.02, 0.16, this.musicGain);
       // Sanftes Schlagwerk
       if (T.perc && i % 4 === 0) this.noise(0.05, 0, 0.05, 400);
+      // Glöckchen (v28, Winterklänge)
+      if (T.bells && i % 2 === 1) this.noise(0.03, 0, 0.035, 7000);
+      if (T.bells && i % 8 === 2) this.tone(2093, 0.12, "sine", 0, 0.12, this.musicGain);
       this._step++;
     }, stepMs);
   },
@@ -384,6 +392,22 @@ const MUSIC = {
     mel: [N.C5, 0, N.E5, 0, N.G5, 0, N.E5, 0, N.A4, 0, N.C5, 0, N.E5, 0, 0, 0],
     bass: [N.C3, 0, N.A3, 0, N.F3, 0, N.G3, 0]
   },
+  // WINTERKLÄNGE (v28): eigene Wintermelodien für Oberwelt und Städte (1.12.–6.1.)
+  winter: {
+    tempo: 210,
+    wave: "triangle",
+    harm: true,
+    bells: true,
+    mel: [[N.E5, 0, N.G5, N.E5, N.D5, N.C5, N.D5, 0, N.E5, N.G5, N.A5, N.G5, N.E5, 0, N.D5, 0], [N.C5, 0, N.E5, N.G5, N.A5, 0, N.G5, N.E5, N.F5, N.E5, N.D5, N.C5, N.D5, 0, 0, 0], [N.A4, N.C5, N.E5, N.A5, N.G5, N.E5, N.D5, N.C5, N.D5, N.E5, N.G5, N.E5, N.C5, 0, 0, 0]],
+    bass: [[N.C3, 0, N.G3, 0, N.A3, 0, N.E3, 0, N.F3, 0, N.C3, 0, N.G3, 0, N.G3, 0], [N.A3, 0, N.E3, 0, N.F3, 0, N.C3, 0, N.D3, 0, N.A3, 0, N.G3, 0, N.G3, 0], [N.A3, 0, N.E3, 0, N.C3, 0, N.G3, 0, N.F3, 0, N.G3, 0, N.C3, 0, 0, 0]]
+  },
+  wintercity: {
+    tempo: 240,
+    wave: "triangle",
+    bells: true,
+    mel: [N.G5, N.E5, N.C5, N.E5, N.G5, 0, N.A5, N.G5, N.F5, N.D5, N.B4, N.D5, N.C5, 0, 0, 0],
+    bass: [N.C3, 0, N.A3, 0, N.F3, 0, N.G3, 0]
+  },
   victory: {
     tempo: 180,
     wave: "square",
@@ -391,6 +415,8 @@ const MUSIC = {
     bass: [N.C3, N.E3, N.G3, N.C4]
   }
 };
+
+const isWinterMusic = d => { d = d || new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); };
 
 /* ═══════════════════════════════════════════════════ GAME DATA ═══ */
 const MONS = {
@@ -10842,6 +10868,7 @@ function AquariumMon() {
     let track = null;
     if (scr === "title" || scr === "character" || scr === "starter") track = "title";else if (scr === "underwater") track = "underwater";else if (scr === "overworld") track = "overworld";else if (scr === "city" || scr === "fishing") track = "city";else if (scr === "battle") track = battle?.walox ? "legend" : battle?.rival || battle?.isTrainer ? "boss" : "battle";else if (scr === "legend" || scr === "rivalwin" || scr === "bregenzwin") track = "victory";
     if (scr === "dialogue" || scr === "evolve") return; // laufende Musik weiterlaufen lassen
+    if (isWinterMusic()) { if (track === "overworld") track = "winter"; else if (track === "city") track = "wintercity"; }
     if (track) AUDIO.playMusic(track, true);else AUDIO.stopMusic(true);
   }, [scr, battle]);
 
@@ -11499,7 +11526,7 @@ function AquariumMon() {
     const id = st.year + "-" + day;
     if (!player || day > st.open || (player.advent || []).includes(id)) return;
     const g = adventGift(day);
-    AUDIO.sfx("levelup");
+    AUDIO.sfx("bell");
     showToast("🎄 Türchen " + day + ": " + adventGiftText(g) + (g.item ? " " + ITEMS[g.item].name : ""), 3600);
     setPlayer(p => {
       if (!p || (p.advent || []).includes(id)) return p;
