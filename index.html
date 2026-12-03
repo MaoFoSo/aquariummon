@@ -51,9 +51,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v26 · 2026-11-30 · NEU: Adventskalender – vom 1. bis 24. Dezember öffnet sich im 🎒-Tab jeden Tag ein Türchen mit Perlen oder Items (verpasste Türchen lassen sich bis Silvester nachholen; Nikolaus und Heiligabend mit Extra-Geschenk); neuer Erfolg „Türchenöffner“ für 12 Türchen.
    v27 · 2026-12-01 · NEU: Schneefall – im Winter (Dezember bis Februar) fällt in einem Teil der Niederschlagsphasen Schnee statt Regen: Flocken in Oberwelt und Städten, ❄️ in Wetteranzeige und Wetterbericht; beim Angeln im Schnee sind die Fänge 10 % größer.
    v28 · 2026-12-02 · NEU: Winterklänge – vom 1. Dezember bis 6. Januar spielen Oberwelt und Städte eigene winterliche Melodien mit Glöckchen; Adventstürchen klingeln beim Öffnen.
+   v29 · 2026-12-03 · NEU: Spitznamen – eigene Aquariummon in Team und Box per ✏️ umbenennen (max. 12 Zeichen); der Spitzname erscheint im Kampf und bleibt bei der Entwicklung erhalten. Neuer Erfolg „Taufpate“.
 */
 try{
-const GAME_VERSION = "v28";
+const GAME_VERSION = "v29";
 const {
   useState,
   useEffect,
@@ -1208,6 +1209,7 @@ const ACHIEVEMENTS = [
   {id:"sonntagskind",ico:"🌟",name:"Sonntagskind",desc:"Fange am Wochenende ein schillerndes Aquariummon.",test:p=>(p.weekendShiny||0)>=1},
   {id:"seebaer",ico:"⚓",name:"Seebär",desc:"Spiele an 7 verschiedenen Tagen (Reisebilanz im 🎒-Tab).",test:p=>(p.playDays||0)>=7},
   {id:"tuerchen",ico:"🎄",name:"Türchenöffner",desc:"Öffne 12 Türchen im Adventskalender (🎒-Tab, Dezember).",test:p=>(p.advent||[]).length>=12},
+  {id:"taufpate",ico:"🏷️",name:"Taufpate",desc:"Gib einem Aquariummon einen Spitznamen (✏️ im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>m&&m.nick)},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* DEX-STECKBRIEFE (v9) */
@@ -8147,7 +8149,8 @@ function MenuScreen({
   onUseItem,
   onClaimAch,
   onVolume,
-  onAdvent
+  onAdvent,
+  onNick
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -8157,6 +8160,39 @@ function MenuScreen({
   const [relIdx, setRelIdx] = useState(null);
   const [dexOpen, setDexOpen] = useState(null);
   const [dexFilter, setDexFilter] = useState("alle");
+  const [nickEdit, setNickEdit] = useState(null);
+  const nickSave = () => {
+    if (nickEdit && onNick) onNick(nickEdit.loc, nickEdit.i, nickEdit.val);
+    setNickEdit(null);
+  };
+  const nickEl = (loc, i, m) => nickEdit && nickEdit.loc === loc && nickEdit.i === i ? React.createElement("span", {
+    style: { display: "inline-flex", gap: 3, alignItems: "center" }
+  }, React.createElement("input", {
+    value: nickEdit.val,
+    autoFocus: true,
+    maxLength: NICK_MAX,
+    placeholder: m.name,
+    "aria-label": "Spitzname",
+    onChange: e => setNickEdit({ ...nickEdit, val: e.target.value.slice(0, NICK_MAX) }),
+    onKeyDown: e => {
+      e.stopPropagation();
+      if (e.key === "Enter") nickSave();
+      if (e.key === "Escape") setNickEdit(null);
+    },
+    onKeyUp: e => e.stopPropagation(),
+    style: { width: 86, fontFamily: "inherit", fontSize: "clamp(5px,.9vw,8px)", background: "#020c18", color: "#e0f2fe", border: "1px solid #38bdf8", padding: "2px 3px" }
+  }), React.createElement("button", {
+    onClick: nickSave,
+    title: "Spitzname speichern (leer = Artname)",
+    style: { ...G("#041a0c", "#4ade80"), fontSize: "clamp(4px,.8vw,7px)", padding: "2px 4px" }
+  }, "✓")) : React.createElement("span", null, m.nick || m.name, m.nick ? React.createElement("span", {
+    style: { color: "#64748b", fontSize: "clamp(4px,.7vw,6px)" }
+  }, " (", m.name, ")") : null, " ", React.createElement("button", {
+    onClick: () => setNickEdit({ loc, i, val: m.nick || "" }),
+    title: "Spitzname vergeben",
+    "aria-label": "Spitzname vergeben",
+    style: { background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "clamp(5px,.9vw,8px)" }
+  }, "✏️"));
   async function doSave() {
     await onSave();
     setSaved(true);
@@ -8279,7 +8315,7 @@ function MenuScreen({
         color: m.color,
         fontSize: "clamp(5px,.9vw,8px)"
       }
-    }, m.shiny ? "✨ " : "", m.name, " ", /*#__PURE__*/React.createElement("span", {
+    }, m.shiny ? "✨ " : "", nickEl("team", i, m), " ", /*#__PURE__*/React.createElement("span", {
       style: {
         color: "#fbbf24"
       }
@@ -8383,7 +8419,7 @@ function MenuScreen({
       color: m.color,
       fontSize: "clamp(5px,.9vw,8px)"
     }
-  }, m.shiny ? "✨ " : "", m.name, " ", /*#__PURE__*/React.createElement("span", {
+  }, m.shiny ? "✨ " : "", nickEl("box", i, m), " ", /*#__PURE__*/React.createElement("span", {
     style: {
       color: "#fbbf24"
     }
@@ -9283,6 +9319,10 @@ const calcDmg = (a, d, mv) => {
   const def = d.def * (1 + (d.defMod || 0) * .3);
   return Math.max(1, Math.floor(atk / def * p * (.85 + Math.random() * .15)));
 };
+/* SPITZNAMEN (v29): optionales Feld m.nick, sonst Artname */
+const NICK_MAX = 12;
+const cleanNick = s => String(s || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, NICK_MAX);
+const monLabel = m => (m && m.nick) || (m && m.name) || "";
 const hpCol = p => p > 60 ? "#00e676" : p > 30 ? "#ffb300" : "#ff1744";
 
 /* ═══════════════════════════════════════════════════ KAMPF-KULISSE ═══ */
@@ -9633,12 +9673,12 @@ function BattleScreen({
       tick();
       setTimeout(() => {
         if (nHp <= 0) {
-          addLog(`${cp.name} besiegt!`);
+          addLog(`${monLabel(cp)} besiegt!`);
           const npi = bs.pTeam.findIndex((m, i) => i !== bs.pIdx && m.hp > 0);
           if (npi >= 0) {
             bs.pIdx = npi;
             bs.part.add(npi);
-            addLog(`${bs.pTeam[npi].name} weiter!`);
+            addLog(`${monLabel(bs.pTeam[npi])} weiter!`);
             busy.current = false;
             tick();
           } else {
@@ -9672,7 +9712,7 @@ function BattleScreen({
         ...cp,
         [k]: (cp[k] || 0) + 1
       };
-      addLog(`${cp.name}: ${mv}! ↑`);
+      addLog(`${monLabel(cp)}: ${mv}! ↑`);
       setTimeout(() => enemyTurn(), 700);
       return;
     }
@@ -9684,7 +9724,7 @@ function BattleScreen({
       color: cp.color,
       isBuff: false
     });
-    addLog(`${cp.name} → ${mv}: ${dmg} Schaden!`);
+    addLog(`${monLabel(cp)} → ${mv}: ${dmg} Schaden!`);
     shake("e");
     const nEHp = Math.max(0, ce.hp - dmg);
     setTimeout(() => {
@@ -9750,7 +9790,7 @@ function BattleScreen({
     setShowSwitch(false);
     bs.pIdx = idx;
     bs.part.add(idx);
-    addLog(`${bs.pTeam[idx].name} kommt in den Kampf!`);
+    addLog(`${monLabel(bs.pTeam[idx])} kommt in den Kampf!`);
     tick();
     setTimeout(() => enemyTurn(), 700);
   }
@@ -9763,7 +9803,7 @@ function BattleScreen({
     let used = false;
     if (it.heal) {
       if (cp.hp >= cp.maxHp) {
-        addLog(`${cp.name} ist schon bei voller KP.`);
+        addLog(`${monLabel(cp)} ist schon bei voller KP.`);
         tick();
         return;
       }
@@ -9787,7 +9827,7 @@ function BattleScreen({
         ...m,
         hp: Math.max(1, Math.round(m.maxHp * it.revive))
       };
-      addLog(`${it.ico} ${m.name} ist wieder kampfbereit!`);
+      addLog(`${it.ico} ${monLabel(m)} ist wieder kampfbereit!`);
       used = true;
       AUDIO.sfx("heal");
     } else if (it.catchBonus) {
@@ -10049,7 +10089,7 @@ function BattleScreen({
       color: pm.color,
       fontSize: "clamp(6px,1.2vw,10px)"
     }
-  }, pm.shiny ? "✨ " : "", pm.name, pm.level ? ` Lv${pm.level}` : ""), /*#__PURE__*/React.createElement("div", {
+  }, pm.shiny ? "✨ " : "", monLabel(pm), pm.level ? ` Lv${pm.level}` : ""), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#334155",
       fontSize: "clamp(5px,.8vw,7px)"
@@ -10297,7 +10337,7 @@ function BattleScreen({
         color: m.color,
         fontSize: "clamp(5px,.9vw,8px)"
       }
-    }, m.name, active ? " (aktiv)" : fainted ? " (K.O.)" : ""), /*#__PURE__*/React.createElement("div", {
+    }, monLabel(m), active ? " (aktiv)" : fainted ? " (K.O.)" : ""), /*#__PURE__*/React.createElement("div", {
       style: {
         width: 90,
         height: 5,
@@ -10821,12 +10861,12 @@ function AquariumMon() {
       const team = p.team.map((m, i) => {
         if (!idx.includes(i)) return m;
         const nm = grantXp(m, share);
-        if (nm._leveled) ups.push(`${nm.name} → Lv${nm.level}!`);
+        if (nm._leveled) ups.push(`${monLabel(nm)} → Lv${nm.level}!`);
         delete nm._leveled;
         return nm;
       });
       if (ups.length) AUDIO.sfx("levelup");
-      const who = idx.length === 1 ? p.team[idx[0]].name : `${idx.length} Kämpfer`;
+      const who = idx.length === 1 ? monLabel(p.team[idx[0]]) : `${idx.length} Kämpfer`;
       const pl = perlen ? `  💰+${perlen}` : "";
       setTimeout(() => showToast(ups.length ? `⭐ ${ups.join("  ")}${pl}` : `+${share} EP · ${who}${pl}`), 0);
       return {
@@ -11199,12 +11239,26 @@ function AquariumMon() {
       };
     });
   }
+  function renameMon(loc, i, val) {
+    const nick = cleanNick(val);
+    setPlayer(p => {
+      if (!p) return p;
+      const arr = [...((loc === "team" ? p.team : p.box) || [])];
+      const m = arr[i];
+      if (!m) return p;
+      const nm = { ...m };
+      if (nick && nick !== m.name) nm.nick = nick; else delete nm.nick;
+      arr[i] = nm;
+      if ((m.nick || "") !== (nm.nick || "")) setTimeout(() => showToast(nm.nick ? `🏷️ ${m.name} heißt jetzt „${nm.nick}“!` : `🏷️ ${m.name} trägt wieder seinen Artnamen.`), 0);
+      return loc === "team" ? { ...p, team: arr } : { ...p, box: arr };
+    });
+  }
   function releaseBox(i) {
     setPlayer(p => {
       if (!p) return p;
       const box = [...(p.box || [])];
       const [m] = box.splice(i, 1);
-      if (m) setTimeout(() => showToast(`${m.name} wurde freigelassen.`), 0);
+      if (m) setTimeout(() => showToast(`${monLabel(m)} wurde freigelassen.`), 0);
       return {
         ...p,
         box
@@ -11244,6 +11298,7 @@ function AquariumMon() {
       const nm = mkMon(toKey, MAXLV);
       nm.xp = LV_XP[MAXLV - 1] || 0; // bleibt auf Max-Level
       if (old.shiny) nm.shiny = true;
+      if (old.nick) nm.nick = old.nick;
       arr[idx] = nm;
       const caught = p.caught.includes(toKey) ? p.caught : [...p.caught, toKey];
       const seen = (p.seen || []).includes(toKey) ? p.seen : [...(p.seen || []), toKey];
@@ -11909,7 +11964,8 @@ function AquariumMon() {
     onUseItem: useItemOn,
     onClaimAch: claimAch,
     onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p),
-    onAdvent: openAdvent
+    onAdvent: openAdvent,
+    onNick: renameMon
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
