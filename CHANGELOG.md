@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v29 · 2026-12-03 · Spitznamen
+
+Eigene Aquariummon können jetzt einen **Spitznamen** (bis 12 Zeichen) bekommen. Er erscheint im Team, in der Box und im Kampf, und die Art steht klein dahinter. Bei der Entwicklung bleibt der Spitzname erhalten. Ein leeres Feld stellt den Artnamen wieder her. Neuer Erfolg **„Taufpate“** für den ersten Spitznamen.
+
+**So findest du es:** Menü → TEAM-Tab → ✏️ neben dem Namen, eingeben und mit ✓ oder Enter speichern.
+
 ## v28 · 2026-12-02 · Winterklänge
 
 Vom 1. Dezember bis 6. Januar spielen Oberwelt und Städte eigene winterliche Chiptune-Melodien mit leisen Glöckchen statt der üblichen Musik. Beim Öffnen eines Türchens im Adventskalender klingelt es jetzt. Danach kehrt die gewohnte Musik zurück.
