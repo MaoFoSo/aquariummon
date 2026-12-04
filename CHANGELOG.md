@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v30 · 2026-12-04 · Seequiz
+
+Prof. Seestern stellt jeden Tag eine neue **Quizfrage** zu Aquariummon-Typen, Wahrzeichen der Städte oder Seebuch-Steckbriefen. Es gibt drei Antworten zur Auswahl und einen Versuch pro Tag. Eine richtige Antwort bringt 💰40 Perlen. Neuer Erfolg **„Seekundig“** für 5 richtige Antworten.
+
+**So findest du es:** Menü → 🎒-Tab, unter dem Tagesauftrag.
+
 ## v29 · 2026-12-03 · Spitznamen
 
 Eigene Aquariummon können jetzt einen **Spitznamen** (bis 12 Zeichen) bekommen. Er erscheint im Team, in der Box und im Kampf, und die Art steht klein dahinter. Bei der Entwicklung bleibt der Spitzname erhalten. Ein leeres Feld stellt den Artnamen wieder her. Neuer Erfolg **„Taufpate“** für den ersten Spitznamen.

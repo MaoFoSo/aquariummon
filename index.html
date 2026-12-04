@@ -52,9 +52,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v27 · 2026-12-01 · NEU: Schneefall – im Winter (Dezember bis Februar) fällt in einem Teil der Niederschlagsphasen Schnee statt Regen: Flocken in Oberwelt und Städten, ❄️ in Wetteranzeige und Wetterbericht; beim Angeln im Schnee sind die Fänge 10 % größer.
    v28 · 2026-12-02 · NEU: Winterklänge – vom 1. Dezember bis 6. Januar spielen Oberwelt und Städte eigene winterliche Melodien mit Glöckchen; Adventstürchen klingeln beim Öffnen.
    v29 · 2026-12-03 · NEU: Spitznamen – eigene Aquariummon in Team und Box per ✏️ umbenennen (max. 12 Zeichen); der Spitzname erscheint im Kampf und bleibt bei der Entwicklung erhalten. Neuer Erfolg „Taufpate“.
+   v30 · 2026-12-04 · NEU: Seequiz – jeden Tag eine Frage von Prof. Seestern zu Aquariummon und Wahrzeichen im 🎒-Tab; richtige Antwort = 40 Perlen. Neuer Erfolg „Seekundig“.
 */
 try{
-const GAME_VERSION = "v29";
+const GAME_VERSION = "v30";
 const {
   useState,
   useEffect,
@@ -1210,6 +1211,7 @@ const ACHIEVEMENTS = [
   {id:"seebaer",ico:"⚓",name:"Seebär",desc:"Spiele an 7 verschiedenen Tagen (Reisebilanz im 🎒-Tab).",test:p=>(p.playDays||0)>=7},
   {id:"tuerchen",ico:"🎄",name:"Türchenöffner",desc:"Öffne 12 Türchen im Adventskalender (🎒-Tab, Dezember).",test:p=>(p.advent||[]).length>=12},
   {id:"taufpate",ico:"🏷️",name:"Taufpate",desc:"Gib einem Aquariummon einen Spitznamen (✏️ im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>m&&m.nick)},
+  {id:"seekundig",ico:"🎓",name:"Seekundig",desc:"Beantworte 5 Fragen im Seequiz richtig (🎒-Tab).",test:p=>(p.quizCount||0)>=5},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* DEX-STECKBRIEFE (v9) */
@@ -1343,6 +1345,49 @@ function questCard(p) {
         done ? "Erledigt – morgen gibt Prof. Seestern einen neuen Auftrag!" : "Fange heute " + mon.name + ": 💰" + QUEST_REWARD.perlen + " + 🎯 Profi-Köder",
         E("br", null), "Fundorte: " + locs,
         E("br", null), "Erledigte Aufträge: " + (p.questCount || 0))));
+}
+/* SEEQUIZ (v30): eine Frage pro Tag (aus dem Datum abgeleitet), ein Versuch */
+const QUIZ_REWARD = 40;
+function quizFor(dateStr) {
+  let h = 5;
+  const str = "quiz:" + String(dateStr || todayStr());
+  for (let i = 0; i < str.length; i++) h = (h * 37 + str.charCodeAt(i)) >>> 0;
+  const rnd = () => { h = (Math.imul(h ^ (h >>> 13), 1597334677) + 0x6d2b79f5) >>> 0; return h / 4294967296; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const mix = (right, pool) => {
+    const opts = [right];
+    const rest = pool.filter(x => x !== right);
+    while (opts.length < 3 && rest.length) opts.push(rest.splice(Math.floor(rnd() * rest.length), 1)[0]);
+    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    return { opts, ans: opts.indexOf(right) };
+  };
+  const kind = Math.floor(rnd() * 3);
+  if (kind === 0) {
+    const k = pick(BASE_KEYS), types = [...new Set(BASE_KEYS.map(x => MONS[x].type))];
+    return { q: "Welchen Typ hat " + MONS[k].name + "?", ...mix(MONS[k].type, types) };
+  }
+  if (kind === 1) {
+    const all = CITIES.flatMap(c => cityMarks(c.id).map(m => ({ city: c.name, label: m.label })));
+    const lm = pick(all);
+    return { q: "In welcher Stadt steht das Wahrzeichen „" + lm.label + "“?", ...mix(lm.city, CITIES.map(c => c.name)) };
+  }
+  const ks = BASE_KEYS.filter(x => DEX_INFO[x]), k = pick(ks), nm = MONS[k].name;
+  const txt = DEX_INFO[k].split(nm).join("???");
+  return { q: "Wer ist gemeint? „" + txt + "“", ...mix(nm, ks.map(x => MONS[x].name)) };
+}
+function quizCard(p, onQuiz) {
+  const E = React.createElement, t = todayStr(), qz = quizFor(t);
+  const done = p.quizDay === t, pick = done ? p.quizPick : -1, ok = done && pick === qz.ans;
+  return E("div", { style: { padding: 8, marginBottom: 8, background: done ? (ok ? "#06210f" : "#1a0d10") : "#0b1830", border: "1px solid " + (done ? (ok ? "#4ade8088" : "#f8717166") : "#38bdf866"), borderRadius: 5 } },
+    E("div", { style: { color: "#7dd3fc", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
+    E("div", { style: { color: "#e0f2fe", fontSize: "clamp(4px,.7vw,7px)", lineHeight: 1.8, marginBottom: 6 } }, qz.q),
+    E("div", { style: { display: "flex", flexWrap: "wrap", gap: 5 } }, qz.opts.map((o, i) => {
+      const col = !done ? "#38bdf8" : i === qz.ans ? "#4ade80" : i === pick ? "#f87171" : "#334155";
+      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#06210f" : "#020c18", col), fontSize: "clamp(4px,.8vw,7px)", padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
+    })),
+    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 6, lineHeight: 1.8 } },
+      done ? (ok ? "Richtig! 💰" + QUIZ_REWARD + " gutgeschrieben. Morgen gibt es eine neue Frage." : "Leider falsch – richtig ist „" + qz.opts[qz.ans] + "“. Morgen gibt es eine neue Frage.") : "Ein Versuch pro Tag. Tipp: 📖 Seebuch und 🗺️ Atlas helfen!",
+      E("br", null), "Richtige Antworten: " + (p.quizCount || 0)));
 }
 /* ANGELREKORDE (v18): typische Länge je Art in cm; jeder Fang streut um diesen Wert */
 const FISH_LEN = {
@@ -8150,7 +8195,8 @@ function MenuScreen({
   onClaimAch,
   onVolume,
   onAdvent,
-  onNick
+  onNick,
+  onQuiz
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -8494,7 +8540,7 @@ function MenuScreen({
       marginBottom: 8,
       lineHeight: 1.8
     }
-  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), adventCard(player, onAdvent), questCard(player), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#334155",
       fontSize: "clamp(4px,.8vw,7px)",
@@ -11079,7 +11125,10 @@ function AquariumMon() {
       achClaimed: [],
       weekendShiny: 0,
       playDays: 0,
-      advent: []
+      advent: [],
+      quizDay: "",
+      quizPick: -1,
+      quizCount: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -11148,6 +11197,9 @@ function AquariumMon() {
       weekendShiny: 0,
       playDays: 0,
       advent: [],
+      quizDay: "",
+      quizPick: -1,
+      quizCount: 0,
       ...s
     };
     merged.items = {
@@ -11576,6 +11628,17 @@ function AquariumMon() {
     });
     AUDIO.sfx("heal");
   }
+  function answerQuiz(i) {
+    const t = todayStr();
+    if (!player || player.quizDay === t) return;
+    const qz = quizFor(t), ok = i === qz.ans;
+    AUDIO.sfx(ok ? "levelup" : "deny");
+    showToast(ok ? "❓ Richtig! 💰+" + QUIZ_REWARD : "❓ Leider falsch – richtig ist „" + qz.opts[qz.ans] + "“.", 3600);
+    setPlayer(p => {
+      if (!p || p.quizDay === t) return p;
+      return { ...p, quizDay: t, quizPick: i, quizCount: (p.quizCount || 0) + (ok ? 1 : 0), perlen: (p.perlen || 0) + (ok ? QUIZ_REWARD : 0) };
+    });
+  }
   function openAdvent(day) {
     const st = adventState();
     const id = st.year + "-" + day;
@@ -11965,7 +12028,8 @@ function AquariumMon() {
     onClaimAch: claimAch,
     onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p),
     onAdvent: openAdvent,
-    onNick: renameMon
+    onNick: renameMon,
+    onQuiz: answerQuiz
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
