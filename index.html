@@ -53,9 +53,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v28 · 2026-12-02 · NEU: Winterklänge – vom 1. Dezember bis 6. Januar spielen Oberwelt und Städte eigene winterliche Melodien mit Glöckchen; Adventstürchen klingeln beim Öffnen.
    v29 · 2026-12-03 · NEU: Spitznamen – eigene Aquariummon in Team und Box per ✏️ umbenennen (max. 12 Zeichen); der Spitzname erscheint im Kampf und bleibt bei der Entwicklung erhalten. Neuer Erfolg „Taufpate“.
    v30 · 2026-12-04 · NEU: Seequiz – jeden Tag eine Frage von Prof. Seestern zu Aquariummon und Wahrzeichen im 🎒-Tab; richtige Antwort = 40 Perlen. Neuer Erfolg „Seekundig“.
+   v31 · 2026-12-05 · NEU: Mondphasen – der echte Mond steht im 🗺️-Atlas und nachts in der Tageszeit-Anzeige; in Vollmondnächten tauchen alle Tageszeit-Gäste auf. Neuer Erfolg „Mondscheinfänger“.
 */
 try{
-const GAME_VERSION = "v30";
+const GAME_VERSION = "v31";
 const {
   useState,
   useEffect,
@@ -1212,6 +1213,7 @@ const ACHIEVEMENTS = [
   {id:"tuerchen",ico:"🎄",name:"Türchenöffner",desc:"Öffne 12 Türchen im Adventskalender (🎒-Tab, Dezember).",test:p=>(p.advent||[]).length>=12},
   {id:"taufpate",ico:"🏷️",name:"Taufpate",desc:"Gib einem Aquariummon einen Spitznamen (✏️ im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>m&&m.nick)},
   {id:"seekundig",ico:"🎓",name:"Seekundig",desc:"Beantworte 5 Fragen im Seequiz richtig (🎒-Tab).",test:p=>(p.quizCount||0)>=5},
+  {id:"mondschein",ico:"🌕",name:"Mondscheinfänger",desc:"Fange ein Aquariummon in einer Vollmondnacht (Mond im 🗺️-Atlas).",test:p=>(p.moonCatch||0)>=1},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* DEX-STECKBRIEFE (v9) */
@@ -2747,7 +2749,8 @@ function drawDayNight(ctx, W, H, px, py, hudY) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
-  const lbl = ph.ico + " " + ph.name;
+  let lbl = ph.ico + " " + ph.name;
+  try { if (ph.name === "Nacht" || ph.name === "Dämmerung") { const mp = moonPhase(); lbl += " · " + mp.ico + (mp.full ? " Vollmond" : ""); } } catch (e) {}
   ctx.font = "bold 9px monospace";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
@@ -2794,7 +2797,29 @@ const TIME_GUESTS = {
 };
 const TIME_ICO = { "Morgenrot": "🌅", "Tag": "☀️", "Abendrot": "🌇", "Dämmerung": "🌆", "Nacht": "🌙" };
 function timeGuests() {
-  try { return TIME_GUESTS[dayPhase().name] || []; } catch (e) { return []; }
+  try {
+    // v31: in Vollmondnächten (Dämmerung/Nacht) sind alle Tageszeit-Gäste unterwegs
+    if (isMoonNight()) return [...new Set(Object.keys(TIME_GUESTS).reduce((a, ph) => a.concat(TIME_GUESTS[ph]), []))];
+    return TIME_GUESTS[dayPhase().name] || [];
+  } catch (e) { return []; }
+}
+/* MONDPHASEN (v31): astronomisch genähert (synodischer Monat ab Neumond 6.1.2000) */
+const MOON_SYN = 29.530588853;
+const MOON_NAMES = [["🌑", "Neumond"], ["🌒", "Zunehmende Sichel"], ["🌓", "Erstes Viertel"], ["🌔", "Zunehmender Mond"], ["🌕", "Vollmond"], ["🌖", "Abnehmender Mond"], ["🌗", "Letztes Viertel"], ["🌘", "Abnehmende Sichel"]];
+function moonAge(d) {
+  const t = (d || new Date()).getTime() / 864e5 - 10962.76; // Tage seit Neumond 6.1.2000 18:14 UTC
+  return ((t % MOON_SYN) + MOON_SYN) % MOON_SYN;
+}
+function moonPhase(d) {
+  const age = moonAge(d);
+  const full = Math.abs(age - MOON_SYN / 2) < 1.5;
+  const idx = full ? 4 : Math.floor((age / MOON_SYN) * 8 + 0.5) % 8;
+  const toFull = age < MOON_SYN / 2 ? MOON_SYN / 2 - age : MOON_SYN * 1.5 - age;
+  return { ico: MOON_NAMES[idx][0], name: MOON_NAMES[idx][1], full, daysToFull: Math.max(0, Math.round(toFull)) };
+}
+function isMoonNight(d) {
+  const n = dayPhase(d).name;
+  return moonPhase(d).full && (n === "Nacht" || n === "Dämmerung");
 }
 /* Seebuch-Filter (v20): Arten, die gerade als Wetter- oder Tageszeit-Gast auftauchen */
 function dexNowKeys() {
@@ -8963,6 +8988,7 @@ function MenuScreen({
       E("div", { style: { color: "#86efac", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8 } }, "🧭 Wahrzeichen entdeckt: ", LANDMARK_IDS.filter(id => (player.landmarks || []).includes(id)).length, "/", LANDMARKS_TOTAL, " – geh in den Städten nah heran!"),
       E("div", { style: { color: "#93c5fd", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weatherNow().ico, " Wetter-Gäste (", weatherNow().name, "): ", weatherGuests().length ? weatherGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : weatherNow().id === "schnee" ? "keine – dafür größere Fänge beim Angeln (+10 %)" : "keine"),
       E("div", { style: { color: "#fcd34d", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (TIME_ICO[dayPhase().name] || "") + " Tageszeit-Gäste (" + dayPhase().name + "): ", timeGuests().length ? timeGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : "tagsüber keine – abends, nachts und morgens schauen!"),
+      E("div", { style: { color: "#e9d5ff", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (() => { const mp = moonPhase(); return mp.ico + " Mond: " + mp.name + (mp.full ? " – in der Dämmerung und nachts sind alle Tageszeit-Gäste unterwegs!" : " · nächster Vollmond in " + mp.daysToFull + (mp.daysToFull === 1 ? " Tag" : " Tagen") + " (dann nachts alle Tageszeit-Gäste)"); })()),
       E("div", { style: { color: isWeekend() ? "#f0abfc" : "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weekendText()),
       E("div", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🔮 Wetterbericht: ", [0, 1, 2, 3].map(i => { const d = new Date(Date.now() + i * 3 * 3600 * 1000); const w = weatherNow(d); return (i === 0 ? "jetzt" : Math.floor(d.getHours() / 3) * 3 + " Uhr") + " " + w.ico + " " + w.name; }).join("  ·  ")),
       CITIES.map(c => {
@@ -11128,7 +11154,8 @@ function AquariumMon() {
       advent: [],
       quizDay: "",
       quizPick: -1,
-      quizCount: 0
+      quizCount: 0,
+      moonCatch: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -11200,6 +11227,7 @@ function AquariumMon() {
       quizDay: "",
       quizPick: -1,
       quizCount: 0,
+      moonCatch: 0,
       ...s
     };
     merged.items = {
@@ -11249,6 +11277,7 @@ function AquariumMon() {
         np = { ...np, shinyCount: (np.shinyCount || 0) + 1, weekendShiny: (np.weekendShiny || 0) + (isWeekend() ? 1 : 0) };
         setTimeout(() => { AUDIO.sfx("levelup"); showToast("✨ Schillerndes " + mon.name + " gefangen!", 3600); }, 900);
       }
+      if (isMoonNight()) np = { ...np, moonCatch: (np.moonCatch || 0) + 1 };
       np = { ...np, catchTotal: (np.catchTotal || 0) + 1, catchLog: { ...(np.catchLog || {}), [mon.key]: ((np.catchLog || {})[mon.key] || 0) + 1 } };
       return questCheck(np, mon.key);
     });

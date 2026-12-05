@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v31 · 2026-12-05 · Mondphasen
+
+Der Mond am Himmel folgt jetzt dem echten Mondkalender. Der 🗺️-Atlas zeigt die aktuelle Phase und die Tage bis zum nächsten Vollmond, nachts steht sie auch in der Tageszeit-Anzeige. In **Vollmondnächten** (Dämmerung und Nacht) sind alle Tageszeit-Gäste gleichzeitig unterwegs: in der Oberwelt und beim Angeln. Neuer Erfolg **„Mondscheinfänger“** für einen Fang bei Vollmond.
+
+**So findest du es:** Menü → 🗺️ Atlas (Zeile mit dem Mond) und abends die Anzeige oben links.
+
 ## v30 · 2026-12-04 · Seequiz
 
 Prof. Seestern stellt jeden Tag eine neue **Quizfrage** zu Aquariummon-Typen, Wahrzeichen der Städte oder Seebuch-Steckbriefen. Es gibt drei Antworten zur Auswahl und einen Versuch pro Tag. Eine richtige Antwort bringt 💰40 Perlen. Neuer Erfolg **„Seekundig“** für 5 richtige Antworten.
