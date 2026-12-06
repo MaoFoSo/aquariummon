@@ -55,9 +55,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v30 · 2026-12-04 · NEU: Seequiz – jeden Tag eine Frage von Prof. Seestern zu Aquariummon und Wahrzeichen im 🎒-Tab; richtige Antwort = 40 Perlen. Neuer Erfolg „Seekundig“.
    v31 · 2026-12-05 · NEU: Mondphasen – der echte Mond steht im 🗺️-Atlas und nachts in der Tageszeit-Anzeige; in Vollmondnächten tauchen alle Tageszeit-Gäste auf. Neuer Erfolg „Mondscheinfänger“.
    v32 · 2026-12-06 · NEU: Box sortieren – im TEAM-Tab lässt sich die Box nach Level, Name, Seebuch-Reihenfolge oder Schillernden zuerst ordnen.
+   v33 · 2026-12-06 · NEU: Aquariummon Quappo (Tiefsee, Vorbild Trüsche) – nachtaktiver Bodenjäger mit Kinnbartel und Winterlaich, beißt beim Angeln in Überlingen; entwickelt sich zu Rutterich.
 */
 try{
-const GAME_VERSION = "v32";
+const GAME_VERSION = "v33";
 const {
   useState,
   useEffect,
@@ -696,10 +697,21 @@ const MONS = {
     spd: 22,
     catch: 40,
     moves: ["Schnabelhieb", "Stoßtauchen", "Schillergefieder", "Sturzflug"]
+  },
+  quappo: {
+    name: "Quappo",
+    type: "Tiefsee",
+    color: "#a16207",
+    maxHp: 50,
+    atk: 18,
+    def: 13,
+    spd: 9,
+    catch: 45,
+    moves: ["Bartfühler", "Kältestoß", "Winterlaich", "Bodenschlamm"]
   }
 };
 // Entwicklungen der neuen Arten: Werte aus der Basis abgeleitet, Sprite = veredelte Basisform
-[["schnecki", "spiralon", "Spiralon", 30], ["velvetto", "velvaris", "Velvaris", -40], ["muschelix", "perlmuttor", "Perlmuttor", 200], ["wurmli", "wurmodon", "Wurmodon", -60], ["moewix", "sturmwix", "Sturmwix", 190], ["haubi", "haubenkoenig", "Haubenkönig", 30], ["libella", "libellara", "Libellara", 60], ["laeufi", "laeufurio", "Läufurio", -70], ["krebsor", "krebsidon", "Krebsidon", 25], ["aalwyn", "voltaal", "Voltaal", -30], ["eisvogi", "azurschwinge", "Azurschwinge", 25]].forEach(([b, k, n, hue]) => {
+[["schnecki", "spiralon", "Spiralon", 30], ["velvetto", "velvaris", "Velvaris", -40], ["muschelix", "perlmuttor", "Perlmuttor", 200], ["wurmli", "wurmodon", "Wurmodon", -60], ["moewix", "sturmwix", "Sturmwix", 190], ["haubi", "haubenkoenig", "Haubenkönig", 30], ["libella", "libellara", "Libellara", 60], ["laeufi", "laeufurio", "Läufurio", -70], ["krebsor", "krebsidon", "Krebsidon", 25], ["aalwyn", "voltaal", "Voltaal", -30], ["eisvogi", "azurschwinge", "Azurschwinge", 25], ["quappo", "rutterich", "Rutterich", -25]].forEach(([b, k, n, hue]) => {
   const B = MONS[b];
   MONS[k] = {
     name: n,
@@ -733,7 +745,8 @@ const EVO = {
   laeufi: "laeufurio",
   krebsor: "krebsidon",
   aalwyn: "voltaal",
-  eisvogi: "azurschwinge"
+  eisvogi: "azurschwinge",
+  quappo: "rutterich"
 };
 const STARTER_EVOS = ["koidrako", "barrakoloss", "salmorai"];
 const EVOLVED_KEYS = Object.values(EVO);
@@ -898,6 +911,13 @@ const MOVES = {
     p: 0,
     buff: "spd"
   },
+  "Kältestoß": {
+    p: 44
+  },
+  "Winterlaich": {
+    p: 0,
+    buff: "atk"
+  },
   "Federkamm": {
     p: 0,
     buff: "def"
@@ -952,7 +972,7 @@ const CITIES = [{
   y: 11,
   ex: 11,
   ey: 11,
-  wild: ["karpfi", "forellius", "velvetto"],
+  wild: ["karpfi", "forellius", "velvetto", "quappo"],
   boss: {
     name: "Angler Hilde",
     mons: ["barschi", "forellius"],
@@ -1235,7 +1255,8 @@ const DEX_INFO = {
   laeufi: "Läuft auf der Wasseroberfläche, ohne einzusinken. Läufi spürt jede Welle mit den Beinen.",
   krebsor: "Ein grantiger Flusskrebs, der gern im Nebel auftaucht. Seine Scheren knacken Nüsse.",
   aalwyn: "Ein geheimnisvoller Aal der Tiefe. Aalwyn lädt kleine Funken auf und taucht im Nebel auf.",
-  eisvogi: "Sitzt still auf einem Ast über dem Bach und stößt blitzschnell ins Wasser. Wie sein Vorbild, der Eisvogel, brütet es in selbst gegrabenen Röhren in steilen Uferwänden."
+  eisvogi: "Sitzt still auf einem Ast über dem Bach und stößt blitzschnell ins Wasser. Wie sein Vorbild, der Eisvogel, brütet es in selbst gegrabenen Röhren in steilen Uferwänden.",
+  quappo: "Ein nachtaktiver Bodenjäger mit einem einzelnen Bartfaden am Kinn. Wie sein Vorbild, die Trüsche, ist es der einzige Dorschverwandte im Süßwasser und laicht mitten im Winter in fast eiskaltem Wasser."
 };
 function dexLocations(k) {
   const out = [];
@@ -1411,7 +1432,7 @@ function quizCard(p, onQuiz) {
 const FISH_LEN = {
   karpfi: 60, hechtus: 85, barschi: 28, forellius: 45, welsio: 150, zanderan: 65,
   schnecki: 4.5, velvetto: 12, muschelix: 9, wurmli: 15, moewix: 42, haubi: 48,
-  libella: 7, laeufi: 1.4, krebsor: 13, aalwyn: 75, eisvogi: 17
+  libella: 7, laeufi: 1.4, krebsor: 13, aalwyn: 75, eisvogi: 17, quappo: 50
 };
 function rollFishSize(k, perfect) {
   const base = FISH_LEN[k] || 30;
@@ -4779,6 +4800,126 @@ function MonSprite({
       cy: "22.2",
       r: "0.9",
       fill: "#fff"
+    })),
+    quappo: /*#__PURE__*/React.createElement("svg", {
+      viewBox: "0 0 100 60",
+      width: size,
+      overflow: "visible"
+    }, /*#__PURE__*/React.createElement("defs", null, /*#__PURE__*/React.createElement("linearGradient", {
+      id: gid,
+      x1: "0%",
+      y1: "0%",
+      x2: "0%",
+      y2: "100%"
+    }, /*#__PURE__*/React.createElement("stop", {
+      offset: "0%",
+      stopColor: "#6b5a2a"
+    }), /*#__PURE__*/React.createElement("stop", {
+      offset: "100%",
+      stopColor: "#d6b25e"
+    }))), /*#__PURE__*/React.createElement("path", {
+      d: "M44,17 Q66,12 87,24 L87,28 Q66,21 44,23 Z",
+      fill: "#57471f",
+      stroke: "#3f3212",
+      strokeWidth: "1"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M50,41 Q70,46 87,35 L87,32 Q68,40 50,37 Z",
+      fill: "#57471f",
+      stroke: "#3f3212",
+      strokeWidth: "1"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M28,18 Q34,9 41,18 Z",
+      fill: "#57471f",
+      stroke: "#3f3212",
+      strokeWidth: "1"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M86,25 Q100,20 98,30 Q100,40 86,35 Z",
+      fill: "#57471f",
+      stroke: "#3f3212",
+      strokeWidth: "1.2"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M7,30 Q9,16 30,17 Q60,18 89,29 Q60,42 30,43 Q9,44 7,30 Z",
+      fill: `url(#${gid})`,
+      stroke: "#3f3212",
+      strokeWidth: "1.5"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "36",
+      cy: "38",
+      rx: "20",
+      ry: "3.6",
+      fill: "#f1e2ae",
+      opacity: ".7"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "34",
+      cy: "24",
+      rx: "4",
+      ry: "2.4",
+      fill: "#3f3212",
+      opacity: ".55"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "47",
+      cy: "28",
+      rx: "3.2",
+      ry: "2",
+      fill: "#3f3212",
+      opacity: ".55"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "58",
+      cy: "23",
+      rx: "3.6",
+      ry: "2.2",
+      fill: "#3f3212",
+      opacity: ".55"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "68",
+      cy: "29",
+      rx: "3",
+      ry: "1.8",
+      fill: "#3f3212",
+      opacity: ".55"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "77",
+      cy: "26",
+      rx: "2.4",
+      ry: "1.5",
+      fill: "#3f3212",
+      opacity: ".55"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "26",
+      cy: "31",
+      rx: "2.6",
+      ry: "1.6",
+      fill: "#3f3212",
+      opacity: ".5"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M25,32 Q33,40 23,43 Z",
+      fill: "#78612a",
+      stroke: "#3f3212",
+      strokeWidth: "1"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "16",
+      cy: "24",
+      r: "3.4",
+      fill: "#fde68a",
+      stroke: "#3f3212",
+      strokeWidth: ".8"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "15.5",
+      cy: "24",
+      r: "1.7",
+      fill: "#0f172a"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M7,31 Q12,34 17,32",
+      fill: "none",
+      stroke: "#3f3212",
+      strokeWidth: "1.3",
+      strokeLinecap: "round"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M12,36 Q10,43 14,48",
+      fill: "none",
+      stroke: "#3f3212",
+      strokeWidth: "1.6",
+      strokeLinecap: "round"
     })),
     libella: /*#__PURE__*/React.createElement("svg", {
       viewBox: "0 0 110 70",
