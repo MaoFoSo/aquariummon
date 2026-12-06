@@ -54,9 +54,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v29 · 2026-12-03 · NEU: Spitznamen – eigene Aquariummon in Team und Box per ✏️ umbenennen (max. 12 Zeichen); der Spitzname erscheint im Kampf und bleibt bei der Entwicklung erhalten. Neuer Erfolg „Taufpate“.
    v30 · 2026-12-04 · NEU: Seequiz – jeden Tag eine Frage von Prof. Seestern zu Aquariummon und Wahrzeichen im 🎒-Tab; richtige Antwort = 40 Perlen. Neuer Erfolg „Seekundig“.
    v31 · 2026-12-05 · NEU: Mondphasen – der echte Mond steht im 🗺️-Atlas und nachts in der Tageszeit-Anzeige; in Vollmondnächten tauchen alle Tageszeit-Gäste auf. Neuer Erfolg „Mondscheinfänger“.
+   v32 · 2026-12-06 · NEU: Box sortieren – im TEAM-Tab lässt sich die Box nach Level, Name, Seebuch-Reihenfolge oder Schillernden zuerst ordnen.
 */
 try{
-const GAME_VERSION = "v31";
+const GAME_VERSION = "v32";
 const {
   useState,
   useEffect,
@@ -1347,6 +1348,21 @@ function questCard(p) {
         done ? "Erledigt – morgen gibt Prof. Seestern einen neuen Auftrag!" : "Fange heute " + mon.name + ": 💰" + QUEST_REWARD.perlen + " + 🎯 Profi-Köder",
         E("br", null), "Fundorte: " + locs,
         E("br", null), "Erledigte Aufträge: " + (p.questCount || 0))));
+}
+/* BOX SORTIEREN (v32): stabile Sortierung, Reihenfolge wird im Spielstand gespeichert */
+const BOX_SORTS = [["lv", "Lv ↓"], ["name", "A–Z"], ["dex", "📖 Nr."], ["shiny", "✨ zuerst"]];
+function sortBox(box, mode) {
+  const order = Object.keys(MONS);
+  const nm = m => String((m && (m.nick || m.name)) || "");
+  const dex = m => { const i = order.indexOf(m && m.key); return i < 0 ? 999 : i; };
+  const cmp = {
+    lv: (a, b) => (b.level || 1) - (a.level || 1) || dex(a) - dex(b),
+    name: (a, b) => nm(a).localeCompare(nm(b), "de"),
+    dex: (a, b) => dex(a) - dex(b) || (b.level || 1) - (a.level || 1),
+    shiny: (a, b) => (b.shiny ? 1 : 0) - (a.shiny ? 1 : 0) || (b.level || 1) - (a.level || 1)
+  }[mode];
+  if (!cmp) return box;
+  return (box || []).map((m, i) => [m, i]).sort((x, y) => cmp(x[0], y[0]) || x[1] - y[1]).map(x => x[0]);
 }
 /* SEEQUIZ (v30): eine Frage pro Tag (aus dem Datum abgeleitet), ein Versuch */
 const QUIZ_REWARD = 40;
@@ -8221,7 +8237,8 @@ function MenuScreen({
   onVolume,
   onAdvent,
   onNick,
-  onQuiz
+  onQuiz,
+  onSortBox
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -8453,7 +8470,13 @@ function MenuScreen({
       fontSize: "clamp(5px,.9vw,8px)",
       textAlign: "center"
     }
-  }, "BOX (", (player.box || []).length, "/", BOX_MAX, ")"), /*#__PURE__*/React.createElement("div", {
+  }, "BOX (", (player.box || []).length, "/", BOX_MAX, ")"), (player.box || []).length > 1 && React.createElement("div", {
+    style: { display: "flex", gap: 5, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }
+  }, React.createElement("span", { style: { color: "#475569", fontSize: "clamp(4px,.7vw,6px)" } }, "Sortieren:"), BOX_SORTS.map(([id, lbl]) => React.createElement("button", {
+    key: id,
+    onClick: () => { setRelIdx(null); setNickEdit(null); onSortBox && onSortBox(id); },
+    style: { ...G("#020c18", "#7dd3fc"), fontSize: "clamp(4px,.75vw,7px)", padding: "4px 6px" }
+  }, lbl))), /*#__PURE__*/React.createElement("div", {
     style: {
       background: "#041624",
       border: "1px solid #0e2a4a",
@@ -11307,6 +11330,10 @@ function AquariumMon() {
       };
     });
   }
+  function sortBoxBy(mode) {
+    AUDIO.sfx("click");
+    setPlayer(p => p ? { ...p, box: sortBox(p.box || [], mode) } : p);
+  }
   function reorderTeam(from, to) {
     setPlayer(p => {
       if (!p) return p;
@@ -12058,7 +12085,8 @@ function AquariumMon() {
     onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p),
     onAdvent: openAdvent,
     onNick: renameMon,
-    onQuiz: answerQuiz
+    onQuiz: answerQuiz,
+    onSortBox: sortBoxBy
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
