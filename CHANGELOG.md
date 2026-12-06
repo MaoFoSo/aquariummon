@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v32 · 2026-12-06 · Box sortieren
+
+Die Box lässt sich jetzt per Knopfdruck ordnen: nach **Level** (höchstes zuerst), alphabetisch nach **Name** (Spitznamen zählen mit), in **Seebuch-Reihenfolge** oder mit **Schillernden zuerst**. Die neue Reihenfolge wird mit dem Spielstand gespeichert.
+
+**So findest du es:** Menü → TEAM-Tab → unter „BOX“ die Knöpfe „Sortieren: Lv ↓ · A–Z · 📖 Nr. · ✨ zuerst“ (ab zwei Aquariummon in der Box).
+
 ## v31 · 2026-12-05 · Mondphasen
 
 Der Mond am Himmel folgt jetzt dem echten Mondkalender. Der 🗺️-Atlas zeigt die aktuelle Phase und die Tage bis zum nächsten Vollmond, nachts steht sie auch in der Tageszeit-Anzeige. In **Vollmondnächten** (Dämmerung und Nacht) sind alle Tageszeit-Gäste gleichzeitig unterwegs: in der Oberwelt und beim Angeln. Neuer Erfolg **„Mondscheinfänger“** für einen Fang bei Vollmond.
