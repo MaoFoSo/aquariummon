@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v33 · 2026-12-06 · Neues Aquariummon: Quappo
+
+**Quappo** (Typ Tiefsee) ist ein marmoriert braunes Aquariummon. Es lauert nachts am Grund und tastet mit seinem einzelnen Kinnbartel nach Beute. Es kämpft mit den neuen Attacken **Kältestoß** und **Winterlaich** (erhöht den Angriff). Vorbild ist die **Trüsche**: Sie ist der einzige Dorschverwandte im Süßwasser und laicht mitten im Winter in fast eiskaltem Wasser. Ab Lv3 entwickelt sich Quappo zu **Rutterich**.
+
+**So findest du es:** Beim Angeln in Überlingen. Den Steckbrief findest du im 📖 Seebuch.
+
 ## v32 · 2026-12-06 · Box sortieren
 
 Die Box lässt sich jetzt per Knopfdruck ordnen: nach **Level** (höchstes zuerst), alphabetisch nach **Name** (Spitznamen zählen mit), in **Seebuch-Reihenfolge** oder mit **Schillernden zuerst**. Die neue Reihenfolge wird mit dem Spielstand gespeichert.
