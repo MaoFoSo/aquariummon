@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v34 · 2026-12-07 · Flaschenpost
+
+Beim Angeln treibt manchmal eine **Flaschenpost** an, etwa bei jedem 7. Fang. Sie bringt 💰25 und enthält eine von 12 Notizen mit echtem Wissen über den Bodensee. Gefundene Notizen werden gesammelt. Neuer Erfolg **„Strandgutsammler“** für 5 Flaschenposten.
+
+**So findest du es:** Einfach angeln. Die gesammelten Notizen stehen im Menü → 🎒-Tab unter dem Seequiz.
+
 ## v33 · 2026-12-06 · Neues Aquariummon: Quappo
 
 **Quappo** (Typ Tiefsee) ist ein marmoriert braunes Aquariummon. Es lauert nachts am Grund und tastet mit seinem einzelnen Kinnbartel nach Beute. Es kämpft mit den neuen Attacken **Kältestoß** und **Winterlaich** (erhöht den Angriff). Vorbild ist die **Trüsche**: Sie ist der einzige Dorschverwandte im Süßwasser und laicht mitten im Winter in fast eiskaltem Wasser. Ab Lv3 entwickelt sich Quappo zu **Rutterich**.
