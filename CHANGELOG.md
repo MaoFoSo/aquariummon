@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v35 · 2026-12-08 · Partner-Aquariummon
+
+Ein Aquariummon lässt sich jetzt per ❤️ als **Partner** wählen. Es erhält aus Kämpfen 20 % mehr EP und trägt das Herz auch in der Kampfanzeige. Es gibt immer nur einen Partner, und nach einer Entwicklung bleibt er Partner. Neuer Erfolg **„Herzensband“**.
+
+**So findest du es:** Menü → TEAM-Tab → 🤍 neben dem Namen antippen (erneut tippen zum Abwählen).
+
 ## v34 · 2026-12-07 · Flaschenpost
 
 Beim Angeln treibt manchmal eine **Flaschenpost** an, etwa bei jedem 7. Fang. Sie bringt 💰25 und enthält eine von 12 Notizen mit echtem Wissen über den Bodensee. Gefundene Notizen werden gesammelt. Neuer Erfolg **„Strandgutsammler“** für 5 Flaschenposten.

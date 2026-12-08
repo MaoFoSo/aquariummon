@@ -57,9 +57,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v32 · 2026-12-06 · NEU: Box sortieren – im TEAM-Tab lässt sich die Box nach Level, Name, Seebuch-Reihenfolge oder Schillernden zuerst ordnen.
    v33 · 2026-12-06 · NEU: Aquariummon Quappo (Tiefsee, Vorbild Trüsche) – nachtaktiver Bodenjäger mit Kinnbartel und Winterlaich, beißt beim Angeln in Überlingen; entwickelt sich zu Rutterich.
    v34 · 2026-12-07 · NEU: Flaschenpost – beim Angeln treibt manchmal eine Flasche mit einer Bodensee-Notiz und Perlen an; gesammelte Notizen im 🎒-Tab. Neuer Erfolg „Strandgutsammler“.
+   v35 · 2026-12-08 · NEU: Partner-Aquariummon – ein Aquariummon per ❤️ als Partner wählen; es erhält im Kampf 20 % mehr EP und trägt das Herz auch im Kampf. Neuer Erfolg „Herzensband“.
 */
 try{
-const GAME_VERSION = "v34";
+const GAME_VERSION = "v35";
 const {
   useState,
   useEffect,
@@ -1237,6 +1238,7 @@ const ACHIEVEMENTS = [
   {id:"seekundig",ico:"🎓",name:"Seekundig",desc:"Beantworte 5 Fragen im Seequiz richtig (🎒-Tab).",test:p=>(p.quizCount||0)>=5},
   {id:"mondschein",ico:"🌕",name:"Mondscheinfänger",desc:"Fange ein Aquariummon in einer Vollmondnacht (Mond im 🗺️-Atlas).",test:p=>(p.moonCatch||0)>=1},
   {id:"strandgut",ico:"🍾",name:"Strandgutsammler",desc:"Finde beim Angeln 5 Flaschenposten (🎒-Tab).",test:p=>(p.bottles||[]).length>=5},
+  {id:"herzensband",ico:"❤️",name:"Herzensband",desc:"Wähle ein Aquariummon als Partner (❤️ im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>m&&m.partner)},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* DEX-STECKBRIEFE (v9) */
@@ -1410,6 +1412,8 @@ function bottleCard(p) {
     got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#cbd5e1", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
       E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
 }
+/* PARTNER (v35): genau ein Aquariummon kann Partner sein (Feld m.partner) */
+const PARTNER_XP = 1.2;
 /* SEEQUIZ (v30): eine Frage pro Tag (aus dem Datum abgeleitet), ein Versuch */
 const QUIZ_REWARD = 40;
 function quizFor(dateStr) {
@@ -8404,7 +8408,8 @@ function MenuScreen({
   onAdvent,
   onNick,
   onQuiz,
-  onSortBox
+  onSortBox,
+  onPartner
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -8446,7 +8451,12 @@ function MenuScreen({
     title: "Spitzname vergeben",
     "aria-label": "Spitzname vergeben",
     style: { background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "clamp(5px,.9vw,8px)" }
-  }, "✏️"));
+  }, "✏️"), " ", React.createElement("button", {
+    onClick: () => onPartner && onPartner(loc, i),
+    title: m.partner ? "Partner (+20 % EP) – erneut tippen zum Abwählen" : "Als Partner wählen (+20 % EP)",
+    "aria-label": m.partner ? "Partner abwählen" : "Als Partner wählen",
+    style: { background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "clamp(5px,.9vw,8px)", opacity: m.partner ? 1 : .45 }
+  }, m.partner ? "❤️" : "🤍"));
   async function doSave() {
     await onSave();
     setSaved(true);
@@ -10350,7 +10360,7 @@ function BattleScreen({
       color: pm.color,
       fontSize: "clamp(6px,1.2vw,10px)"
     }
-  }, pm.shiny ? "✨ " : "", monLabel(pm), pm.level ? ` Lv${pm.level}` : ""), /*#__PURE__*/React.createElement("div", {
+  }, pm.partner ? "❤️ " : "", pm.shiny ? "✨ " : "", monLabel(pm), pm.level ? ` Lv${pm.level}` : ""), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#334155",
       fontSize: "clamp(5px,.8vw,7px)"
@@ -11121,7 +11131,7 @@ function AquariumMon() {
       const ups = [];
       const team = p.team.map((m, i) => {
         if (!idx.includes(i)) return m;
-        const nm = grantXp(m, share);
+        const nm = grantXp(m, m.partner ? Math.round(share * PARTNER_XP) : share);
         if (nm._leveled) ups.push(`${monLabel(nm)} → Lv${nm.level}!`);
         delete nm._leveled;
         return nm;
@@ -11498,6 +11508,20 @@ function AquariumMon() {
       };
     });
   }
+  function setPartner(loc, i) {
+    setPlayer(p => {
+      if (!p) return p;
+      const src = (loc === "team" ? p.team : p.box) || [];
+      const m = src[i];
+      if (!m) return p;
+      const on = !m.partner;
+      const clear = arr => (arr || []).map(x => x && x.partner ? (({ partner, ...rest }) => rest)(x) : x);
+      const team = clear(p.team), box = clear(p.box);
+      if (on) (loc === "team" ? team : box)[i] = { ...(loc === "team" ? team : box)[i], partner: true };
+      setTimeout(() => { AUDIO.sfx(on ? "heal" : "click"); showToast(on ? "❤️ " + monLabel(m) + " ist jetzt dein Partner! (+20 % EP)" : "🤍 " + monLabel(m) + " ist nicht mehr dein Partner.", 3200); }, 0);
+      return { ...p, team, box };
+    });
+  }
   function sortBoxBy(mode) {
     AUDIO.sfx("click");
     setPlayer(p => p ? { ...p, box: sortBox(p.box || [], mode) } : p);
@@ -11575,6 +11599,7 @@ function AquariumMon() {
       nm.xp = LV_XP[MAXLV - 1] || 0; // bleibt auf Max-Level
       if (old.shiny) nm.shiny = true;
       if (old.nick) nm.nick = old.nick;
+      if (old.partner) nm.partner = true;
       arr[idx] = nm;
       const caught = p.caught.includes(toKey) ? p.caught : [...p.caught, toKey];
       const seen = (p.seen || []).includes(toKey) ? p.seen : [...(p.seen || []), toKey];
@@ -12267,7 +12292,8 @@ function AquariumMon() {
     onAdvent: openAdvent,
     onNick: renameMon,
     onQuiz: answerQuiz,
-    onSortBox: sortBoxBy
+    onSortBox: sortBoxBy,
+    onPartner: setPartner
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
