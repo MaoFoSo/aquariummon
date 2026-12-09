@@ -58,9 +58,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v33 · 2026-12-06 · NEU: Aquariummon Quappo (Tiefsee, Vorbild Trüsche) – nachtaktiver Bodenjäger mit Kinnbartel und Winterlaich, beißt beim Angeln in Überlingen; entwickelt sich zu Rutterich.
    v34 · 2026-12-07 · NEU: Flaschenpost – beim Angeln treibt manchmal eine Flasche mit einer Bodensee-Notiz und Perlen an; gesammelte Notizen im 🎒-Tab. Neuer Erfolg „Strandgutsammler“.
    v35 · 2026-12-08 · NEU: Partner-Aquariummon – ein Aquariummon per ❤️ als Partner wählen; es erhält im Kampf 20 % mehr EP und trägt das Herz auch im Kampf. Neuer Erfolg „Herzensband“.
+   v36 · 2026-12-09 · NEU: Steine flitschen – Timing-Minispiel im 🎒-Tab; je genauer der Wurf, desto mehr Sprünge. Die ersten 3 Würfe am Tag bringen Perlen, bester Wurf wird gespeichert. Neuer Erfolg „Flitschkönig“.
 */
 try{
-const GAME_VERSION = "v35";
+const GAME_VERSION = "v36";
 const {
   useState,
   useEffect,
@@ -1239,6 +1240,7 @@ const ACHIEVEMENTS = [
   {id:"mondschein",ico:"🌕",name:"Mondscheinfänger",desc:"Fange ein Aquariummon in einer Vollmondnacht (Mond im 🗺️-Atlas).",test:p=>(p.moonCatch||0)>=1},
   {id:"strandgut",ico:"🍾",name:"Strandgutsammler",desc:"Finde beim Angeln 5 Flaschenposten (🎒-Tab).",test:p=>(p.bottles||[]).length>=5},
   {id:"herzensband",ico:"❤️",name:"Herzensband",desc:"Wähle ein Aquariummon als Partner (❤️ im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>m&&m.partner)},
+  {id:"flitschkoenig",ico:"🪨",name:"Flitschkönig",desc:"Lass einen Stein 10-mal übers Wasser springen (🎒-Tab).",test:p=>(p.skipBest||0)>=10},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* DEX-STECKBRIEFE (v9) */
@@ -1414,6 +1416,52 @@ function bottleCard(p) {
 }
 /* PARTNER (v35): genau ein Aquariummon kann Partner sein (Feld m.partner) */
 const PARTNER_XP = 1.2;
+/* STEINE FLITSCHEN (v36): Timing-Minispiel, 3 belohnte Würfe pro Tag */
+const SKIP_DAILY = 3, SKIP_PERLEN = 3, SKIP_MAX = 12;
+function skipCount(pos, rnd) {
+  const acc = Math.max(0, 1 - Math.abs(pos - 0.5) / 0.5);
+  const r = rnd === undefined ? Math.random() : rnd;
+  return Math.max(0, Math.min(SKIP_MAX, Math.round(Math.pow(acc, 1.6) * SKIP_MAX + (r - 0.5) * 2)));
+}
+const skipLeft = p => SKIP_DAILY - (p.skipDay === todayStr() ? (p.skipThrows || 0) : 0);
+function SkipGame({ player, onThrow }) {
+  const E = React.createElement;
+  const [pos, setPos] = useState(0);
+  const [res, setRes] = useState(null);
+  const posRef = useRef(0);
+  useEffect(() => {
+    if (res !== null) return;
+    let raf, t0 = performance.now();
+    const loop = t => {
+      const x = ((t - t0) / 1100) % 2;
+      posRef.current = x < 1 ? x : 2 - x;
+      setPos(posRef.current);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [res]);
+  const left = Math.max(0, skipLeft(player));
+  const doThrow = () => {
+    if (res !== null) { setRes(null); return; }
+    const n = skipCount(posRef.current);
+    setRes(n);
+    onThrow && onThrow(n);
+  };
+  const txt = { fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8 };
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#0a1a2a", border: "1px solid #94a3b866", borderRadius: 5 } },
+    E("div", { style: { color: "#cbd5e1", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "🪨 Steine flitschen", " · Bester Wurf: ", player.skipBest || 0, " Sprünge"),
+    E("div", { style: { position: "relative", height: 12, background: "#0e2a4a", borderRadius: 3, overflow: "hidden", marginBottom: 6 } },
+      E("div", { style: { position: "absolute", left: "38%", width: "24%", top: 0, bottom: 0, background: "#16a34a66" } }),
+      E("div", { style: { position: "absolute", left: "47%", width: "6%", top: 0, bottom: 0, background: "#4ade80aa" } }),
+      E("div", { style: { position: "absolute", left: `calc(${(res === null ? pos : posRef.current) * 100}% - 2px)`, width: 4, top: 0, bottom: 0, background: "#fbbf24" } })),
+    res !== null && E("div", { style: { color: "#7dd3fc", fontSize: "clamp(6px,1.1vw,10px)", letterSpacing: 2, marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden" } }, "🪨", "〰".repeat(res) || "💦", res ? "" : " plumps"),
+    E("button", { onClick: doThrow, style: { ...G("#020c18", "#cbd5e1"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px" } }, res === null ? "🪨 WERFEN!" : "↺ Neuer Stein"),
+    E("div", { style: { color: "#94a3b8", ...txt, marginTop: 5 } },
+      res !== null ? (res === 0 ? "Plumps – versunken! " : res + (res === 1 ? " Sprung! " : " Sprünge! ")) : "",
+      left > 0 ? "Belohnte Würfe heute: " + left + " (je Sprung 💰" + SKIP_PERLEN + ")" : "Für heute gibt es keine Perlen mehr – üben geht immer!",
+      E("br", null), "Tipp: Wirf, wenn der Stein in der grünen Mitte ist."));
+}
 /* SEEQUIZ (v30): eine Frage pro Tag (aus dem Datum abgeleitet), ein Versuch */
 const QUIZ_REWARD = 40;
 function quizFor(dateStr) {
@@ -8409,7 +8457,8 @@ function MenuScreen({
   onNick,
   onQuiz,
   onSortBox,
-  onPartner
+  onPartner,
+  onSkip
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -8764,7 +8813,7 @@ function MenuScreen({
       marginBottom: 8,
       lineHeight: 1.8
     }
-  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), bottleCard(player), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), bottleCard(player), React.createElement(SkipGame, { player, onThrow: onSkip }), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#334155",
       fontSize: "clamp(4px,.8vw,7px)",
@@ -11355,7 +11404,10 @@ function AquariumMon() {
       quizPick: -1,
       quizCount: 0,
       moonCatch: 0,
-      bottles: []
+      bottles: [],
+      skipDay: "",
+      skipThrows: 0,
+      skipBest: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -11429,6 +11481,9 @@ function AquariumMon() {
       quizCount: 0,
       moonCatch: 0,
       bottles: [],
+      skipDay: "",
+      skipThrows: 0,
+      skipBest: 0,
       ...s
     };
     merged.items = {
@@ -11506,6 +11561,19 @@ function AquariumMon() {
         team: [...p.team, m],
         box
       };
+    });
+  }
+  function throwStone(n) {
+    const t = todayStr();
+    const paid = player && skipLeft(player) > 0;
+    const pl = paid ? n * SKIP_PERLEN : 0;
+    AUDIO.sfx(n >= 10 ? "levelup" : n > 0 ? "reel" : "deny");
+    if (player && n > (player.skipBest || 0) && n > 0) setTimeout(() => showToast("🪨 Neuer Rekord: " + n + " Sprünge!" + (pl ? " 💰+" + pl : ""), 3200), 0);
+    else if (pl) setTimeout(() => showToast("🪨 " + n + " Sprünge · 💰+" + pl, 2400), 0);
+    setPlayer(p => {
+      if (!p) return p;
+      const thr = p.skipDay === t ? (p.skipThrows || 0) : 0;
+      return { ...p, skipDay: t, skipThrows: thr + 1, skipBest: Math.max(p.skipBest || 0, n), perlen: (p.perlen || 0) + (thr < SKIP_DAILY ? n * SKIP_PERLEN : 0) };
     });
   }
   function setPartner(loc, i) {
@@ -12293,7 +12361,8 @@ function AquariumMon() {
     onNick: renameMon,
     onQuiz: answerQuiz,
     onSortBox: sortBoxBy,
-    onPartner: setPartner
+    onPartner: setPartner,
+    onSkip: throwStone
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
