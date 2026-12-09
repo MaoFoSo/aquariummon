@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v36 · 2026-12-09 · Steine flitschen
+
+Neues Minispiel am Ufer: Ein Stein pendelt über die Leiste, und je näher an der grünen Mitte du wirfst, desto öfter springt er übers Wasser (bis zu 12-mal). Die ersten 3 Würfe am Tag bringen 💰3 pro Sprung, der beste Wurf wird gespeichert. Neuer Erfolg **„Flitschkönig“** für 10 Sprünge.
+
+**So findest du es:** Menü → 🎒-Tab → Karte „🪨 Steine flitschen“.
+
 ## v35 · 2026-12-08 · Partner-Aquariummon
 
 Ein Aquariummon lässt sich jetzt per ❤️ als **Partner** wählen. Es erhält aus Kämpfen 20 % mehr EP und trägt das Herz auch in der Kampfanzeige. Es gibt immer nur einen Partner, und nach einer Entwicklung bleibt er Partner. Neuer Erfolg **„Herzensband“**.
