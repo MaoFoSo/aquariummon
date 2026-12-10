@@ -59,9 +59,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v34 · 2026-12-07 · NEU: Flaschenpost – beim Angeln treibt manchmal eine Flasche mit einer Bodensee-Notiz und Perlen an; gesammelte Notizen im 🎒-Tab. Neuer Erfolg „Strandgutsammler“.
    v35 · 2026-12-08 · NEU: Partner-Aquariummon – ein Aquariummon per ❤️ als Partner wählen; es erhält im Kampf 20 % mehr EP und trägt das Herz auch im Kampf. Neuer Erfolg „Herzensband“.
    v36 · 2026-12-09 · NEU: Steine flitschen – Timing-Minispiel im 🎒-Tab; je genauer der Wurf, desto mehr Sprünge. Die ersten 3 Würfe am Tag bringen Perlen, bester Wurf wird gespeichert. Neuer Erfolg „Flitschkönig“.
+   v37 · 2026-12-10 · NEU: Lichterglanz – vom 1. Dezember bis 6. Januar blinken bunte Lichterketten an den Stadtlaternen und in jeder Stadt steht ein Lichterbaum mit einem Geschenk pro Tag. Neuer Erfolg „Lichterwanderer“.
 */
 try{
-const GAME_VERSION = "v36";
+const GAME_VERSION = "v37";
 const {
   useState,
   useEffect,
@@ -1241,6 +1242,7 @@ const ACHIEVEMENTS = [
   {id:"strandgut",ico:"🍾",name:"Strandgutsammler",desc:"Finde beim Angeln 5 Flaschenposten (🎒-Tab).",test:p=>(p.bottles||[]).length>=5},
   {id:"herzensband",ico:"❤️",name:"Herzensband",desc:"Wähle ein Aquariummon als Partner (❤️ im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>m&&m.partner)},
   {id:"flitschkoenig",ico:"🪨",name:"Flitschkönig",desc:"Lass einen Stein 10-mal übers Wasser springen (🎒-Tab).",test:p=>(p.skipBest||0)>=10},
+  {id:"lichterwanderer",ico:"🎄",name:"Lichterwanderer",desc:"Hole dir im Advent Geschenke an Lichterbäumen in 5 verschiedenen Städten.",test:p=>(p.treeCities||[]).length>=5},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* DEX-STECKBRIEFE (v9) */
@@ -1805,6 +1807,19 @@ function cityMap(id) {
 function cityMarks(id) {
   return (CITY_PLANS[id] || CITY_PLANS.konstanz).marks || [];
 }
+/* LICHTERGLANZ (v37): Lichterbaum auf dem Weg-Feld, das der Planmitte am nächsten liegt */
+const TREE_GIFT = 15;
+function cityTree(id) {
+  const plan = (CITY_PLANS[id] || CITY_PLANS.konstanz).plan || [];
+  const cy = plan.length / 2, cx = (plan[0] || "").length / 2;
+  let best = null, bd = 1e9;
+  plan.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== ",") return;
+    const d = (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 * 1.3;
+    if (d < bd) { bd = d; best = { x, y }; }
+  }));
+  return best;
+}
 function cityLamps(id) {
   return (CITY_PLANS[id] || CITY_PLANS.konstanz).lamps || [];
 }
@@ -2237,6 +2252,34 @@ function drawLandmark(ctx, kind, x, y, w, h, fr) {
     ctx.fill();
   }
 }
+function drawLightTree(ctx, x, by, fr) {
+  ctx.fillStyle = "#78350f";
+  ctx.fillRect(x - 3, by - 8, 6, 7);
+  const tiers = [[16, by - 8, 13], [13, by - 18, 11], [9, by - 27, 9]];
+  tiers.forEach(([w, b, h]) => {
+    ctx.fillStyle = "#166534";
+    ctx.beginPath();
+    ctx.moveTo(x - w, b);
+    ctx.lineTo(x, b - h);
+    ctx.lineTo(x + w, b);
+    ctx.closePath();
+    ctx.fill();
+  });
+  const cols = ["#f87171", "#fbbf24", "#60a5fa", "#f0abfc", "#4ade80"];
+  [[-9, -11], [6, -12], [-3, -16], [8, -21], [-6, -22], [2, -26], [-1, -31], [5, -8], [-12, -9]].forEach(([dx, dy], i) => {
+    const on = Math.floor(fr / 15 + i) % 3 !== 0;
+    ctx.fillStyle = on ? cols[i % cols.length] : "rgba(148,163,184,.45)";
+    ctx.beginPath();
+    ctx.arc(x + dx, by + dy, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = `rgba(253,224,71,${.75 + Math.sin(fr * .08) * .25})`;
+  ctx.font = "10px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("⭐", x, by - 37);
+  ctx.fillText("🎁", x + 13, by - 3);
+}
 function drawCityDeco(ctx, cityId, camX, camY, fr, found) {
   found = found || [];
   // Laternen
@@ -2262,7 +2305,22 @@ function drawCityDeco(ctx, cityId, camX, camY, fr, found) {
     ctx.lineTo(lx, ly - 17);
     ctx.lineTo(lx + 5, ly - 12);
     ctx.fill();
+    if (isWinterMusic()) {
+      // v37: bunte Lichterkette um den Laternenmast
+      const cols = ["#f87171", "#4ade80", "#60a5fa", "#fbbf24"];
+      for (let k = 0; k < 4; k++) {
+        const on = Math.floor(fr / 20 + k + x) % 2 === 0;
+        ctx.fillStyle = on ? cols[k] : "rgba(148,163,184,.5)";
+        ctx.beginPath();
+        ctx.arc(lx + (k % 2 ? 3 : -3), ly - 2 + k * 4, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   });
+  if (isWinterMusic()) {
+    const tr = cityTree(cityId);
+    if (tr) drawLightTree(ctx, tr.x * KTS - camX + KTS / 2, tr.y * KTS - camY + KTS, fr);
+  }
   // Wahrzeichen + Beschriftung
   cityMarks(cityId).forEach(mk => {
     const px = mk.x * KTS - camX,
@@ -6224,10 +6282,12 @@ function CityInterior({
   onExit,
   onMenu,
   onSeestern,
-  onLandmark
+  onLandmark,
+  onTree
 }) {
   const canvasRef = useRef(null);
   const lmSeenRef = useRef(new Set());
+  const treeRef = useRef(false);
   const CMAP = cityMap(city.id);
   const start = cityEntryPos(city.id);
   const posRef = useRef({
@@ -6336,6 +6396,15 @@ function CityInterior({
                 onLandmark && onLandmark(id, mk.label);
               }
             });
+            // Lichterbaum (v37): Geschenk einmal pro Tag
+            if (isWinterMusic()) {
+              const tr = cityTree(city.id);
+              const lp = liveRef.current;
+              if (tr && Math.abs(tx - tr.x) <= 1 && Math.abs(ty - tr.y) <= 1 && lp.treeDay !== todayStr() && !treeRef.current) {
+                treeRef.current = true;
+                onTree && onTree(city.id);
+              }
+            }
             if (tile === K_ARENA && !lockRef.current) {
               lockRef.current = true;
               if (beaten) {
@@ -11407,7 +11476,9 @@ function AquariumMon() {
       bottles: [],
       skipDay: "",
       skipThrows: 0,
-      skipBest: 0
+      skipBest: 0,
+      treeDay: "",
+      treeCities: []
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -11484,6 +11555,8 @@ function AquariumMon() {
       skipDay: "",
       skipThrows: 0,
       skipBest: 0,
+      treeDay: "",
+      treeCities: [],
       ...s
     };
     merged.items = {
@@ -11791,6 +11864,18 @@ function AquariumMon() {
       bait: city.bait
     });
     DLGS[city.si] ? showDlg(DLGS[city.si], () => go("battle")) : go("battle");
+  }
+  function treeGift(cityId) {
+    const t = todayStr();
+    if (!player || player.treeDay === t) return;
+    const c = CITIES.find(x => x.id === cityId);
+    AUDIO.sfx("bell");
+    showToast("🎄 Unter dem Lichterbaum in " + (c ? c.name : "der Stadt") + " liegt ein Geschenk: 💰+" + TREE_GIFT + "!", 4200);
+    setPlayer(p => {
+      if (!p || p.treeDay === t) return p;
+      const tc = p.treeCities || [];
+      return { ...p, treeDay: t, perlen: (p.perlen || 0) + TREE_GIFT, treeCities: tc.includes(cityId) ? tc : [...tc, cityId] };
+    });
   }
   function discoverLandmark(id, label) {
     let isNew = false;
@@ -12306,7 +12391,8 @@ function AquariumMon() {
     onExit: exitCity,
     onMenu: () => setShowMenu(true),
     onSeestern: onSeestern,
-    onLandmark: discoverLandmark
+    onLandmark: discoverLandmark,
+    onTree: treeGift
   }), scr === "fishing" && curCity && player && /*#__PURE__*/React.createElement(FishingScreen, {
     city: curCity,
     baitBonus: baitBonus,

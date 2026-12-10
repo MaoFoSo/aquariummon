@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v37 · 2026-12-10 · Lichterglanz
+
+Vom 1. Dezember bis 6. Januar blinken bunte Lichterketten an den Stadtlaternen. Außerdem steht in jeder Stadt ein geschmückter **Lichterbaum**. Wer sich daneben stellt, findet einmal am Tag ein Geschenk (💰15). Neuer Erfolg **„Lichterwanderer“** für Geschenke in 5 verschiedenen Städten.
+
+**So findest du es:** In einer Stadt zum Lichterbaum mit ⭐ und 🎁 in der Nähe der Stadtmitte laufen.
+
 ## v36 · 2026-12-09 · Steine flitschen
 
 Neues Minispiel am Ufer: Ein Stein pendelt über die Leiste, und je näher an der grünen Mitte du wirfst, desto öfter springt er übers Wasser (bis zu 12-mal). Die ersten 3 Würfe am Tag bringen 💰3 pro Sprung, der beste Wurf wird gespeichert. Neuer Erfolg **„Flitschkönig“** für 10 Sprünge.
