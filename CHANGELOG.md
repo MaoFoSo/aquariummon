@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v38 · 2026-12-11 · Erfolgs-Fortschritt
+
+Noch gesperrte Erfolge zeigen jetzt einen **Fortschrittsbalken** mit Zähler, zum Beispiel 3/5 Flaschenposten oder 412/1000 Perlen. Oben im 🏅-Tab weist **„🎯 Fast geschafft“** auf den Erfolg hin, der am nächsten am Ziel ist.
+
+**So findest du es:** Menü → 🏅 Erfolge.
+
 ## v37 · 2026-12-10 · Lichterglanz
 
 Vom 1. Dezember bis 6. Januar blinken bunte Lichterketten an den Stadtlaternen. Außerdem steht in jeder Stadt ein geschmückter **Lichterbaum**. Wer sich daneben stellt, findet einmal am Tag ein Geschenk (💰15). Neuer Erfolg **„Lichterwanderer“** für Geschenke in 5 verschiedenen Städten.
