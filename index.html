@@ -60,9 +60,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v35 · 2026-12-08 · NEU: Partner-Aquariummon – ein Aquariummon per ❤️ als Partner wählen; es erhält im Kampf 20 % mehr EP und trägt das Herz auch im Kampf. Neuer Erfolg „Herzensband“.
    v36 · 2026-12-09 · NEU: Steine flitschen – Timing-Minispiel im 🎒-Tab; je genauer der Wurf, desto mehr Sprünge. Die ersten 3 Würfe am Tag bringen Perlen, bester Wurf wird gespeichert. Neuer Erfolg „Flitschkönig“.
    v37 · 2026-12-10 · NEU: Lichterglanz – vom 1. Dezember bis 6. Januar blinken bunte Lichterketten an den Stadtlaternen und in jeder Stadt steht ein Lichterbaum mit einem Geschenk pro Tag. Neuer Erfolg „Lichterwanderer“.
+   v38 · 2026-12-11 · NEU: Erfolgs-Fortschritt – gesperrte Erfolge zeigen im 🏅-Tab einen Fortschrittsbalken mit Zähler, dazu ein Hinweis „Fast geschafft“ auf den nächsten Erfolg.
 */
 try{
-const GAME_VERSION = "v37";
+const GAME_VERSION = "v38";
 const {
   useState,
   useEffect,
@@ -1245,6 +1246,48 @@ const ACHIEVEMENTS = [
   {id:"lichterwanderer",ico:"🎄",name:"Lichterwanderer",desc:"Hole dir im Advent Geschenke an Lichterbäumen in 5 verschiedenen Städten.",test:p=>(p.treeCities||[]).length>=5},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
+/* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
+const ACH_PROGRESS = {
+  sammler: p => [BASE_KEYS.filter(k => (p.caught || []).includes(k)).length, 8],
+  dex_komplett: p => [BASE_KEYS.filter(k => (p.caught || []).includes(k)).length, BASE_KEYS.length],
+  koeder_meister: p => [(p.baits || []).length, Object.keys(BAITS).length],
+  schatzsucher: p => [(p.chests || []).length, 3],
+  schatzkoenig: p => [(p.chests || []).length, UW_CHESTS.length],
+  volles_team: p => [(p.team || []).length, 3],
+  volle_box: p => [(p.box || []).length, BOX_MAX],
+  perlenhai: p => [p.perlen || 0, 1000],
+  stammgast: p => [p.dailyStreak || 0, 3],
+  weltenbummler: p => [LANDMARK_IDS.filter(id => (p.landmarks || []).includes(id)).length, LANDMARK_IDS.length],
+  wetterfrosch: p => { const g = [...new Set(Object.keys(WEATHER_GUESTS).reduce((a, w) => a.concat(WEATHER_GUESTS[w]), []))]; return [g.filter(k => (p.caught || []).includes(k)).length, g.length]; },
+  zeitreisender: p => { const g = [...new Set(Object.keys(TIME_GUESTS).reduce((a, w) => a.concat(TIME_GUESTS[w]), []))]; return [g.filter(k => (p.caught || []).includes(k)).length, g.length]; },
+  auftragsprofi: p => [p.questCount || 0, 5],
+  serienfaenger: p => [p.catchTotal || 0, 25],
+  schnaeppchen: p => [p.dealCount || 0, 10],
+  seebaer: p => [p.playDays || 0, 7],
+  tuerchen: p => [(p.advent || []).length, 12],
+  seekundig: p => [p.quizCount || 0, 5],
+  strandgut: p => [(p.bottles || []).length, 5],
+  flitschkoenig: p => [p.skipBest || 0, 10],
+  lichterwanderer: p => [(p.treeCities || []).length, 5],
+  rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
+};
+function achProgress(p, id) {
+  const f = ACH_PROGRESS[id];
+  if (!f || !p) return null;
+  try { const [c, m] = f(p); return m > 0 ? [Math.min(c, m), m] : null; } catch (e) { return null; }
+}
+function achNext(p) {
+  const got = achUnlocked(p);
+  let best = null, br = -1;
+  ACHIEVEMENTS.forEach(a => {
+    if (got.includes(a.id)) return;
+    const pr = achProgress(p, a.id);
+    if (!pr || pr[0] <= 0) return;
+    const r = pr[0] / pr[1];
+    if (r < 1 && r > br) { br = r; best = { a, pr }; }
+  });
+  return best;
+}
 /* DEX-STECKBRIEFE (v9) */
 const DEX_INFO = {
   karpfi: "Der gemütliche Allrounder des Sees. Karpfi lässt sich gern von der Strömung treiben und sammelt glänzende Schuppen.",
@@ -9285,6 +9328,7 @@ function MenuScreen({
     return React.createElement("div", { style: { width: "100%", maxWidth: 360 } },
       React.createElement("div", { style: { color: "#fbbf24", fontSize: "clamp(5px,.9vw,8px)", textAlign: "center", marginBottom: 4 } }, "ERFOLGE — ", got.length, "/", ACHIEVEMENTS.length),
       React.createElement("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "💰 Jeder Erfolg bringt ", ACH_REWARD, " Perlen.", open.length ? " Offen: " + open.length + " (" + open.length * ACH_REWARD + " Perlen)" : " Alle Belohnungen abgeholt."),
+      (() => { const nx = achNext(player); return nx && React.createElement("div", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🎯 Fast geschafft: ", nx.a.ico, " ", nx.a.name, " (", nx.pr[0], "/", nx.pr[1], ")"); })(),
       open.length > 1 && onClaimAch && React.createElement("div", { style: { textAlign: "center", marginBottom: 8 } },
         React.createElement("button", { onClick: () => onClaimAch(open), style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px" } }, "💰 Alle abholen (+", open.length * ACH_REWARD, ")")),
       ACHIEVEMENTS.map(a => {
@@ -9293,7 +9337,11 @@ function MenuScreen({
           React.createElement("div", { style: { fontSize: 22, filter: on ? "none" : "grayscale(1) opacity(.5)" } }, on ? a.ico : "🔒"),
           React.createElement("div", { style: { flex: 1 } },
             React.createElement("div", { style: { color: on ? "#fbbf24" : "#475569", fontSize: "clamp(5px,.9vw,8px)" } }, a.name),
-            React.createElement("div", { style: { color: "#475569", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 2 } }, a.desc)),
+            React.createElement("div", { style: { color: "#475569", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 2 } }, a.desc),
+            !on && (() => { const pr = achProgress(player, a.id); return pr && React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5, marginTop: 4 } },
+              React.createElement("div", { style: { flex: 1, height: 4, background: "#1e293b", borderRadius: 2, overflow: "hidden" } },
+                React.createElement("div", { style: { width: (pr[0] / pr[1] * 100) + "%", height: "100%", background: "#38bdf8" } })),
+              React.createElement("span", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)" } }, pr[0], "/", pr[1])); })()),
           on && !claimed.includes(a.id) && onClaimAch ? React.createElement("button", { onClick: () => onClaimAch([a.id]), style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.75vw,7px)", padding: "5px 7px" } }, "+", ACH_REWARD, " 💰") : on && React.createElement("span", { style: { color: "#4ade80", fontSize: "clamp(6px,1vw,10px)" } }, "✓"));
       }),
       React.createElement("div", { style: { color: "#1e3a5a", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 8 } }, "AquariumMon ", GAME_VERSION));
