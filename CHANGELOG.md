@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v39 · 2026-12-12 · Kampftempo
+
+Kämpfe lassen sich jetzt beschleunigen: Der Knopf **⏩ 2×** halbiert alle Wartezeiten zwischen den Zügen und verkürzt die Animationen. Die Einstellung wird mit dem Spielstand gespeichert und gilt für alle weiteren Kämpfe.
+
+**So findest du es:** Im Kampf oben links auf „▶ 1×“ tippen, dann steht dort „⏩ 2×“.
+
 ## v38 · 2026-12-11 · Erfolgs-Fortschritt
 
 Noch gesperrte Erfolge zeigen jetzt einen **Fortschrittsbalken** mit Zähler, zum Beispiel 3/5 Flaschenposten oder 412/1000 Perlen. Oben im 🏅-Tab weist **„🎯 Fast geschafft“** auf den Erfolg hin, der am nächsten am Ziel ist.

@@ -61,9 +61,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v36 · 2026-12-09 · NEU: Steine flitschen – Timing-Minispiel im 🎒-Tab; je genauer der Wurf, desto mehr Sprünge. Die ersten 3 Würfe am Tag bringen Perlen, bester Wurf wird gespeichert. Neuer Erfolg „Flitschkönig“.
    v37 · 2026-12-10 · NEU: Lichterglanz – vom 1. Dezember bis 6. Januar blinken bunte Lichterketten an den Stadtlaternen und in jeder Stadt steht ein Lichterbaum mit einem Geschenk pro Tag. Neuer Erfolg „Lichterwanderer“.
    v38 · 2026-12-11 · NEU: Erfolgs-Fortschritt – gesperrte Erfolge zeigen im 🏅-Tab einen Fortschrittsbalken mit Zähler, dazu ein Hinweis „Fast geschafft“ auf den nächsten Erfolg.
+   v39 · 2026-12-12 · NEU: Kampftempo – ⏩-Knopf im Kampf halbiert alle Wartezeiten und Animationen; die Einstellung wird gespeichert.
 */
 try{
-const GAME_VERSION = "v38";
+const GAME_VERSION = "v39";
 const {
   useState,
   useEffect,
@@ -1459,6 +1460,8 @@ function bottleCard(p) {
     got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#cbd5e1", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
       E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
 }
+/* KAMPFTEMPO (v39): Faktor für Wartezeiten im schnellen Modus */
+const BATTLE_FAST = 0.5;
 /* PARTNER (v35): genau ein Aquariummon kann Partner sein (Feld m.partner) */
 const PARTNER_XP = 1.2;
 /* STEINE FLITSCHEN (v36): Timing-Minispiel, 3 belohnte Würfe pro Tag */
@@ -10031,8 +10034,20 @@ function BattleScreen({
   player,
   onWin,
   onLose,
-  onUseItem
+  onUseItem,
+  onFast
 }) {
+  // Kampftempo (v39): alle Wartezeiten im Kampf laufen über later()
+  const fastRef = useRef(!!player.battleFast);
+  const [fast, setFast] = useState(!!player.battleFast);
+  const later = (fn, ms) => setTimeout(fn, Math.round(ms * (fastRef.current ? BATTLE_FAST : 1)));
+  const toggleFast = () => {
+    const nf = !fastRef.current;
+    fastRef.current = nf;
+    setFast(nf);
+    AUDIO.sfx("click");
+    onFast && onFast(nf);
+  };
   const firstAlive = Math.max(0, player.team.findIndex(m => m.hp > 0));
   const bref = useRef({
     pTeam: player.team.map(m => ({
@@ -10068,23 +10083,23 @@ function BattleScreen({
   function shake(w) {
     bs[w === "p" ? "shakeP" : "shakeE"] = true;
     tick();
-    setTimeout(() => {
+    later(() => {
       bs[w === "p" ? "shakeP" : "shakeE"] = false;
       tick();
     }, 360);
   }
   function triggerAnim(cfg) {
     AUDIO.sfx(cfg.isBuff ? "buff" : "cast");
-    setTimeout(() => AUDIO.sfx(cfg.dmg >= 45 ? "crit" : "hit"), 300);
+    later(() => AUDIO.sfx(cfg.dmg >= 45 ? "crit" : "hit"), 300);
     setAnim({
       ...cfg,
       phase: 1
     });
-    setTimeout(() => setAnim(a => a ? {
+    later(() => setAnim(a => a ? {
       ...a,
       phase: 2
     } : null), 300);
-    setTimeout(() => setAnim(null), 750);
+    later(() => setAnim(null), 750);
   }
   function enemyTurn() {
     const ce = bs.eTeam[bs.eIdx];
@@ -10102,13 +10117,13 @@ function BattleScreen({
     addLog(`${ce.name} → ${mv}: ${dmg} Schaden!`);
     shake("p");
     const nHp = Math.max(0, cp.hp - dmg);
-    setTimeout(() => {
+    later(() => {
       bs.pTeam[bs.pIdx] = {
         ...cp,
         hp: nHp
       };
       tick();
-      setTimeout(() => {
+      later(() => {
         if (nHp <= 0) {
           addLog(`${monLabel(cp)} besiegt!`);
           const npi = bs.pTeam.findIndex((m, i) => i !== bs.pIdx && m.hp > 0);
@@ -10121,7 +10136,7 @@ function BattleScreen({
           } else {
             bs.phase = "ended";
             tick();
-            setTimeout(() => onLose(bs.pTeam), 900);
+            later(() => onLose(bs.pTeam), 900);
           }
         } else {
           busy.current = false;
@@ -10150,7 +10165,7 @@ function BattleScreen({
         [k]: (cp[k] || 0) + 1
       };
       addLog(`${monLabel(cp)}: ${mv}! ↑`);
-      setTimeout(() => enemyTurn(), 700);
+      later(() => enemyTurn(), 700);
       return;
     }
     const dmg = calcDmg(cp, ce, mv);
@@ -10164,13 +10179,13 @@ function BattleScreen({
     addLog(`${monLabel(cp)} → ${mv}: ${dmg} Schaden!`);
     shake("e");
     const nEHp = Math.max(0, ce.hp - dmg);
-    setTimeout(() => {
+    later(() => {
       bs.eTeam[bs.eIdx] = {
         ...ce,
         hp: nEHp
       };
       tick();
-      setTimeout(() => {
+      later(() => {
         if (nEHp <= 0) {
           addLog(`${ce.name} besiegt! ✓`);
           const nei = bs.eIdx + 1;
@@ -10182,10 +10197,10 @@ function BattleScreen({
           } else {
             bs.phase = "ended";
             tick();
-            setTimeout(() => onWin(data.cityId, data.finale || false, null, [...bs.part], bs.pTeam), 900);
+            later(() => onWin(data.cityId, data.finale || false, null, [...bs.part], bs.pTeam), 900);
           }
         } else {
-          setTimeout(() => enemyTurn(), 320);
+          later(() => enemyTurn(), 320);
         }
       }, 200);
     }, 380);
@@ -10205,18 +10220,18 @@ function BattleScreen({
     AUDIO.sfx("reel");
     addLog(`Angelrute ausgeworfen... 🎣`);
     tick();
-    setTimeout(() => {
+    later(() => {
       if (Math.random() * 100 < chance) {
         AUDIO.sfx("catch");
         addLog(`${ce.name} gefangen! 🎉`);
         bs.phase = "ended";
         tick();
-        setTimeout(() => onWin(data.cityId, false, {
+        later(() => onWin(data.cityId, false, {
           ...ce
         }, [...bs.part], bs.pTeam), 1000);
       } else {
         addLog(`${ce.name} entkam!`);
-        setTimeout(() => enemyTurn(), 350);
+        later(() => enemyTurn(), 350);
       }
     }, 1100);
   }
@@ -10229,7 +10244,7 @@ function BattleScreen({
     bs.part.add(idx);
     addLog(`${monLabel(bs.pTeam[idx])} kommt in den Kampf!`);
     tick();
-    setTimeout(() => enemyTurn(), 700);
+    later(() => enemyTurn(), 700);
   }
   const [showItems, setShowItems] = useState(false);
   function useItem(key) {
@@ -10291,7 +10306,7 @@ function BattleScreen({
     busy.current = true;
     setShowItems(false);
     tick();
-    setTimeout(() => enemyTurn(), 700);
+    later(() => enemyTurn(), 700);
   }
   const battleItems = Object.keys(ITEMS).filter(k => !ITEMS[k].key && !ITEMS[k].rods && (bs.items[k] || 0) > 0);
   const aliveCount = bref.current.pTeam.filter(m => m.hp > 0).length;
@@ -10310,7 +10325,8 @@ function BattleScreen({
       gap: "6px",
       position: "relative",
       overflow: "hidden"
-    }
+    },
+    className: "amon-battle"
   }, /*#__PURE__*/React.createElement(BattleBackdrop, {
     scene: scene
   }), /*#__PURE__*/React.createElement("style", null, `
@@ -10322,7 +10338,12 @@ function BattleScreen({
         @keyframes slideInL{from{transform:translateX(-28px);opacity:0}to{transform:translateX(0);opacity:1}}
         @keyframes slashFade{0%{opacity:1;scaleX:.2}100%{opacity:0;scaleX:1}}
         @keyframes buffSpark{0%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.8}100%{transform:scale(1);opacity:0}}
-      `), /*#__PURE__*/React.createElement("div", {
+      ` + (fast ? `.amon-battle *{animation-duration:.5s!important}` : "")), React.createElement("button", {
+    onClick: toggleFast,
+    title: fast ? "Kampftempo: schnell (antippen für normal)" : "Kampftempo: normal (antippen für schnell)",
+    "aria-label": "Kampftempo umschalten",
+    style: { position: "absolute", left: 16, top: 16, zIndex: 30, background: fast ? "#1f1405" : "rgba(2,12,24,.85)", border: "1px solid " + (fast ? "#fbbf24" : "#334155"), color: fast ? "#fbbf24" : "#94a3b8", fontFamily: "inherit", fontSize: "clamp(4px,.8vw,7px)", padding: "4px 6px", borderRadius: 4, cursor: "pointer" }
+  }, fast ? "⏩ 2×" : "▶ 1×"), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: "0 0 30%",
       display: "flex",
@@ -12452,7 +12473,8 @@ function AquariumMon() {
     player: player,
     onWin: onBattleWin,
     onLose: onGameOver,
-    onUseItem: consumeItem
+    onUseItem: consumeItem,
+    onFast: f => setPlayer(p => p ? { ...p, battleFast: f } : p)
   }), scr === "evolve" && evolving && /*#__PURE__*/React.createElement(EvolveScreen, {
     fromKey: evolving.fromKey,
     toKey: evolving.toKey,
