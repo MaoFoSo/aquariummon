@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v41 · 2026-12-13 · Neues Aquariummon: Biberto
+
+**Biberto** (Typ Boden) ist ein fleißiger Dammbauer mit leuchtend orangen Nagezähnen und einem breiten, schuppigen Kellenschwanz. Es kämpft mit den neuen Attacken **Nagezahn** und **Dammbau** (erhöht die Abwehr). Vorbild ist der **Biber**: Er ist das größte Nagetier Europas und baut Wohnburgen, deren Eingang unter Wasser liegt. Im Rheindelta am Bodensee ist er wieder heimisch. Ab Lv3 entwickelt sich Biberto zu **Dammfürst**.
+
+**So findest du es:** Beim Angeln in Bregenz. Den Steckbrief findest du im 📖 Seebuch.
+
 ## v40 · 2026-12-13 · Fähre
 
 Mit der **Fähre** geht es für 💰20 direkt in jede Stadt, deren Arena du schon gemeistert hast. Du landest gleich in der Stadt, und beim Verlassen stehst du vor ihrem Tor in der Oberwelt. Neuer Erfolg **„Fährgast“** für 3 Fahrten.
