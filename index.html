@@ -62,9 +62,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v37 · 2026-12-10 · NEU: Lichterglanz – vom 1. Dezember bis 6. Januar blinken bunte Lichterketten an den Stadtlaternen und in jeder Stadt steht ein Lichterbaum mit einem Geschenk pro Tag. Neuer Erfolg „Lichterwanderer“.
    v38 · 2026-12-11 · NEU: Erfolgs-Fortschritt – gesperrte Erfolge zeigen im 🏅-Tab einen Fortschrittsbalken mit Zähler, dazu ein Hinweis „Fast geschafft“ auf den nächsten Erfolg.
    v39 · 2026-12-12 · NEU: Kampftempo – ⏩-Knopf im Kampf halbiert alle Wartezeiten und Animationen; die Einstellung wird gespeichert.
+   v40 · 2026-12-13 · NEU: Fähre – im 🗺️-Atlas für 20 Perlen direkt in jede Stadt reisen, deren Arena schon gemeistert ist. Neuer Erfolg „Fährgast“.
 */
 try{
-const GAME_VERSION = "v39";
+const GAME_VERSION = "v40";
 const {
   useState,
   useEffect,
@@ -1245,6 +1246,7 @@ const ACHIEVEMENTS = [
   {id:"herzensband",ico:"❤️",name:"Herzensband",desc:"Wähle ein Aquariummon als Partner (❤️ im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>m&&m.partner)},
   {id:"flitschkoenig",ico:"🪨",name:"Flitschkönig",desc:"Lass einen Stein 10-mal übers Wasser springen (🎒-Tab).",test:p=>(p.skipBest||0)>=10},
   {id:"lichterwanderer",ico:"🎄",name:"Lichterwanderer",desc:"Hole dir im Advent Geschenke an Lichterbäumen in 5 verschiedenen Städten.",test:p=>(p.treeCities||[]).length>=5},
+  {id:"faehrgast",ico:"⛴️",name:"Fährgast",desc:"Reise 3-mal mit der Fähre (🗺️ Atlas).",test:p=>(p.ferryCount||0)>=3},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1270,6 +1272,7 @@ const ACH_PROGRESS = {
   strandgut: p => [(p.bottles || []).length, 5],
   flitschkoenig: p => [p.skipBest || 0, 10],
   lichterwanderer: p => [(p.treeCities || []).length, 5],
+  faehrgast: p => [p.ferryCount || 0, 3],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -1460,6 +1463,9 @@ function bottleCard(p) {
     got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#cbd5e1", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
       E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
 }
+/* FÄHRE (v40): Schnellreise in Städte mit gemeisterter Arena */
+const FERRY_COST = 20;
+const ferryOk = (p, c) => !!(p && c && !c.rival && (p.beaten || []).includes(c.id));
 /* KAMPFTEMPO (v39): Faktor für Wartezeiten im schnellen Modus */
 const BATTLE_FAST = 0.5;
 /* PARTNER (v35): genau ein Aquariummon kann Partner sein (Feld m.partner) */
@@ -8573,7 +8579,9 @@ function MenuScreen({
   onQuiz,
   onSortBox,
   onPartner,
-  onSkip
+  onSkip,
+  onFerry,
+  here
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -9365,7 +9373,13 @@ function MenuScreen({
         const won = bk ? baits.includes(c.bait) : false;
         return E("div", { key: c.id, style: { marginBottom: 8, padding: 8, background: "#041624", border: "1px solid #38bdf855", borderRadius: 5 } },
           E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
-            E("span", { style: { color: "#38bdf8", fontSize: "clamp(5px,.9vw,8px)" } }, "📍 ", c.name),
+            E("span", { style: { color: "#38bdf8", fontSize: "clamp(5px,.9vw,8px)" } }, "📍 ", c.name,
+              onFerry && ferryOk(player, c) && (here === c.id ? E("span", { style: { color: "#475569", fontSize: "clamp(3.5px,.6vw,6px)", marginLeft: 6 } }, "(du bist hier)") : E("button", {
+                onClick: () => onFerry(c.id),
+                disabled: (player.perlen || 0) < FERRY_COST,
+                title: "Mit der Fähre nach " + c.name,
+                style: { ...G("#04121f", "#38bdf8"), fontSize: "clamp(3.5px,.65vw,6px)", padding: "3px 5px", marginLeft: 6, opacity: (player.perlen || 0) < FERRY_COST ? .4 : 1 }
+              }, "⛴️ Fähre 💰", FERRY_COST))),
             bk ? E("span", { style: { color: won ? "#4ade80" : "#475569", fontSize: "clamp(3.5px,.6vw,6px)" } }, won ? bk.ico + " " + bk.name + " ✓" : "Boss: " + c.boss.name) : E("span", { style: { color: "#f87171", fontSize: "clamp(3.5px,.6vw,6px)" } }, "Rivale: " + c.boss.name)),
           cityMarks(c.id).length > 0 && E("div", { style: { color: "#fbbf24", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 4, lineHeight: 1.8 } }, "🏛️ ", cityMarks(c.id).map(m => ((player.landmarks || []).includes(c.id + ":" + m.kind) ? "✓ " : "❓ ") + ((player.landmarks || []).includes(c.id + ":" + m.kind) ? m.label : "???")).join(" · ")),
           cityMarks(c.id).filter(m => (player.landmarks || []).includes(c.id + ":" + m.kind) && LANDMARK_FACTS[c.id + ":" + m.kind]).map(m => E("div", { key: m.kind, style: { color: "#a5b4fc", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 4, lineHeight: 1.8 } }, "💡 ", m.label, ": ", LANDMARK_FACTS[c.id + ":" + m.kind])),
@@ -11868,6 +11882,16 @@ function AquariumMon() {
   }
   // Kein Platz für ein neues Aquariummon (Team voll UND Box voll)
   const noRoom = (player?.team?.length || 0) >= 3 && (player?.box?.length || 0) >= BOX_MAX;
+  function ferryTo(cityId) {
+    const c = CITIES.find(x => x.id === cityId);
+    if (!player || !ferryOk(player, c) || (player.perlen || 0) < FERRY_COST || (curCity && curCity.id === cityId)) return;
+    setPlayer(p => p ? { ...p, perlen: Math.max(0, (p.perlen || 0) - FERRY_COST), ferryCount: (p.ferryCount || 0) + 1 } : p);
+    OW.pos = { x: c.ex * TS + TS / 2, y: c.ey * TS + TS / 2 };
+    OW.facing = "down";
+    setShowMenu(false);
+    setTimeout(() => showToast("⛴️ Die Fähre legt in " + c.name + " an. (💰-" + FERRY_COST + ")", 3200), 0);
+    enterTown(c);
+  }
   function enterTown(city) {
     AUDIO.sfx("door");
     setCurCity(city);
@@ -12512,6 +12536,8 @@ function AquariumMon() {
     } : p),
     onUseItem: useItemOn,
     onClaimAch: claimAch,
+    onFerry: ferryTo,
+    here: curCity ? curCity.id : null,
     onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p),
     onAdvent: openAdvent,
     onNick: renameMon,
