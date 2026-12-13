@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v40 · 2026-12-13 · Fähre
+
+Mit der **Fähre** geht es für 💰20 direkt in jede Stadt, deren Arena du schon gemeistert hast. Du landest gleich in der Stadt, und beim Verlassen stehst du vor ihrem Tor in der Oberwelt. Neuer Erfolg **„Fährgast“** für 3 Fahrten.
+
+**So findest du es:** Menü → 🗺️ Atlas → Knopf „⛴️ Fähre“ neben dem Stadtnamen. Er erscheint, sobald der Arena-Boss der Stadt besiegt ist.
+
 ## v39 · 2026-12-12 · Kampftempo
 
 Kämpfe lassen sich jetzt beschleunigen: Der Knopf **⏩ 2×** halbiert alle Wartezeiten zwischen den Zügen und verkürzt die Animationen. Die Einstellung wird mit dem Spielstand gespeichert und gilt für alle weiteren Kämpfe.
