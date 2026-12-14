@@ -64,9 +64,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v39 · 2026-12-12 · NEU: Kampftempo – ⏩-Knopf im Kampf halbiert alle Wartezeiten und Animationen; die Einstellung wird gespeichert.
    v40 · 2026-12-13 · NEU: Fähre – im 🗺️-Atlas für 20 Perlen direkt in jede Stadt reisen, deren Arena schon gemeistert ist. Neuer Erfolg „Fährgast“.
    v41 · 2026-12-13 · NEU: Aquariummon Biberto (Boden, Vorbild Biber) – fleißiger Dammbauer mit orangen Nagezähnen und Kellenschwanz, beißt beim Angeln in Bregenz (Rheindelta); entwickelt sich zu Dammfürst.
+   v42 · 2026-12-14 · NEU: Training – im TEAM-Tab Aquariummon unter Lv3 für 30 Perlen trainieren (+40 EP), bis zu 3-mal am Tag. Neuer Erfolg „Trainingsfleiß“.
 */
 try{
-const GAME_VERSION = "v41";
+const GAME_VERSION = "v42";
 const {
   useState,
   useEffect,
@@ -1267,6 +1268,7 @@ const ACHIEVEMENTS = [
   {id:"flitschkoenig",ico:"🪨",name:"Flitschkönig",desc:"Lass einen Stein 10-mal übers Wasser springen (🎒-Tab).",test:p=>(p.skipBest||0)>=10},
   {id:"lichterwanderer",ico:"🎄",name:"Lichterwanderer",desc:"Hole dir im Advent Geschenke an Lichterbäumen in 5 verschiedenen Städten.",test:p=>(p.treeCities||[]).length>=5},
   {id:"faehrgast",ico:"⛴️",name:"Fährgast",desc:"Reise 3-mal mit der Fähre (🗺️ Atlas).",test:p=>(p.ferryCount||0)>=3},
+  {id:"trainingsfleiss",ico:"🏋️",name:"Trainingsfleiß",desc:"Trainiere deine Aquariummon 10-mal (TEAM-Tab).",test:p=>(p.trainTotal||0)>=10},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1293,6 +1295,7 @@ const ACH_PROGRESS = {
   flitschkoenig: p => [p.skipBest || 0, 10],
   lichterwanderer: p => [(p.treeCities || []).length, 5],
   faehrgast: p => [p.ferryCount || 0, 3],
+  trainingsfleiss: p => [p.trainTotal || 0, 10],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -1484,6 +1487,9 @@ function bottleCard(p) {
     got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#cbd5e1", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
       E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
 }
+/* TRAINING (v42): Perlen gegen EP, begrenzt pro Tag */
+const TRAIN_COST = 30, TRAIN_XP = 40, TRAIN_DAILY = 3;
+const trainLeft = p => TRAIN_DAILY - (p && p.trainDay === todayStr() ? (p.trainCount || 0) : 0);
 /* FÄHRE (v40): Schnellreise in Städte mit gemeisterter Arena */
 const FERRY_COST = 20;
 const ferryOk = (p, c) => !!(p && c && !c.rival && (p.beaten || []).includes(c.id));
@@ -8731,7 +8737,8 @@ function MenuScreen({
   onPartner,
   onSkip,
   onFerry,
-  here
+  here,
+  onTrain
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -8833,7 +8840,9 @@ function MenuScreen({
       fontSize: "clamp(5px,.9vw,8px)",
       textAlign: "center"
     }
-  }, "AKTIVES TEAM (", player.team.length, "/3) — #1 startet den Kampf"), /*#__PURE__*/React.createElement("div", {
+  }, "AKTIVES TEAM (", player.team.length, "/3) — #1 startet den Kampf"), onTrain && React.createElement("div", {
+    style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", lineHeight: 1.8 }
+  }, "🏋️ Training: +", TRAIN_XP, " EP für 💰", TRAIN_COST, " · heute noch ", Math.max(0, trainLeft(player)), "×"), /*#__PURE__*/React.createElement("div", {
     style: {
       background: "#041624",
       border: "1px solid #0e2a4a",
@@ -8954,7 +8963,17 @@ function MenuScreen({
         fontSize: "clamp(4px,.8vw,7px)",
         padding: "5px 6px"
       }
-    }, "✨ Entw."), player.team.length > 1 && /*#__PURE__*/React.createElement("button", {
+    }, "✨ Entw."), onTrain && (m.level || 1) < MAXLV && React.createElement("button", {
+      onClick: () => onTrain(i),
+      disabled: trainLeft(player) <= 0 || (player.perlen || 0) < TRAIN_COST,
+      title: "Training: +" + TRAIN_XP + " EP für 💰" + TRAIN_COST + " (noch " + Math.max(0, trainLeft(player)) + "× heute)",
+      style: {
+        ...G("#04121f", "#fbbf24"),
+        fontSize: "clamp(4px,.8vw,7px)",
+        padding: "5px 6px",
+        opacity: trainLeft(player) <= 0 || (player.perlen || 0) < TRAIN_COST ? .35 : 1
+      }
+    }, "🏋️ 💰", TRAIN_COST), player.team.length > 1 && /*#__PURE__*/React.createElement("button", {
       onClick: () => onToBox && onToBox(i),
       style: {
         ...G("#1a0a0a", "#f87171"),
@@ -12032,6 +12051,24 @@ function AquariumMon() {
   }
   // Kein Platz für ein neues Aquariummon (Team voll UND Box voll)
   const noRoom = (player?.team?.length || 0) >= 3 && (player?.box?.length || 0) >= BOX_MAX;
+  function trainMon(i) {
+    const t = todayStr();
+    const m = player && player.team[i];
+    if (!m || (m.level || 1) >= MAXLV || trainLeft(player) <= 0 || (player.perlen || 0) < TRAIN_COST) return;
+    setPlayer(p => {
+      if (!p || trainLeft(p) <= 0 || (p.perlen || 0) < TRAIN_COST) return p;
+      const team = [...p.team];
+      const cur = team[i];
+      if (!cur || (cur.level || 1) >= MAXLV) return p;
+      const nm = grantXp(cur, TRAIN_XP);
+      const up = nm._leveled;
+      delete nm._leveled;
+      team[i] = nm;
+      setTimeout(() => { AUDIO.sfx(up ? "levelup" : "buff"); showToast(up ? "🏋️ " + monLabel(nm) + " trainiert hart → Lv" + nm.level + "!" : "🏋️ " + monLabel(nm) + " trainiert: +" + TRAIN_XP + " EP (💰-" + TRAIN_COST + ")", 3000); }, 0);
+      const cnt = p.trainDay === t ? (p.trainCount || 0) : 0;
+      return { ...p, team, perlen: (p.perlen || 0) - TRAIN_COST, trainDay: t, trainCount: cnt + 1, trainTotal: (p.trainTotal || 0) + 1 };
+    });
+  }
   function ferryTo(cityId) {
     const c = CITIES.find(x => x.id === cityId);
     if (!player || !ferryOk(player, c) || (player.perlen || 0) < FERRY_COST || (curCity && curCity.id === cityId)) return;
@@ -12687,6 +12724,7 @@ function AquariumMon() {
     onUseItem: useItemOn,
     onClaimAch: claimAch,
     onFerry: ferryTo,
+    onTrain: trainMon,
     here: curCity ? curCity.id : null,
     onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p),
     onAdvent: openAdvent,

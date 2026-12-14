@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v42 · 2026-12-14 · Training
+
+Aquariummon im Team, die noch nicht Lv3 erreicht haben, lassen sich jetzt **trainieren**. Jedes Training kostet 💰30 und bringt +40 EP, bis zu 3-mal am Tag. So kommt man auch ohne Kämpfe der nächsten Entwicklung näher. Neuer Erfolg **„Trainingsfleiß“** für 10 Trainings.
+
+**So findest du es:** Menü → TEAM-Tab → Knopf „🏋️ 💰30“ neben dem Aquariummon.
+
 ## v41 · 2026-12-13 · Neues Aquariummon: Biberto
 
 **Biberto** (Typ Boden) ist ein fleißiger Dammbauer mit leuchtend orangen Nagezähnen und einem breiten, schuppigen Kellenschwanz. Es kämpft mit den neuen Attacken **Nagezahn** und **Dammbau** (erhöht die Abwehr). Vorbild ist der **Biber**: Er ist das größte Nagetier Europas und baut Wohnburgen, deren Eingang unter Wasser liegt. Im Rheindelta am Bodensee ist er wieder heimisch. Ab Lv3 entwickelt sich Biberto zu **Dammfürst**.
