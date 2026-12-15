@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v43 · 2026-12-15 · Musikbox
+
+Im Menü gibt es jetzt eine **Musikbox**: Dort lassen sich alle Melodien des Spiels anhören, von der Titelmelodie bis zur Winterstadt. Einige Stücke werden erst im Spielverlauf freigeschaltet. Beim Schließen des Menüs läuft wieder die passende Musik. Neuer Erfolg **„Musikfreund“** für 5 verschiedene Stücke.
+
+**So findest du es:** Menü → unten der Knopf 🎶 neben 🎵 (Musik muss an sein).
+
 ## v42 · 2026-12-14 · Training
 
 Aquariummon im Team, die noch nicht Lv3 erreicht haben, lassen sich jetzt **trainieren**. Jedes Training kostet 💰30 und bringt +40 EP, bis zu 3-mal am Tag. So kommt man auch ohne Kämpfe der nächsten Entwicklung näher. Neuer Erfolg **„Trainingsfleiß“** für 10 Trainings.
