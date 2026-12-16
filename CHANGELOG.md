@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v44 · 2026-12-16 · Glücksrad
+
+Im Aquariummon-Center steht jetzt ein **Glücksrad**, an dem man einmal am Tag gratis drehen darf. Auf den 8 Feldern warten 10 bis 50 Perlen, Heiltrank, Supertrank, Köderdose oder Profi-Köder. Neuer Erfolg **„Glücksritter“** für 7 Drehungen.
+
+**So findest du es:** In einer Stadt ins Aquariummon-Center gehen. Das Glücksrad steht unter dem Angebot des Tages.
+
 ## v43 · 2026-12-15 · Musikbox
 
 Im Menü gibt es jetzt eine **Musikbox**: Dort lassen sich alle Melodien des Spiels anhören, von der Titelmelodie bis zur Winterstadt. Einige Stücke werden erst im Spielverlauf freigeschaltet. Beim Schließen des Menüs läuft wieder die passende Musik. Neuer Erfolg **„Musikfreund“** für 5 verschiedene Stücke.
