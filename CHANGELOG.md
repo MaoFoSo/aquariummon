@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v45 · 2026-12-17 · Abenteuer-Tagebuch
+
+Ein neues **Abenteuer-Tagebuch** hält deine Erlebnisse mit Datum fest: neue Seebuch-Einträge, Entwicklungen, Arena-Siege, Erfolge und schillernde Fänge. Es behält die letzten 40 Einträge. Neuer Erfolg **„Chronist“** für 20 Einträge.
+
+**So findest du es:** Menü öffnen → Reiter **📔**.
+
 ## v44 · 2026-12-16 · Glücksrad
 
 Im Aquariummon-Center steht jetzt ein **Glücksrad**, an dem man einmal am Tag gratis drehen darf. Auf den 8 Feldern warten 10 bis 50 Perlen, Heiltrank, Supertrank, Köderdose oder Profi-Köder. Neuer Erfolg **„Glücksritter“** für 7 Drehungen.
