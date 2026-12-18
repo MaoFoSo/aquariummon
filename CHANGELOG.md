@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v46 · 2026-12-18 · Wunschfang-Merkliste
+
+Im Seebuch kannst du jetzt bis zu 5 noch nicht gefangene Arten mit 📌 auf eine **Merkliste** setzen. Taucht eine davon in freier Wildbahn auf, meldet das Spiel deinen Wunschfang; beim Fang wird sie automatisch abgehakt. Neuer Erfolg **„Wunscherfüller“** für 3 erfüllte Wünsche.
+
+**So findest du es:** Menü → 📖 SEEBUCH → fehlende Art antippen → „📌 Auf die Merkliste“. Der Filter „📌 Merkliste“ zeigt alle vorgemerkten Arten.
+
 ## v45 · 2026-12-17 · Abenteuer-Tagebuch
 
 Ein neues **Abenteuer-Tagebuch** hält deine Erlebnisse mit Datum fest: neue Seebuch-Einträge, Entwicklungen, Arena-Siege, Erfolge und schillernde Fänge. Es behält die letzten 40 Einträge. Neuer Erfolg **„Chronist“** für 20 Einträge.
