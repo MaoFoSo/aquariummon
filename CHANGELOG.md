@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v47 · 2026-12-19 · Perlen-Sparbuch
+
+Im Aquariummon-Center gibt es jetzt ein **Perlen-Sparbuch**. Eingezahlte Perlen wachsen jeden Tag um 2 % Zinsen, höchstens 20 Perlen pro Tag und bis zu 7 Tage rückwirkend. Neuer Erfolg **„Sparfuchs“** für 500 angesparte Perlen.
+
+**So findest du es:** In einer Stadt ins Aquariummon-Center gehen. Das Sparbuch steht unter dem Glücksrad.
+
 ## v46 · 2026-12-18 · Wunschfang-Merkliste
 
 Im Seebuch kannst du jetzt bis zu 5 noch nicht gefangene Arten mit 📌 auf eine **Merkliste** setzen. Taucht eine davon in freier Wildbahn auf, meldet das Spiel deinen Wunschfang; beim Fang wird sie automatisch abgehakt. Neuer Erfolg **„Wunscherfüller“** für 3 erfüllte Wünsche.

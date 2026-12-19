@@ -69,9 +69,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v44 · 2026-12-16 · NEU: Glücksrad – im Aquariummon-Center einmal am Tag gratis drehen und Perlen oder Items gewinnen. Neuer Erfolg „Glücksritter“.
    v45 · 2026-12-17 · NEU: Abenteuer-Tagebuch – neuer Menü-Reiter 📔 hält neue Seebuch-Einträge, Arena-Siege, Erfolge und schillernde Fänge mit Datum fest (die letzten 40 Einträge). Neuer Erfolg „Chronist“.
    v46 · 2026-12-18 · NEU: Wunschfang-Merkliste – im 📖 Seebuch bis zu 5 noch nicht gefangene Arten mit 📌 vormerken; taucht eine davon wild auf, gibt es einen Hinweis, beim Fang wird sie abgehakt. Neuer Seebuch-Filter „📌 Merkliste“ und neuer Erfolg „Wunscherfüller“.
+   v47 · 2026-12-19 · NEU: Perlen-Sparbuch – im Aquariummon-Center Perlen einzahlen; das Guthaben bringt jeden Tag 2 % Zinsen (höchstens 20 Perlen pro Tag, bis zu 7 Tage rückwirkend). Neuer Erfolg „Sparfuchs“.
 */
 try{
-const GAME_VERSION = "v46";
+const GAME_VERSION = "v47";
 const {
   useState,
   useEffect,
@@ -1277,6 +1278,7 @@ const ACHIEVEMENTS = [
   {id:"gluecksritter",ico:"🎡",name:"Glücksritter",desc:"Drehe 7-mal am Glücksrad im Aquariummon-Center.",test:p=>(p.wheelCount||0)>=7},
   {id:"chronist",ico:"📔",name:"Chronist",desc:"Sammle 20 Einträge im Abenteuer-Tagebuch.",test:p=>(p.journal||[]).length>=20},
   {id:"wunscherfueller",ico:"📌",name:"Wunscherfüller",desc:"Fange 3 Aquariummon von deiner Merkliste.",test:p=>(p.wishDone||0)>=3},
+  {id:"sparfuchs",ico:"🏦",name:"Sparfuchs",desc:"Spare 500 Perlen im Perlen-Sparbuch an.",test:p=>(p.bankBest||0)>=500},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1308,6 +1310,7 @@ const ACH_PROGRESS = {
   gluecksritter: p => [p.wheelCount || 0, 7],
   chronist: p => [(p.journal || []).length, 20],
   wunscherfueller: p => [p.wishDone || 0, 3],
+  sparfuchs: p => [Math.min(500, p.bankBest || 0), 500],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -1517,6 +1520,33 @@ function journalDiff(a, b) {
 const fmtDay = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ""); return m ? m[3] + "." + m[2] + "." + m[1] : d; };
 /* WUNSCHFANG-MERKLISTE (v46) */
 const WISH_MAX = 5;
+/* PERLEN-SPARBUCH (v47): 2 % Tageszins, max. 20 Perlen/Tag, max. 7 Tage rückwirkend */
+const BANK_RATE = 0.02, BANK_DAYCAP = 20, BANK_MAXDAYS = 7;
+function bankAccrue(p, today) {
+  let bal = Math.max(0, Math.floor((p && p.bank) || 0));
+  if (!bal || !p.bankDay) return { bal, gain: 0 };
+  const days = Math.max(0, Math.min(BANK_MAXDAYS, dayDiffStr(p.bankDay, today || todayStr())));
+  let gain = 0;
+  for (let i = 0; i < days; i++) { const z = Math.min(BANK_DAYCAP, Math.floor(bal * BANK_RATE)); bal += z; gain += z; }
+  return { bal, gain };
+}
+function BankCard({ player, onBank }) {
+  const E = React.createElement;
+  const { bal, gain } = bankAccrue(player);
+  const purse = player.perlen || 0;
+  const tomorrow = Math.min(BANK_DAYCAP, Math.floor(bal * BANK_RATE));
+  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#04201a" : "#0a0a14", ok ? "#34d399" : "#334155"), fontSize: "clamp(4px,.75vw,7px)", padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
+  return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, background: "#04140f", border: "1px solid #34d39966", borderRadius: 5 } },
+    E("div", { style: { color: "#6ee7b7", fontSize: "clamp(5px,.95vw,8px)", marginBottom: 5 } }, "🏦 Perlen-Sparbuch: ", bal, " 💰"),
+    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.8, marginBottom: 6 } },
+      gain > 0 ? "Seit deinem letzten Besuch: +" + gain + " Perlen Zinsen! " : "",
+      bal > 0 ? "Morgen kommen " + tomorrow + " Perlen dazu." : "Zahl Perlen ein – das Guthaben wächst jeden Tag um 2 % (max. " + BANK_DAYCAP + " pro Tag)."),
+    E("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } },
+      btn("+10", purse >= 10, () => onBank("in", 10)),
+      btn("+50", purse >= 50, () => onBank("in", 50)),
+      btn("Alles einzahlen", purse > 0, () => onBank("in", purse)),
+      btn("Alles abheben", bal > 0, () => onBank("out", bal))));
+}
 /* GLÜCKSRAD (v44): 8 gleich große Felder, ein Gratis-Dreh pro Tag */
 const WHEEL = [
   { perlen: 10, col: "#0e7490" }, { item: "heiltrank", col: "#15803d" }, { perlen: 30, col: "#a16207" }, { item: "koederdose", col: "#7c3aed" },
@@ -8674,7 +8704,8 @@ function ShopScreen({
   player,
   onBuy,
   onClose,
-  onSpin
+  onSpin,
+  onBank
 }) {
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -8722,7 +8753,7 @@ function ShopScreen({
         textAlign: "center"
       }
     }, "🏷️ Angebot des Tages: ", ITEMS[dk].ico, " ", ITEMS[dk].name, " für ", dealPrice(dk), " statt ", ITEMS[dk].price, " 💰", /*#__PURE__*/React.createElement("br", null), left > 0 ? "Noch " + left + " von " + DEAL_MAX + " Stück zum Angebotspreis" : "Heute ausverkauft – morgen gibt es ein neues Angebot!");
-  })(), onSpin && React.createElement(WheelCard, { player, onSpin }), /*#__PURE__*/React.createElement("div", {
+  })(), onSpin && React.createElement(WheelCard, { player, onSpin }), onBank && React.createElement(BankCard, { player, onBank }), /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
       maxWidth: 360,
@@ -11882,7 +11913,11 @@ function AquariumMon() {
       wheelCount: 0,
       journal: [],
       wishList: [],
-      wishDone: 0
+      wishDone: 0,
+      bank: 0,
+      bankDay: "",
+      bankInterest: 0,
+      bankBest: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -11966,6 +12001,10 @@ function AquariumMon() {
       journal: [],
       wishList: [],
       wishDone: 0,
+      bank: 0,
+      bankDay: "",
+      bankInterest: 0,
+      bankBest: 0,
       ...s
     };
     merged.items = {
@@ -12510,6 +12549,19 @@ function AquariumMon() {
       return { ...p, achClaimed: [...have, ...add], perlen: (p.perlen || 0) + add.length * ACH_REWARD };
     });
   }
+  function bankOp(kind, n) {
+    const t = todayStr();
+    setPlayer(p => {
+      if (!p) return p;
+      const { bal, gain } = bankAccrue(p, t);
+      const amt = Math.max(0, Math.floor(n || 0));
+      let bank = bal, perlen = p.perlen || 0;
+      if (kind === "in") { const x = Math.min(amt, perlen); bank += x; perlen -= x; }
+      else { const x = Math.min(amt, bank); bank -= x; perlen += x; }
+      return { ...p, bank, perlen, bankDay: t, bankInterest: (p.bankInterest || 0) + gain, bankBest: Math.max(p.bankBest || 0, bank) };
+    });
+    AUDIO.sfx("catch");
+  }
   function spinWheel(idx) {
     const w = WHEEL[idx];
     if (!player || !w || !wheelFree(player)) return;
@@ -12919,7 +12971,8 @@ function AquariumMon() {
     player: player,
     onBuy: buyItem,
     onClose: () => setShowShop(false),
-    onSpin: spinWheel
+    onSpin: spinWheel,
+    onBank: bankOp
   }), toast && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
