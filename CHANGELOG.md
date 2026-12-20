@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v49 · 2026-12-20 · Neues Aquariummon: Säglino
+
+**Säglino** (Typ Luft) ist eine flinke Tauchente mit dunkelgrünem Kopf und rotem, gezähntem Sägeschnabel. Damit hält sie glitschige Fische fest; zu ihren Attacken gehören das neue „Sägeschnabel“ und „Gefiederpflege“. Vorbild ist der **Gänsesäger**, dessen Schnabelrand feine Hornzähnchen trägt und der sogar in Baumhöhlen brütet. Säglino entwickelt sich zu **Frostsäger**.
+
+**So findest du es:** Säglino ist Tageszeit-Gast bei Tag (☀️) und taucht dann in der Oberwelt auf, in Vollmondnächten ebenfalls. Im 📖 Seebuch steht der Fundort unter „☀️ bei Tag“.
+
 ## v48 · 2026-12-20 · Muschelsuche am Ufer
 
 Neues Tages-Minispiel: Jeden Tag liegen am Ufer 9 Sandhügel, und 3 davon darfst du umgraben. Darin stecken Muscheln (+5 Perlen), eine Seeperle (+20 Perlen), ein Heiltrank oder nur Kiesel. Neuer Erfolg **„Muschelsammler“** für 25 Funde.
