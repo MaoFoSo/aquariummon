@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v48 · 2026-12-20 · Muschelsuche am Ufer
+
+Neues Tages-Minispiel: Jeden Tag liegen am Ufer 9 Sandhügel, und 3 davon darfst du umgraben. Darin stecken Muscheln (+5 Perlen), eine Seeperle (+20 Perlen), ein Heiltrank oder nur Kiesel. Neuer Erfolg **„Muschelsammler“** für 25 Funde.
+
+**So findest du es:** Menü → 🎒 → „🐚 Muschelsuche am Ufer“ (unter „Steine flitschen“).
+
 ## v47 · 2026-12-19 · Perlen-Sparbuch
 
 Im Aquariummon-Center gibt es jetzt ein **Perlen-Sparbuch**. Eingezahlte Perlen wachsen jeden Tag um 2 % Zinsen, höchstens 20 Perlen pro Tag und bis zu 7 Tage rückwirkend. Neuer Erfolg **„Sparfuchs“** für 500 angesparte Perlen.
