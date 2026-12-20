@@ -70,9 +70,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v45 · 2026-12-17 · NEU: Abenteuer-Tagebuch – neuer Menü-Reiter 📔 hält neue Seebuch-Einträge, Arena-Siege, Erfolge und schillernde Fänge mit Datum fest (die letzten 40 Einträge). Neuer Erfolg „Chronist“.
    v46 · 2026-12-18 · NEU: Wunschfang-Merkliste – im 📖 Seebuch bis zu 5 noch nicht gefangene Arten mit 📌 vormerken; taucht eine davon wild auf, gibt es einen Hinweis, beim Fang wird sie abgehakt. Neuer Seebuch-Filter „📌 Merkliste“ und neuer Erfolg „Wunscherfüller“.
    v47 · 2026-12-19 · NEU: Perlen-Sparbuch – im Aquariummon-Center Perlen einzahlen; das Guthaben bringt jeden Tag 2 % Zinsen (höchstens 20 Perlen pro Tag, bis zu 7 Tage rückwirkend). Neuer Erfolg „Sparfuchs“.
+   v48 · 2026-12-20 · NEU: Muschelsuche am Ufer – im 🎒-Tab liegen jeden Tag 9 Sandhügel; 3 davon darfst du umgraben und Muscheln (Perlen), eine Seeperle oder einen Heiltrank finden. Neuer Erfolg „Muschelsammler“.
 */
 try{
-const GAME_VERSION = "v47";
+const GAME_VERSION = "v48";
 const {
   useState,
   useEffect,
@@ -1279,6 +1280,7 @@ const ACHIEVEMENTS = [
   {id:"chronist",ico:"📔",name:"Chronist",desc:"Sammle 20 Einträge im Abenteuer-Tagebuch.",test:p=>(p.journal||[]).length>=20},
   {id:"wunscherfueller",ico:"📌",name:"Wunscherfüller",desc:"Fange 3 Aquariummon von deiner Merkliste.",test:p=>(p.wishDone||0)>=3},
   {id:"sparfuchs",ico:"🏦",name:"Sparfuchs",desc:"Spare 500 Perlen im Perlen-Sparbuch an.",test:p=>(p.bankBest||0)>=500},
+  {id:"muschelsammler",ico:"🐚",name:"Muschelsammler",desc:"Finde 25 Muscheln oder Seeperlen bei der Muschelsuche.",test:p=>(p.shellTotal||0)>=25},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1311,6 +1313,7 @@ const ACH_PROGRESS = {
   chronist: p => [(p.journal || []).length, 20],
   wunscherfueller: p => [p.wishDone || 0, 3],
   sparfuchs: p => [Math.min(500, p.bankBest || 0), 500],
+  muschelsammler: p => [p.shellTotal || 0, 25],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -1621,6 +1624,38 @@ function skipCount(pos, rnd) {
   return Math.max(0, Math.min(SKIP_MAX, Math.round(Math.pow(acc, 1.6) * SKIP_MAX + (r - 0.5) * 2)));
 }
 const skipLeft = p => SKIP_DAILY - (p.skipDay === todayStr() ? (p.skipThrows || 0) : 0);
+/* MUSCHELSUCHE (v48): 9 Sandhügel pro Tag, 3 Grabungen; Belegung hängt nur vom Datum ab */
+const SHELL_DIGS = 3;
+const SHELL_PRIZE = { muschel: { ico: "🐚", perlen: 5, txt: "eine Muschel (+5 Perlen)" }, perle: { ico: "⚪", perlen: 20, txt: "eine Seeperle (+20 Perlen)" }, trank: { ico: "🧪", item: "heiltrank", txt: "einen Heiltrank" }, leer: { ico: "🪨", txt: "nur einen Kiesel" } };
+function shellField(dateStr) {
+  let h = 11;
+  const str = "muschel:" + String(dateStr || todayStr());
+  for (let i = 0; i < str.length; i++) h = (h * 41 + str.charCodeAt(i)) >>> 0;
+  const rnd = () => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) >>> 0; return h / 4294967296; };
+  const a = ["perle", "trank", "muschel", "muschel", "muschel", "leer", "leer", "leer", "leer"];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const shellPicks = p => p && p.shellDay === todayStr() ? (p.shellPicks || []) : [];
+function ShellGame({ player, onDig }) {
+  const E = React.createElement;
+  const field = shellField(todayStr());
+  const picks = shellPicks(player);
+  const left = SHELL_DIGS - picks.length;
+  const last = picks.length ? SHELL_PRIZE[field[picks[picks.length - 1]]] : null;
+  return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, marginBottom: 8, background: "#1a1408", border: "1px solid #d9a85a66", borderRadius: 5 } },
+    E("div", { style: { color: "#fcd34d", fontSize: "clamp(5px,.95vw,8px)", marginBottom: 4 } }, "🐚 Muschelsuche am Ufer"),
+    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.8, marginBottom: 6 } },
+      left > 0 ? "Grab " + left + "× in den Sand – irgendwo steckt eine Seeperle!" : "Für heute ist alles umgegraben. Morgen spült der See Neues an.",
+      last ? " Zuletzt: " + last.txt + "." : ""),
+    E("div", { style: { display: "grid", gridTemplateColumns: "repeat(9, 1fr)", gap: 4 } },
+      field.map((f, i) => {
+        const open = picks.includes(i);
+        const can = !open && left > 0;
+        return E("button", { key: i, disabled: !can, onClick: () => can && onDig && onDig(i), title: open ? SHELL_PRIZE[f].txt : "Sandhügel", style: { height: 30, padding: 0, background: open ? "#2a2010" : "#3b2f14", border: "1px solid " + (open ? "#78716c" : "#d9a85a"), borderRadius: 4, fontSize: 15, cursor: can ? "pointer" : "default", opacity: !open && !can ? .45 : 1 } }, open ? SHELL_PRIZE[f].ico : "🟫");
+      })),
+    E("div", { style: { color: "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 5 } }, "Gefunden insgesamt: ", player.shellTotal || 0, " Muscheln & Perlen"));
+}
 function SkipGame({ player, onThrow }) {
   const E = React.createElement;
   const [pos, setPos] = useState(0);
@@ -8858,7 +8893,8 @@ function MenuScreen({
   here,
   onTrain,
   onJuke,
-  onWish
+  onWish,
+  onDig
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -9235,7 +9271,7 @@ function MenuScreen({
       marginBottom: 8,
       lineHeight: 1.8
     }
-  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), bottleCard(player), React.createElement(SkipGame, { player, onThrow: onSkip }), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), bottleCard(player), React.createElement(SkipGame, { player, onThrow: onSkip }), onDig && React.createElement(ShellGame, { player, onDig }), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#334155",
       fontSize: "clamp(4px,.8vw,7px)",
@@ -11917,7 +11953,10 @@ function AquariumMon() {
       bank: 0,
       bankDay: "",
       bankInterest: 0,
-      bankBest: 0
+      bankBest: 0,
+      shellDay: "",
+      shellPicks: [],
+      shellTotal: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -12005,6 +12044,9 @@ function AquariumMon() {
       bankDay: "",
       bankInterest: 0,
       bankBest: 0,
+      shellDay: "",
+      shellPicks: [],
+      shellTotal: 0,
       ...s
     };
     merged.items = {
@@ -12084,6 +12126,25 @@ function AquariumMon() {
         team: [...p.team, m],
         box
       };
+    });
+  }
+  function digShell(i) {
+    const t = todayStr();
+    if (!player || i < 0 || i > 8) return;
+    const picks = shellPicks(player);
+    if (picks.includes(i) || picks.length >= SHELL_DIGS) return;
+    const f = shellField(t)[i];
+    const pr = SHELL_PRIZE[f];
+    AUDIO.sfx(f === "leer" ? "click" : f === "perle" ? "levelup" : "catch");
+    setTimeout(() => showToast("🐚 Du findest " + pr.txt + "!", 2600), 0);
+    setPlayer(p => {
+      if (!p) return p;
+      const pk = shellPicks(p);
+      if (pk.includes(i) || pk.length >= SHELL_DIGS) return p;
+      const items = { ...(p.items || {}) };
+      if (pr.item) items[pr.item] = (items[pr.item] || 0) + 1;
+      const found = f === "muschel" || f === "perle" ? 1 : 0;
+      return { ...p, items, perlen: (p.perlen || 0) + (pr.perlen || 0), shellDay: t, shellPicks: [...pk, i], shellTotal: (p.shellTotal || 0) + found };
     });
   }
   function throwStone(n) {
@@ -12966,7 +13027,8 @@ function AquariumMon() {
     onQuiz: answerQuiz,
     onSortBox: sortBoxBy,
     onPartner: setPartner,
-    onSkip: throwStone
+    onSkip: throwStone,
+    onDig: digShell
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
