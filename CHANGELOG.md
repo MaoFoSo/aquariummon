@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v50 · 2026-12-21 · Arena-Revanche
+
+Bereits besiegte Arenen lohnen sich wieder: Der erste **Revanche-Sieg** pro Arena und Tag bringt zusätzlich 40 Perlen Bonus. Der Atlas zählt jetzt deine Siege je Arena und zeigt, wo heute noch ein Bonus wartet. Neuer Erfolg **„Arena-Stammgast“** für 5 Revanche-Siege.
+
+**So findest du es:** Eine besiegte Stadt-Arena erneut herausfordern. Siege und offene Boni stehen unter Menü → 🗺️ Atlas.
+
 ## v49 · 2026-12-20 · Neues Aquariummon: Säglino
 
 **Säglino** (Typ Luft) ist eine flinke Tauchente mit dunkelgrünem Kopf und rotem, gezähntem Sägeschnabel. Damit hält sie glitschige Fische fest; zu ihren Attacken gehören das neue „Sägeschnabel“ und „Gefiederpflege“. Vorbild ist der **Gänsesäger**, dessen Schnabelrand feine Hornzähnchen trägt und der sogar in Baumhöhlen brütet. Säglino entwickelt sich zu **Frostsäger**.

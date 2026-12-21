@@ -72,9 +72,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v47 · 2026-12-19 · NEU: Perlen-Sparbuch – im Aquariummon-Center Perlen einzahlen; das Guthaben bringt jeden Tag 2 % Zinsen (höchstens 20 Perlen pro Tag, bis zu 7 Tage rückwirkend). Neuer Erfolg „Sparfuchs“.
    v48 · 2026-12-20 · NEU: Muschelsuche am Ufer – im 🎒-Tab liegen jeden Tag 9 Sandhügel; 3 davon darfst du umgraben und Muscheln (Perlen), eine Seeperle oder einen Heiltrank finden. Neuer Erfolg „Muschelsammler“.
    v49 · 2026-12-20 · NEU: Aquariummon Säglino (Luft, Vorbild Gänsesäger) – Tauchente mit gezähntem Sägeschnabel, tagsüber als Tageszeit-Gast unterwegs; entwickelt sich zu Frostsäger.
+   v50 · 2026-12-21 · NEU: Arena-Revanche – besiegte Arenen lassen sich erneut herausfordern; der erste Revanche-Sieg pro Arena und Tag bringt einen Bonus von 40 Perlen. Siege je Arena stehen im 🗺️ Atlas. Neuer Erfolg „Arena-Stammgast“.
 */
 try{
-const GAME_VERSION = "v49";
+const GAME_VERSION = "v50";
 const {
   useState,
   useEffect,
@@ -1301,6 +1302,7 @@ const ACHIEVEMENTS = [
   {id:"wunscherfueller",ico:"📌",name:"Wunscherfüller",desc:"Fange 3 Aquariummon von deiner Merkliste.",test:p=>(p.wishDone||0)>=3},
   {id:"sparfuchs",ico:"🏦",name:"Sparfuchs",desc:"Spare 500 Perlen im Perlen-Sparbuch an.",test:p=>(p.bankBest||0)>=500},
   {id:"muschelsammler",ico:"🐚",name:"Muschelsammler",desc:"Finde 25 Muscheln oder Seeperlen bei der Muschelsuche.",test:p=>(p.shellTotal||0)>=25},
+  {id:"arenastammgast",ico:"🏟️",name:"Arena-Stammgast",desc:"Gewinne 5 Revanche-Kämpfe in den Arenen.",test:p=>(p.rematchCount||0)>=5},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1334,6 +1336,7 @@ const ACH_PROGRESS = {
   wunscherfueller: p => [p.wishDone || 0, 3],
   sparfuchs: p => [Math.min(500, p.bankBest || 0), 500],
   muschelsammler: p => [p.shellTotal || 0, 25],
+  arenastammgast: p => [p.rematchCount || 0, 5],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -1571,6 +1574,10 @@ function BankCard({ player, onBank }) {
       btn("Alles einzahlen", purse > 0, () => onBank("in", purse)),
       btn("Alles abheben", bal > 0, () => onBank("out", bal))));
 }
+/* ARENA-REVANCHE (v50): Siege je Arena zählen, erster Revanche-Sieg pro Arena und Tag gibt Bonus */
+const REMATCH_BONUS = 40;
+const rematchReady = (p, cityId) => !!p && !!cityId && (p.beaten || []).includes(cityId) && (p.rematchDay || {})[cityId] !== todayStr();
+const arenaWinTotal = p => Object.values((p && p.arenaWins) || {}).reduce((a, n) => a + (n || 0), 0);
 /* GLÜCKSRAD (v44): 8 gleich große Felder, ein Gratis-Dreh pro Tag */
 const WHEEL = [
   { perlen: 10, col: "#0e7490" }, { item: "heiltrank", col: "#15803d" }, { perlen: 30, col: "#a16207" }, { item: "koederdose", col: "#7c3aed" },
@@ -9845,7 +9852,7 @@ function MenuScreen({
                 title: "Mit der Fähre nach " + c.name,
                 style: { ...G("#04121f", "#38bdf8"), fontSize: "clamp(3.5px,.65vw,6px)", padding: "3px 5px", marginLeft: 6, opacity: (player.perlen || 0) < FERRY_COST ? .4 : 1 }
               }, "⛴️ Fähre 💰", FERRY_COST))),
-            bk ? E("span", { style: { color: won ? "#4ade80" : "#475569", fontSize: "clamp(3.5px,.6vw,6px)" } }, won ? bk.ico + " " + bk.name + " ✓" : "Boss: " + c.boss.name) : E("span", { style: { color: "#f87171", fontSize: "clamp(3.5px,.6vw,6px)" } }, "Rivale: " + c.boss.name)),
+            bk ? E("span", { style: { color: won ? "#4ade80" : "#475569", fontSize: "clamp(3.5px,.6vw,6px)" } }, won ? bk.ico + " " + bk.name + " ✓" + (((player.arenaWins || {})[c.id] || 0) > 0 ? " · 🏟️ " + player.arenaWins[c.id] + " Siege" : "") + (rematchReady(player, c.id) ? " · Revanche-Bonus 💰" + REMATCH_BONUS : "") : "Boss: " + c.boss.name) : E("span", { style: { color: "#f87171", fontSize: "clamp(3.5px,.6vw,6px)" } }, "Rivale: " + c.boss.name)),
           cityMarks(c.id).length > 0 && E("div", { style: { color: "#fbbf24", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 4, lineHeight: 1.8 } }, "🏛️ ", cityMarks(c.id).map(m => ((player.landmarks || []).includes(c.id + ":" + m.kind) ? "✓ " : "❓ ") + ((player.landmarks || []).includes(c.id + ":" + m.kind) ? m.label : "???")).join(" · ")),
           cityMarks(c.id).filter(m => (player.landmarks || []).includes(c.id + ":" + m.kind) && LANDMARK_FACTS[c.id + ":" + m.kind]).map(m => E("div", { key: m.kind, style: { color: "#a5b4fc", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 4, lineHeight: 1.8 } }, "💡 ", m.label, ": ", LANDMARK_FACTS[c.id + ":" + m.kind])),
           E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 4, lineHeight: 1.8 } }, "Wild: ", c.wild.map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")));
@@ -12065,7 +12072,10 @@ function AquariumMon() {
       bankBest: 0,
       shellDay: "",
       shellPicks: [],
-      shellTotal: 0
+      shellTotal: 0,
+      arenaWins: {},
+      rematchDay: {},
+      rematchCount: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -12156,6 +12166,9 @@ function AquariumMon() {
       shellDay: "",
       shellPicks: [],
       shellTotal: 0,
+      arenaWins: {},
+      rematchDay: {},
+      rematchCount: 0,
       ...s
     };
     merged.items = {
@@ -12860,7 +12873,16 @@ function AquariumMon() {
     } : p);
     awardXp(xpGain, participants, perlen);
     if (caughtMon) gainMon(tameMon(caughtMon));
+    if (cityId && rematchReady(player, cityId)) {
+      const cn = (CITIES.find(c => c.id === cityId) || {}).name || "der Arena";
+      setTimeout(() => showToast("🏟️ Revanche gewonnen in " + cn + "! Bonus 💰+" + REMATCH_BONUS, 3600), 1200);
+    }
     if (cityId) setPlayer(p => {
+      if (!p) return p;
+      const t = todayStr();
+      const rematch = rematchReady(p, cityId);
+      const arenaWins = { ...(p.arenaWins || {}), [cityId]: (((p.arenaWins || {})[cityId]) || 0) + 1 };
+      p = rematch ? { ...p, arenaWins, perlen: (p.perlen || 0) + REMATCH_BONUS, rematchDay: { ...(p.rematchDay || {}), [cityId]: t }, rematchCount: (p.rematchCount || 0) + 1 } : { ...p, arenaWins };
       const beaten = p.beaten.includes(cityId) ? p.beaten : [...p.beaten, cityId];
       const bait = battle?.bait;
       const baits = bait && !(p.baits || []).includes(bait) ? [...(p.baits || []), bait] : p.baits || [];
