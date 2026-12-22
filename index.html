@@ -73,9 +73,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v48 · 2026-12-20 · NEU: Muschelsuche am Ufer – im 🎒-Tab liegen jeden Tag 9 Sandhügel; 3 davon darfst du umgraben und Muscheln (Perlen), eine Seeperle oder einen Heiltrank finden. Neuer Erfolg „Muschelsammler“.
    v49 · 2026-12-20 · NEU: Aquariummon Säglino (Luft, Vorbild Gänsesäger) – Tauchente mit gezähntem Sägeschnabel, tagsüber als Tageszeit-Gast unterwegs; entwickelt sich zu Frostsäger.
    v50 · 2026-12-21 · NEU: Arena-Revanche – besiegte Arenen lassen sich erneut herausfordern; der erste Revanche-Sieg pro Arena und Tag bringt einen Bonus von 40 Perlen. Siege je Arena stehen im 🗺️ Atlas. Neuer Erfolg „Arena-Stammgast“.
+   v51 · 2026-12-22 · NEU: Tagesplan – Checkliste im 🎒-Tab mit allen täglichen Aktivitäten (Tagesgeschenk, Seequiz, Steine flitschen, Muschelsuche, Glücksrad sowie Extras); sind die fünf Pflichtpunkte erledigt, gibt es 25 Perlen Bonus. Neuer Erfolg „Fleißiges Tagwerk“.
 */
 try{
-const GAME_VERSION = "v50";
+const GAME_VERSION = "v51";
 const {
   useState,
   useEffect,
@@ -1303,6 +1304,7 @@ const ACHIEVEMENTS = [
   {id:"sparfuchs",ico:"🏦",name:"Sparfuchs",desc:"Spare 500 Perlen im Perlen-Sparbuch an.",test:p=>(p.bankBest||0)>=500},
   {id:"muschelsammler",ico:"🐚",name:"Muschelsammler",desc:"Finde 25 Muscheln oder Seeperlen bei der Muschelsuche.",test:p=>(p.shellTotal||0)>=25},
   {id:"arenastammgast",ico:"🏟️",name:"Arena-Stammgast",desc:"Gewinne 5 Revanche-Kämpfe in den Arenen.",test:p=>(p.rematchCount||0)>=5},
+  {id:"tagwerk",ico:"✅",name:"Fleißiges Tagwerk",desc:"Schließe den Tagesplan an 5 Tagen ab.",test:p=>(p.planCount||0)>=5},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1337,6 +1339,7 @@ const ACH_PROGRESS = {
   sparfuchs: p => [Math.min(500, p.bankBest || 0), 500],
   muschelsammler: p => [p.shellTotal || 0, 25],
   arenastammgast: p => [p.rematchCount || 0, 5],
+  tagwerk: p => [p.planCount || 0, 5],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -1578,6 +1581,40 @@ function BankCard({ player, onBank }) {
 const REMATCH_BONUS = 40;
 const rematchReady = (p, cityId) => !!p && !!cityId && (p.beaten || []).includes(cityId) && (p.rematchDay || {})[cityId] !== todayStr();
 const arenaWinTotal = p => Object.values((p && p.arenaWins) || {}).reduce((a, n) => a + (n || 0), 0);
+/* TAGESPLAN (v51): Checkliste der täglichen Aktivitäten, Bonus wenn alle Pflichtpunkte erledigt */
+const PLAN_BONUS = 25;
+function planItems(p) {
+  const t = todayStr();
+  const must = [
+    ["🎁", "Tagesgeschenk abholen", p.dailyLast === t, "kommt automatisch in Oberwelt oder Stadt"],
+    ["❓", "Seequiz beantworten", p.quizDay === t, "🎒-Tab"],
+    ["🪨", "Steine flitschen (3 Würfe)", skipLeft(p) <= 0, "🎒-Tab"],
+    ["🐚", "Muschelsuche (3 Grabungen)", shellPicks(p).length >= SHELL_DIGS, "🎒-Tab"],
+    ["🎡", "Glücksrad drehen", !wheelFree(p), "Aquariummon-Center"]
+  ];
+  const extra = [["📜", "Tagesauftrag: " + MONS[questTarget(t)].name + " fangen", p.questDone === t, "Fundort im Seebuch"]];
+  const st = adventState();
+  if (st.show && st.open > 0) { const day = new Date().getDate(); if (day <= 24) extra.push(["🎄", "Adventstürchen " + day + " öffnen", (p.advent || []).includes(st.year + "-" + day), "🎒-Tab"]); }
+  if (isWinterMusic()) extra.push(["🌟", "Geschenk am Lichterbaum", p.treeDay === t, "in einer Stadt"]);
+  if ((p.beaten || []).some(id => rematchReady(p, id))) extra.push(["🏟️", "Arena-Revanche (Bonus wartet)", false, "🗺️ Atlas zeigt wo"]);
+  return { must, extra };
+}
+function planCard(p, onPlan) {
+  const E = React.createElement;
+  const { must, extra } = planItems(p);
+  const doneN = must.filter(x => x[2]).length;
+  const all = doneN === must.length;
+  const claimed = p.planDay === todayStr();
+  const row = (x, i) => E("div", { key: i, style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", color: x[2] ? "#4ade80" : "#cbd5e1", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.7 } },
+    E("span", { style: { width: 12 } }, x[2] ? "✓" : "○"), E("span", null, x[0], " ", x[1]), !x[2] && E("span", { style: { color: "#475569", marginLeft: "auto" } }, x[3]));
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#06121f", border: "1px solid " + (all && !claimed ? "#fbbf24" : "#38bdf855"), borderRadius: 5 } },
+    E("div", { style: { color: "#7dd3fc", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "✅ Tagesplan – ", doneN, "/", must.length, claimed ? " · Bonus abgeholt ✓" : ""),
+    E("div", { style: { height: 4, background: "#1e293b", borderRadius: 2, overflow: "hidden", marginBottom: 6 } }, E("div", { style: { width: (doneN / must.length * 100) + "%", height: "100%", background: all ? "#fbbf24" : "#38bdf8" } })),
+    must.map(row),
+    extra.length > 0 && E("div", { style: { color: "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", margin: "5px 0 2px" } }, "Extras:"),
+    extra.map((x, i) => row(x, "e" + i)),
+    all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
+}
 /* GLÜCKSRAD (v44): 8 gleich große Felder, ein Gratis-Dreh pro Tag */
 const WHEEL = [
   { perlen: 10, col: "#0e7490" }, { item: "heiltrank", col: "#15803d" }, { perlen: 30, col: "#a16207" }, { item: "koederdose", col: "#7c3aed" },
@@ -9010,7 +9047,8 @@ function MenuScreen({
   onTrain,
   onJuke,
   onWish,
-  onDig
+  onDig,
+  onPlan
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -9387,7 +9425,7 @@ function MenuScreen({
       marginBottom: 8,
       lineHeight: 1.8
     }
-  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), bottleCard(player), React.createElement(SkipGame, { player, onThrow: onSkip }), onDig && React.createElement(ShellGame, { player, onDig }), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), planCard(player, onPlan), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), bottleCard(player), React.createElement(SkipGame, { player, onThrow: onSkip }), onDig && React.createElement(ShellGame, { player, onDig }), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#334155",
       fontSize: "clamp(4px,.8vw,7px)",
@@ -12075,7 +12113,9 @@ function AquariumMon() {
       shellTotal: 0,
       arenaWins: {},
       rematchDay: {},
-      rematchCount: 0
+      rematchCount: 0,
+      planDay: "",
+      planCount: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -12169,6 +12209,8 @@ function AquariumMon() {
       arenaWins: {},
       rematchDay: {},
       rematchCount: 0,
+      planDay: "",
+      planCount: 0,
       ...s
     };
     merged.items = {
@@ -12249,6 +12291,15 @@ function AquariumMon() {
         box
       };
     });
+  }
+  function claimPlan() {
+    const t = todayStr();
+    if (!player || player.planDay === t) return;
+    const { must } = planItems(player);
+    if (!must.every(x => x[2])) return;
+    AUDIO.sfx("levelup");
+    setTimeout(() => showToast("✅ Tagesplan geschafft! 💰+" + PLAN_BONUS, 3200), 0);
+    setPlayer(p => p && p.planDay !== t ? { ...p, planDay: t, planCount: (p.planCount || 0) + 1, perlen: (p.perlen || 0) + PLAN_BONUS } : p);
   }
   function digShell(i) {
     const t = todayStr();
@@ -13159,7 +13210,8 @@ function AquariumMon() {
     onSortBox: sortBoxBy,
     onPartner: setPartner,
     onSkip: throwStone,
-    onDig: digShell
+    onDig: digShell,
+    onPlan: claimPlan
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
