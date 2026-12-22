@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v51 · 2026-12-22 · Tagesplan
+
+Ein neuer **Tagesplan** zeigt auf einen Blick, was heute noch zu tun ist: Tagesgeschenk, Seequiz, Steine flitschen, Muschelsuche und Glücksrad, dazu Extras wie Tagesauftrag, Adventstürchen, Lichterbaum oder ein wartender Arena-Revanche-Bonus. Sind alle fünf Pflichtpunkte erledigt, gibt es 25 Perlen Bonus. Neuer Erfolg **„Fleißiges Tagwerk“** für 5 abgeschlossene Tage.
+
+**So findest du es:** Menü → 🎒 → ganz oben „✅ Tagesplan“.
+
 ## v50 · 2026-12-21 · Arena-Revanche
 
 Bereits besiegte Arenen lohnen sich wieder: Der erste **Revanche-Sieg** pro Arena und Tag bringt zusätzlich 40 Perlen Bonus. Der Atlas zählt jetzt deine Siege je Arena und zeigt, wo heute noch ein Bonus wartet. Neuer Erfolg **„Arena-Stammgast“** für 5 Revanche-Siege.
