@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v52 · 2026-12-23 · Ehrentitel
+
+Jeder freigeschaltete Erfolg kann jetzt als **Ehrentitel** getragen werden, zum Beispiel „Sparfuchs“ oder „Muschelsammler“. Der Titel erscheint neben deinem Namen im Menü und in der Team-Leiste. Neuer Erfolg **„Titelträger“**.
+
+**So findest du es:** Menü → 🏅 → bei einem freigeschalteten Erfolg „🏷️ Als Titel tragen“.
+
 ## v51 · 2026-12-22 · Tagesplan
 
 Ein neuer **Tagesplan** zeigt auf einen Blick, was heute noch zu tun ist: Tagesgeschenk, Seequiz, Steine flitschen, Muschelsuche und Glücksrad, dazu Extras wie Tagesauftrag, Adventstürchen, Lichterbaum oder ein wartender Arena-Revanche-Bonus. Sind alle fünf Pflichtpunkte erledigt, gibt es 25 Perlen Bonus. Neuer Erfolg **„Fleißiges Tagwerk“** für 5 abgeschlossene Tage.
