@@ -74,9 +74,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v49 · 2026-12-20 · NEU: Aquariummon Säglino (Luft, Vorbild Gänsesäger) – Tauchente mit gezähntem Sägeschnabel, tagsüber als Tageszeit-Gast unterwegs; entwickelt sich zu Frostsäger.
    v50 · 2026-12-21 · NEU: Arena-Revanche – besiegte Arenen lassen sich erneut herausfordern; der erste Revanche-Sieg pro Arena und Tag bringt einen Bonus von 40 Perlen. Siege je Arena stehen im 🗺️ Atlas. Neuer Erfolg „Arena-Stammgast“.
    v51 · 2026-12-22 · NEU: Tagesplan – Checkliste im 🎒-Tab mit allen täglichen Aktivitäten (Tagesgeschenk, Seequiz, Steine flitschen, Muschelsuche, Glücksrad sowie Extras); sind die fünf Pflichtpunkte erledigt, gibt es 25 Perlen Bonus. Neuer Erfolg „Fleißiges Tagwerk“.
+   v52 · 2026-12-23 · NEU: Ehrentitel – jeder freigeschaltete Erfolg kann im 🏅-Tab per 🏷️ als Titel gewählt werden; er erscheint neben deinem Namen im Menü und in der Team-Leiste. Neuer Erfolg „Titelträger“.
 */
 try{
-const GAME_VERSION = "v51";
+const GAME_VERSION = "v52";
 const {
   useState,
   useEffect,
@@ -1305,6 +1306,7 @@ const ACHIEVEMENTS = [
   {id:"muschelsammler",ico:"🐚",name:"Muschelsammler",desc:"Finde 25 Muscheln oder Seeperlen bei der Muschelsuche.",test:p=>(p.shellTotal||0)>=25},
   {id:"arenastammgast",ico:"🏟️",name:"Arena-Stammgast",desc:"Gewinne 5 Revanche-Kämpfe in den Arenen.",test:p=>(p.rematchCount||0)>=5},
   {id:"tagwerk",ico:"✅",name:"Fleißiges Tagwerk",desc:"Schließe den Tagesplan an 5 Tagen ab.",test:p=>(p.planCount||0)>=5},
+  {id:"titeltraeger",ico:"🏷️",name:"Titelträger",desc:"Wähle einen Erfolg als Ehrentitel (🏅-Tab → 🏷️).",test:p=>!!p.title},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1340,6 +1342,7 @@ const ACH_PROGRESS = {
   muschelsammler: p => [p.shellTotal || 0, 25],
   arenastammgast: p => [p.rematchCount || 0, 5],
   tagwerk: p => [p.planCount || 0, 5],
+  titeltraeger: p => [p.title ? 1 : 0, 1],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -1615,6 +1618,8 @@ function planCard(p, onPlan) {
     extra.map((x, i) => row(x, "e" + i)),
     all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
 }
+/* EHRENTITEL (v52): ein freigeschalteter Erfolg als Titel neben dem Namen */
+const titleOf = p => { const a = p && p.title ? ACHIEVEMENTS.find(x => x.id === p.title) : null; return a ? a.name : ""; };
 /* GLÜCKSRAD (v44): 8 gleich große Felder, ein Gratis-Dreh pro Tag */
 const WHEEL = [
   { perlen: 10, col: "#0e7490" }, { item: "heiltrank", col: "#15803d" }, { perlen: 30, col: "#a16207" }, { item: "koederdose", col: "#7c3aed" },
@@ -6728,7 +6733,7 @@ function OverworldScreen({
       fontSize: "clamp(5px,.9vw,7px)",
       marginRight: 2
     }
-  }, player.name), player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
+  }, player.name, titleOf(player) && React.createElement("span", { style: { color: "#fbbf24", marginLeft: 3 } }, "«", titleOf(player), "»")), player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
     style: {
       filter: `drop-shadow(0 0 3px ${m.color})`
@@ -9048,7 +9053,8 @@ function MenuScreen({
   onJuke,
   onWish,
   onDig,
-  onPlan
+  onPlan,
+  onTitle
 }) {
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
@@ -9141,7 +9147,7 @@ function MenuScreen({
       fontSize: "clamp(8px,1.5vw,12px)",
       marginTop: 4
     }
-  }, "📋 ", player.name), /*#__PURE__*/React.createElement("div", {
+  }, "📋 ", player.name, titleOf(player) && React.createElement("span", { style: { color: "#fbbf24", fontSize: "clamp(5px,.9vw,8px)", marginLeft: 6 } }, "🏷️ ", titleOf(player))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 6
@@ -9859,6 +9865,7 @@ function MenuScreen({
           React.createElement("div", { style: { flex: 1 } },
             React.createElement("div", { style: { color: on ? "#fbbf24" : "#475569", fontSize: "clamp(5px,.9vw,8px)" } }, a.name),
             React.createElement("div", { style: { color: "#475569", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 2 } }, a.desc),
+            on && onTitle && React.createElement("button", { onClick: () => { AUDIO.sfx("click"); onTitle(player.title === a.id ? "" : a.id); }, title: player.title === a.id ? "Titel ablegen" : "Als Ehrentitel tragen", style: { ...G(player.title === a.id ? "#1f1405" : "#0a0e16", player.title === a.id ? "#fbbf24" : "#64748b"), fontSize: "clamp(3.5px,.6vw,6px)", padding: "3px 6px", marginTop: 4 } }, player.title === a.id ? "🏷️ Dein Titel ✓" : "🏷️ Als Titel tragen"),
             !on && (() => { const pr = achProgress(player, a.id); return pr && React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5, marginTop: 4 } },
               React.createElement("div", { style: { flex: 1, height: 4, background: "#1e293b", borderRadius: 2, overflow: "hidden" } },
                 React.createElement("div", { style: { width: (pr[0] / pr[1] * 100) + "%", height: "100%", background: "#38bdf8" } })),
@@ -12115,7 +12122,8 @@ function AquariumMon() {
       rematchDay: {},
       rematchCount: 0,
       planDay: "",
-      planCount: 0
+      planCount: 0,
+      title: ""
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -12211,6 +12219,7 @@ function AquariumMon() {
       rematchCount: 0,
       planDay: "",
       planCount: 0,
+      title: "",
       ...s
     };
     merged.items = {
@@ -13211,7 +13220,8 @@ function AquariumMon() {
     onPartner: setPartner,
     onSkip: throwStone,
     onDig: digShell,
-    onPlan: claimPlan
+    onPlan: claimPlan,
+    onTitle: id => setPlayer(p => p && (id === "" || achUnlocked(p).includes(id)) ? { ...p, title: id } : p)
   }), showShop && player && /*#__PURE__*/React.createElement(ShopScreen, {
     player: player,
     onBuy: buyItem,
