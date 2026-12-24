@@ -75,9 +75,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v50 · 2026-12-21 · NEU: Arena-Revanche – besiegte Arenen lassen sich erneut herausfordern; der erste Revanche-Sieg pro Arena und Tag bringt einen Bonus von 40 Perlen. Siege je Arena stehen im 🗺️ Atlas. Neuer Erfolg „Arena-Stammgast“.
    v51 · 2026-12-22 · NEU: Tagesplan – Checkliste im 🎒-Tab mit allen täglichen Aktivitäten (Tagesgeschenk, Seequiz, Steine flitschen, Muschelsuche, Glücksrad sowie Extras); sind die fünf Pflichtpunkte erledigt, gibt es 25 Perlen Bonus. Neuer Erfolg „Fleißiges Tagwerk“.
    v52 · 2026-12-23 · NEU: Ehrentitel – jeder freigeschaltete Erfolg kann im 🏅-Tab per 🏷️ als Titel gewählt werden; er erscheint neben deinem Namen im Menü und in der Team-Leiste. Neuer Erfolg „Titelträger“.
+   v53 · 2026-12-24 · NEU: Picknickkorb – neues Item im Aquariummon-Center (120 Perlen), heilt jedes kampfbereite Aquariummon im Team um 30 KP, im Menü und im Kampf. Neuer Erfolg „Picknickfreund“.
 */
 try{
-const GAME_VERSION = "v52";
+const GAME_VERSION = "v53";
 const {
   useState,
   useEffect,
@@ -1140,6 +1141,13 @@ const ITEMS = {
     catchBonus: 30,
     desc: "+30 % Fangchance (im Kampf)"
   },
+  picknick: {
+    name: "Picknickkorb",
+    ico: "🧺",
+    price: 120,
+    healAll: 30,
+    desc: "+30 KP für das ganze Team (nicht K.O.)"
+  },
   tauchmaske: {
     name: "Tauchmaske",
     ico: "🤿",
@@ -1147,7 +1155,7 @@ const ITEMS = {
     desc: "Öffnet die Unterwasserwelt am Tauchplatz"
   }
 };
-const SHOP_KEYS = ["heiltrank", "supertrank", "beleber", "koederdose", "profikoeder"];
+const SHOP_KEYS = ["heiltrank", "supertrank", "beleber", "koederdose", "profikoeder", "picknick"];
 /* ANGEBOT DES TAGES (v19): ein Shop-Artikel pro Tag 40 % günstiger, max. 3 Stück */
 const DEAL_OFF = 0.4, DEAL_MAX = 3;
 function dealKey(dateStr) {
@@ -1307,6 +1315,7 @@ const ACHIEVEMENTS = [
   {id:"arenastammgast",ico:"🏟️",name:"Arena-Stammgast",desc:"Gewinne 5 Revanche-Kämpfe in den Arenen.",test:p=>(p.rematchCount||0)>=5},
   {id:"tagwerk",ico:"✅",name:"Fleißiges Tagwerk",desc:"Schließe den Tagesplan an 5 Tagen ab.",test:p=>(p.planCount||0)>=5},
   {id:"titeltraeger",ico:"🏷️",name:"Titelträger",desc:"Wähle einen Erfolg als Ehrentitel (🏅-Tab → 🏷️).",test:p=>!!p.title},
+  {id:"picknickfreund",ico:"🧺",name:"Picknickfreund",desc:"Benutze 5 Picknickkörbe (Aquariummon-Center).",test:p=>(p.picnicCount||0)>=5},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1343,6 +1352,7 @@ const ACH_PROGRESS = {
   arenastammgast: p => [p.rematchCount || 0, 5],
   tagwerk: p => [p.planCount || 0, 5],
   titeltraeger: p => [p.title ? 1 : 0, 1],
+  picknickfreund: p => [p.picnicCount || 0, 5],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -9486,7 +9496,17 @@ function MenuScreen({
         fontSize: "clamp(3.5px,.65vw,6px)",
         marginTop: 2
       }
-    }, it.desc)), it.rods && /*#__PURE__*/React.createElement("button", {
+    }, it.desc)), it.healAll && /*#__PURE__*/React.createElement("button", {
+      onClick: () => onUseItem && onUseItem(k, 0),
+      disabled: !player.team.some(m => m.hp > 0 && m.hp < m.maxHp),
+      title: player.team.some(m => m.hp > 0 && m.hp < m.maxHp) ? "" : "Niemand braucht Heilung.",
+      style: {
+        ...G("#141004", "#fbbf24"),
+        fontSize: "clamp(4px,.8vw,7px)",
+        padding: "5px 7px",
+        opacity: player.team.some(m => m.hp > 0 && m.hp < m.maxHp) ? 1 : .4
+      }
+    }, "Benutzen"), it.rods && /*#__PURE__*/React.createElement("button", {
       onClick: () => onUseItem && onUseItem(k, 0),
       style: {
         ...G("#141004", "#fbbf24"),
@@ -10801,7 +10821,17 @@ function BattleScreen({
     if (!it || !(bs.items[key] > 0)) return;
     const cp = bs.pTeam[bs.pIdx];
     let used = false;
-    if (it.heal) {
+    if (it.healAll) {
+      if (!bs.pTeam.some(m => m.hp > 0 && m.hp < m.maxHp)) {
+        addLog("Niemand braucht Heilung.");
+        tick();
+        return;
+      }
+      bs.pTeam = bs.pTeam.map(m => m.hp > 0 ? { ...m, hp: Math.min(m.maxHp, m.hp + it.healAll) } : m);
+      addLog(`${it.ico} ${it.name}: Das ganze Team +${it.healAll} KP`);
+      used = true;
+      AUDIO.sfx("heal");
+    } else if (it.heal) {
       if (cp.hp >= cp.maxHp) {
         addLog(`${monLabel(cp)} ist schon bei voller KP.`);
         tick();
@@ -12123,7 +12153,8 @@ function AquariumMon() {
       rematchCount: 0,
       planDay: "",
       planCount: 0,
-      title: ""
+      title: "",
+      picnicCount: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -12220,6 +12251,7 @@ function AquariumMon() {
       planDay: "",
       planCount: 0,
       title: "",
+      picnicCount: 0,
       ...s
     };
     merged.items = {
@@ -12703,6 +12735,7 @@ function AquariumMon() {
   function consumeItem(key) {
     setPlayer(p => p ? {
       ...p,
+      picnicCount: (p.picnicCount || 0) + (ITEMS[key] && ITEMS[key].healAll ? 1 : 0),
       items: {
         ...(p.items || {}),
         [key]: Math.max(0, ((p.items || {})[key] || 0) - 1)
@@ -12723,6 +12756,10 @@ function AquariumMon() {
         items,
         rods: (p.rods || 0) + it.rods
       };
+      if (it.healAll) {
+        if (!p.team.some(m => m.hp > 0 && m.hp < m.maxHp)) return p;
+        return { ...p, items, picnicCount: (p.picnicCount || 0) + 1, team: p.team.map(m => m.hp > 0 ? { ...m, hp: Math.min(m.maxHp, m.hp + it.healAll) } : m) };
+      }
       const m = p.team[idx];
       if (!m) return p;
       if (it.heal) {

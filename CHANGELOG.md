@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v53 · 2026-12-24 · Picknickkorb
+
+Neues Item **Picknickkorb** (🧺, 120 Perlen): Er heilt jedes kampfbereite Aquariummon im Team um 30 KP. Das geht im Menü genauso wie mitten im Kampf. Neuer Erfolg **„Picknickfreund“** für 5 benutzte Körbe.
+
+**So findest du es:** Im Aquariummon-Center kaufen, dann im Menü → 🎒 oder im Kampf unter Items „Benutzen“.
+
 ## v52 · 2026-12-23 · Ehrentitel
 
 Jeder freigeschaltete Erfolg kann jetzt als **Ehrentitel** getragen werden, zum Beispiel „Sparfuchs“ oder „Muschelsammler“. Der Titel erscheint neben deinem Namen im Menü und in der Team-Leiste. Neuer Erfolg **„Titelträger“**.
