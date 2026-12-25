@@ -76,9 +76,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v51 · 2026-12-22 · NEU: Tagesplan – Checkliste im 🎒-Tab mit allen täglichen Aktivitäten (Tagesgeschenk, Seequiz, Steine flitschen, Muschelsuche, Glücksrad sowie Extras); sind die fünf Pflichtpunkte erledigt, gibt es 25 Perlen Bonus. Neuer Erfolg „Fleißiges Tagwerk“.
    v52 · 2026-12-23 · NEU: Ehrentitel – jeder freigeschaltete Erfolg kann im 🏅-Tab per 🏷️ als Titel gewählt werden; er erscheint neben deinem Namen im Menü und in der Team-Leiste. Neuer Erfolg „Titelträger“.
    v53 · 2026-12-24 · NEU: Picknickkorb – neues Item im Aquariummon-Center (120 Perlen), heilt jedes kampfbereite Aquariummon im Team um 30 KP, im Menü und im Kampf. Neuer Erfolg „Picknickfreund“.
+   v54 · 2026-12-25 · NEU: Fehlerfrei-Serie beim Angeln – jeder Fang ohne Fehlgriff verlängert die Serie und bringt 3 Perlen je Serienstufe (max. 15); ein Fehlgriff oder entkommener Fisch beendet sie. Serie und Rekord stehen am Angelplatz. Neuer Erfolg „Ruhige Hand“.
 */
 try{
-const GAME_VERSION = "v53";
+const GAME_VERSION = "v54";
 const {
   useState,
   useEffect,
@@ -1316,6 +1317,7 @@ const ACHIEVEMENTS = [
   {id:"tagwerk",ico:"✅",name:"Fleißiges Tagwerk",desc:"Schließe den Tagesplan an 5 Tagen ab.",test:p=>(p.planCount||0)>=5},
   {id:"titeltraeger",ico:"🏷️",name:"Titelträger",desc:"Wähle einen Erfolg als Ehrentitel (🏅-Tab → 🏷️).",test:p=>!!p.title},
   {id:"picknickfreund",ico:"🧺",name:"Picknickfreund",desc:"Benutze 5 Picknickkörbe (Aquariummon-Center).",test:p=>(p.picnicCount||0)>=5},
+  {id:"ruhigehand",ico:"🎯",name:"Ruhige Hand",desc:"Schaffe beim Angeln eine Fehlerfrei-Serie von 5.",test:p=>(p.fishStreakBest||0)>=5},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1353,6 +1355,7 @@ const ACH_PROGRESS = {
   tagwerk: p => [p.planCount || 0, 5],
   titeltraeger: p => [p.title ? 1 : 0, 1],
   picknickfreund: p => [p.picnicCount || 0, 5],
+  ruhigehand: p => [Math.min(5, p.fishStreakBest || 0), 5],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
 function achProgress(p, id) {
@@ -1630,6 +1633,9 @@ function planCard(p, onPlan) {
 }
 /* EHRENTITEL (v52): ein freigeschalteter Erfolg als Titel neben dem Namen */
 const titleOf = p => { const a = p && p.title ? ACHIEVEMENTS.find(x => x.id === p.title) : null; return a ? a.name : ""; };
+/* FEHLERFREI-SERIE (v54): fehlerfreie Angelfänge in Folge */
+const STREAK_PERLEN = 3, STREAK_CAP = 5;
+const streakBonus = n => STREAK_PERLEN * Math.min(n, STREAK_CAP);
 /* GLÜCKSRAD (v44): 8 gleich große Felder, ein Gratis-Dreh pro Tag */
 const WHEEL = [
   { perlen: 10, col: "#0e7490" }, { item: "heiltrank", col: "#15803d" }, { perlen: 30, col: "#a16207" }, { item: "koederdose", col: "#7c3aed" },
@@ -10016,7 +10022,10 @@ function FishingScreen({
   baitBonus = 0,
   records = {},
   onCaught,
-  onBack
+  onBack,
+  onEscape,
+  streak = 0,
+  streakBest = 0
 }) {
   const [phase, setPhase] = useState("idle");
   const [pos, setPos] = useState(50);
@@ -10099,6 +10108,7 @@ function FishingScreen({
       if (nm >= 3) {
         setPhase("result");
         setMsg("❌ Der Fisch entkam...");
+        onEscape && onEscape();
       } else {
         setMsg(`❌ Daneben! Noch ${3 - nm}.`);
         setTimeout(() => startReeling(), 600);
@@ -10236,7 +10246,7 @@ function FishingScreen({
       style: { color: "#4ade80", fontSize: "clamp(4px,.75vw,7px)" }
     }, "Fehlerfrei gezogen: Größenbonus!") : null);
   })(), /*#__PURE__*/React.createElement("button", {
-    onClick: () => onCaught(caught, size),
+    onClick: () => onCaught(caught, size, misses === 0),
     style: {
       ...G("#041a0c", "#4ade80"),
       marginTop: 6
@@ -10255,7 +10265,9 @@ function FishingScreen({
   }, "🌊"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setPhase("idle"),
     style: G("#041624", "#38bdf8")
-  }, "↺ Nochmal")), phase !== "result" && /*#__PURE__*/React.createElement("button", {
+  }, "↺ Nochmal")), (phase === "idle" || phase === "result") && React.createElement("div", {
+    style: { color: streak > 0 ? "#4ade80" : "#64748b", fontSize: "clamp(4px,.75vw,7px)", textAlign: "center", lineHeight: 1.8 }
+  }, "🎯 Fehlerfrei-Serie: ", streak, " · Rekord: ", streakBest, phase === "idle" ? " · nächster fehlerfreier Fang: 💰+" + streakBonus(streak + 1) : ""), phase !== "result" && /*#__PURE__*/React.createElement("button", {
     onClick: onBack,
     style: {
       ...G("#0a0a14", "#334155"),
@@ -12154,7 +12166,9 @@ function AquariumMon() {
       planDay: "",
       planCount: 0,
       title: "",
-      picnicCount: 0
+      picnicCount: 0,
+      fishStreak: 0,
+      fishStreakBest: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -12252,6 +12266,8 @@ function AquariumMon() {
       planCount: 0,
       title: "",
       picnicCount: 0,
+      fishStreak: 0,
+      fishStreakBest: 0,
       ...s
     };
     merged.items = {
@@ -13064,8 +13080,14 @@ function AquariumMon() {
       return { ...p, perlen: (p.perlen || 0) + BOTTLE_PERLEN, bottles: idx >= 0 && !b.includes(idx) ? [...b, idx] : b };
     });
   }
-  function onFishCaught(k, size) {
+  function onFishCaught(k, size, perfect) {
     AUDIO.sfx("catch");
+    if (player) {
+      const ns = perfect ? (player.fishStreak || 0) + 1 : 0;
+      if (perfect) setTimeout(() => showToast("🎯 Fehlerfrei-Serie " + ns + "! 💰+" + streakBonus(ns), 3000), 900);
+      else if ((player.fishStreak || 0) > 0) setTimeout(() => showToast("🎯 Serie beendet (" + player.fishStreak + "). Nächstes Mal ohne Fehlgriff!", 3000), 900);
+      setPlayer(p => p ? { ...p, fishStreak: ns, fishStreakBest: Math.max(p.fishStreakBest || 0, ns), perlen: (p.perlen || 0) + (perfect ? streakBonus(ns) : 0) } : p);
+    }
     gainMon(tameMon(rollShiny(mkMon(k, 2))));
     setPlayer(p => {
       if (!p) return p;
@@ -13194,7 +13216,10 @@ function AquariumMon() {
     baitBonus: baitBonus,
     records: player.fishRecords || {},
     onCaught: onFishCaught,
-    onBack: () => go("city")
+    onBack: () => go("city"),
+    onEscape: () => setPlayer(p => p && (p.fishStreak || 0) > 0 ? { ...p, fishStreak: 0 } : p),
+    streak: player.fishStreak || 0,
+    streakBest: player.fishStreakBest || 0
   }), scr === "battle" && battle && player && /*#__PURE__*/React.createElement(BattleScreen, {
     data: battle,
     player: player,
