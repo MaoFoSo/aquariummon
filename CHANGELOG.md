@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v54 · 2026-12-25 · Fehlerfrei-Serie beim Angeln
+
+Wer beim Angeln ohne einen einzigen Fehlgriff einholt, baut eine **Fehlerfrei-Serie** auf. Jeder fehlerfreie Fang bringt 3 Perlen je Serienstufe, höchstens 15. Ein Fehlgriff oder ein entkommener Fisch beendet die Serie. Neuer Erfolg **„Ruhige Hand“** für eine Serie von 5.
+
+**So findest du es:** Am Angelplatz einer Stadt. Serie, Rekord und der nächste Bonus stehen unter dem Angel-Knopf.
+
 ## v53 · 2026-12-24 · Picknickkorb
 
 Neues Item **Picknickkorb** (🧺, 120 Perlen): Er heilt jedes kampfbereite Aquariummon im Team um 30 KP. Das geht im Menü genauso wie mitten im Kampf. Neuer Erfolg **„Picknickfreund“** für 5 benutzte Körbe.
