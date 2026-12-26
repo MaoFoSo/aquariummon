@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v55 · 2026-12-26 · Kampferfahrung
+
+Jedes Aquariummon zählt jetzt die gewonnenen Kämpfe, an denen es beteiligt war. Ab 10, 25 und 50 Siegen trägt es ein Veteranen-Abzeichen (🥉/🥈/🥇), das auch nach der Entwicklung erhalten bleibt. Neuer Erfolg **„Kampferprobt“** für ein Aquariummon mit 25 Siegen.
+
+**So findest du es:** Menü → TEAM: Neben der Stufe steht ⚔️ mit der Zahl der Siege bzw. das Abzeichen. In der Box ebenso.
+
 ## v54 · 2026-12-25 · Fehlerfrei-Serie beim Angeln
 
 Wer beim Angeln ohne einen einzigen Fehlgriff einholt, baut eine **Fehlerfrei-Serie** auf. Jeder fehlerfreie Fang bringt 3 Perlen je Serienstufe, höchstens 15. Ein Fehlgriff oder ein entkommener Fisch beendet die Serie. Neuer Erfolg **„Ruhige Hand“** für eine Serie von 5.
