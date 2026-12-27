@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v56 · 2026-12-27 · Silvester-Feuerwerk
+
+Am Silvesterabend ab 18 Uhr und in der Neujahrsnacht bis 4 Uhr leuchtet **Feuerwerk** über der Oberwelt und den Städten. Vom 31. Dezember bis 2. Januar gibt es einmal ein **Neujahrsgeschenk** (50 Perlen + Profi-Köder). Neuer Erfolg **„Prosit Neujahr“**.
+
+**So findest du es:** Zum Jahreswechsel einfach spielen. Das Geschenk kommt automatisch in Oberwelt oder Stadt, das Feuerwerk siehst du am Himmel.
+
 ## v55 · 2026-12-26 · Kampferfahrung
 
 Jedes Aquariummon zählt jetzt die gewonnenen Kämpfe, an denen es beteiligt war. Ab 10, 25 und 50 Siegen trägt es ein Veteranen-Abzeichen (🥉/🥈/🥇), das auch nach der Entwicklung erhalten bleibt. Neuer Erfolg **„Kampferprobt“** für ein Aquariummon mit 25 Siegen.
