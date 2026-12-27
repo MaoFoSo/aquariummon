@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v57 · 2026-12-27 · Neues Aquariummon: Ringelli
+
+**Ringelli** (Typ Reptil) ist eine flinke, harmlose Schwimmschlange mit olivgrünem Körper und gelbem Halbmond am Hinterkopf. Neue Attacken sind „Natternbiss“, „Schlängelstoß“ und „Totstellen“, das die Verteidigung stärkt. Vorbild ist die **Ringelnatter**, die sich bei Gefahr totstellt und am Bodenseeufer Frösche jagt. Ringelli entwickelt sich zu **Goldringel**.
+
+**So findest du es:** Ringelli ist Wetter-Gast bei klarem Himmel (🌤️) und taucht dann in der Oberwelt auf. Im 📖 Seebuch steht der Fundort unter „🌤️ bei Klar“.
+
 ## v56 · 2026-12-27 · Silvester-Feuerwerk
 
 Am Silvesterabend ab 18 Uhr und in der Neujahrsnacht bis 4 Uhr leuchtet **Feuerwerk** über der Oberwelt und den Städten. Vom 31. Dezember bis 2. Januar gibt es einmal ein **Neujahrsgeschenk** (50 Perlen + Profi-Köder). Neuer Erfolg **„Prosit Neujahr“**.

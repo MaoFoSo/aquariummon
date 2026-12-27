@@ -79,9 +79,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v54 · 2026-12-25 · NEU: Fehlerfrei-Serie beim Angeln – jeder Fang ohne Fehlgriff verlängert die Serie und bringt 3 Perlen je Serienstufe (max. 15); ein Fehlgriff oder entkommener Fisch beendet sie. Serie und Rekord stehen am Angelplatz. Neuer Erfolg „Ruhige Hand“.
    v55 · 2026-12-26 · NEU: Kampferfahrung – jedes Aquariummon zählt die gewonnenen Kämpfe, an denen es beteiligt war; ab 10/25/50 Siegen trägt es ein Veteranen-Abzeichen (🥉/🥈/🥇) in Team und Box, auch nach der Entwicklung. Neuer Erfolg „Kampferprobt“.
    v56 · 2026-12-27 · NEU: Silvester-Feuerwerk – am Silvesterabend (ab 18 Uhr) und in der Neujahrsnacht (bis 4 Uhr) leuchtet Feuerwerk über Oberwelt und Städten; vom 31.12. bis 2.1. gibt es einmal ein Neujahrsgeschenk (50 Perlen + Profi-Köder). Neuer Erfolg „Prosit Neujahr“.
+   v57 · 2026-12-27 · NEU: Aquariummon Ringelli (Reptil, Vorbild Ringelnatter) – harmlose Schwimmschlange mit gelbem Halbmond am Hinterkopf, Wetter-Gast bei klarem Himmel; entwickelt sich zu Goldringel.
 */
 try{
-const GAME_VERSION = "v56";
+const GAME_VERSION = "v57";
 const {
   useState,
   useEffect,
@@ -753,10 +754,21 @@ const MONS = {
     spd: 18,
     catch: 45,
     moves: ["Sägeschnabel", "Tauchstoß", "Gefiederpflege", "Schnabelhieb"]
+  },
+  ringelli: {
+    name: "Ringelli",
+    type: "Reptil",
+    color: "#65a30d",
+    maxHp: 40,
+    atk: 17,
+    def: 11,
+    spd: 17,
+    catch: 50,
+    moves: ["Natternbiss", "Schlängelstoß", "Totstellen", "Tauchstoß"]
   }
 };
 // Entwicklungen der neuen Arten: Werte aus der Basis abgeleitet, Sprite = veredelte Basisform
-[["schnecki", "spiralon", "Spiralon", 30], ["velvetto", "velvaris", "Velvaris", -40], ["muschelix", "perlmuttor", "Perlmuttor", 200], ["wurmli", "wurmodon", "Wurmodon", -60], ["moewix", "sturmwix", "Sturmwix", 190], ["haubi", "haubenkoenig", "Haubenkönig", 30], ["libella", "libellara", "Libellara", 60], ["laeufi", "laeufurio", "Läufurio", -70], ["krebsor", "krebsidon", "Krebsidon", 25], ["aalwyn", "voltaal", "Voltaal", -30], ["eisvogi", "azurschwinge", "Azurschwinge", 25], ["quappo", "rutterich", "Rutterich", -25], ["biberto", "dammfuerst", "Dammfürst", -15], ["saeglino", "frostsaeger", "Frostsäger", 160]].forEach(([b, k, n, hue]) => {
+[["schnecki", "spiralon", "Spiralon", 30], ["velvetto", "velvaris", "Velvaris", -40], ["muschelix", "perlmuttor", "Perlmuttor", 200], ["wurmli", "wurmodon", "Wurmodon", -60], ["moewix", "sturmwix", "Sturmwix", 190], ["haubi", "haubenkoenig", "Haubenkönig", 30], ["libella", "libellara", "Libellara", 60], ["laeufi", "laeufurio", "Läufurio", -70], ["krebsor", "krebsidon", "Krebsidon", 25], ["aalwyn", "voltaal", "Voltaal", -30], ["eisvogi", "azurschwinge", "Azurschwinge", 25], ["quappo", "rutterich", "Rutterich", -25], ["biberto", "dammfuerst", "Dammfürst", -15], ["saeglino", "frostsaeger", "Frostsäger", 160], ["ringelli", "goldringel", "Goldringel", -35]].forEach(([b, k, n, hue]) => {
   const B = MONS[b];
   MONS[k] = {
     name: n,
@@ -793,7 +805,8 @@ const EVO = {
   eisvogi: "azurschwinge",
   quappo: "rutterich",
   biberto: "dammfuerst",
-  saeglino: "frostsaeger"
+  saeglino: "frostsaeger",
+  ringelli: "goldringel"
 };
 const STARTER_EVOS = ["koidrako", "barrakoloss", "salmorai"];
 const EVOLVED_KEYS = Object.values(EVO);
@@ -966,6 +979,16 @@ const MOVES = {
   },
   "Sägeschnabel": {
     p: 40
+  },
+  "Natternbiss": {
+    p: 36
+  },
+  "Schlängelstoß": {
+    p: 46
+  },
+  "Totstellen": {
+    p: 0,
+    buff: "def"
   },
   "Gefiederpflege": {
     p: 0,
@@ -1401,7 +1424,8 @@ const DEX_INFO = {
   eisvogi: "Sitzt still auf einem Ast über dem Bach und stößt blitzschnell ins Wasser. Wie sein Vorbild, der Eisvogel, brütet es in selbst gegrabenen Röhren in steilen Uferwänden.",
   quappo: "Ein nachtaktiver Bodenjäger mit einem einzelnen Bartfaden am Kinn. Wie sein Vorbild, die Trüsche, ist es der einzige Dorschverwandte im Süßwasser und laicht mitten im Winter in fast eiskaltem Wasser.",
   biberto: "Baut Dämme aus Ästen und Wohnburgen, deren Eingang unter Wasser liegt. Sein Vorbild, der Biber, ist das größte Nagetier Europas und lebt heute wieder im Rheindelta am Bodensee.",
-  saeglino: "Taucht tagsüber blitzschnell nach kleinen Fischen und hält sie mit seinem gezähnten Schnabel fest. Sein Vorbild, der Gänsesäger, hat feine Hornzähnchen am Schnabelrand – daher der Name „Säger“ – und brütet sogar in Baumhöhlen."
+  saeglino: "Taucht tagsüber blitzschnell nach kleinen Fischen und hält sie mit seinem gezähnten Schnabel fest. Sein Vorbild, der Gänsesäger, hat feine Hornzähnchen am Schnabelrand – daher der Name „Säger“ – und brütet sogar in Baumhöhlen.",
+  ringelli: "Sonnt sich an warmen Uferstellen und gleitet dann elegant durchs Wasser auf Froschjagd. Sein Vorbild, die Ringelnatter, ist völlig harmlos, trägt zwei gelbe Halbmondflecken am Hinterkopf und stellt sich bei Gefahr tot."
 };
 function dexLocations(k) {
   const out = [];
@@ -1836,7 +1860,7 @@ function quizCard(p, onQuiz) {
 const FISH_LEN = {
   karpfi: 60, hechtus: 85, barschi: 28, forellius: 45, welsio: 150, zanderan: 65,
   schnecki: 4.5, velvetto: 12, muschelix: 9, wurmli: 15, moewix: 42, haubi: 48,
-  libella: 7, laeufi: 1.4, krebsor: 13, aalwyn: 75, eisvogi: 17, quappo: 50, biberto: 100, saeglino: 62
+  libella: 7, laeufi: 1.4, krebsor: 13, aalwyn: 75, eisvogi: 17, quappo: 50, biberto: 100, saeglino: 62, ringelli: 95
 };
 function rollFishSize(k, perfect) {
   const base = FISH_LEN[k] || 30;
@@ -3275,7 +3299,7 @@ function weatherNow(d) {
 }
 /* WETTER-GÄSTE (v7): zusätzliche Arten je nach Wetterlage */
 const WEATHER_GUESTS = {
-  klar: ["libella"],
+  klar: ["libella", "ringelli"],
   wolken: ["moewix"],
   regen: ["wurmli", "schnecki"],
   nebel: ["krebsor", "aalwyn"],
@@ -5423,6 +5447,90 @@ function MonSprite({
       fill: "none",
       stroke: "#3f3212",
       strokeWidth: "1.6",
+      strokeLinecap: "round"
+    })),
+    ringelli: /*#__PURE__*/React.createElement("svg", {
+      viewBox: "0 0 100 72",
+      width: size,
+      overflow: "visible"
+    }, /*#__PURE__*/React.createElement("defs", null, /*#__PURE__*/React.createElement("linearGradient", {
+      id: gid,
+      x1: "0%",
+      y1: "0%",
+      x2: "0%",
+      y2: "100%"
+    }, /*#__PURE__*/React.createElement("stop", {
+      offset: "0%",
+      stopColor: "#84cc16"
+    }), /*#__PURE__*/React.createElement("stop", {
+      offset: "100%",
+      stopColor: "#3f6212"
+    }))), /*#__PURE__*/React.createElement("path", {
+      d: "M2,64 Q50,58 98,62",
+      fill: "none",
+      stroke: "#38bdf8",
+      strokeWidth: "2.2",
+      strokeLinecap: "round",
+      opacity: ".7"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M8,56 Q16,40 30,50 Q44,62 56,48 Q66,36 74,30",
+      fill: "none",
+      stroke: "#1a2e05",
+      strokeWidth: "14",
+      strokeLinecap: "round"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M8,56 Q16,40 30,50 Q44,62 56,48 Q66,36 74,30",
+      fill: "none",
+      stroke: `url(#${gid})`,
+      strokeWidth: "11",
+      strokeLinecap: "round"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M10,54 Q17,43 29,52 Q44,64 56,51 Q66,40 73,34",
+      fill: "none",
+      stroke: "#ecfccb",
+      strokeWidth: "2.2",
+      strokeLinecap: "round",
+      opacity: ".75"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M18,46 l2,3 M28,48 l1,4 M40,56 l2,-3 M50,53 l2,-4 M61,42 l2,-3",
+      stroke: "#1a2e05",
+      strokeWidth: "2",
+      strokeLinecap: "round"
+    }), /*#__PURE__*/React.createElement("ellipse", {
+      cx: "82",
+      cy: "25",
+      rx: "11",
+      ry: "8",
+      fill: `url(#${gid})`,
+      stroke: "#1a2e05",
+      strokeWidth: "1.5"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M71,19 Q72,33 80,35 Q74,28 76,18 Z",
+      fill: "#fde047",
+      stroke: "#a16207",
+      strokeWidth: "0.8"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M70,24 Q71,34 76,36 L73,38 Q67,33 68,24 Z",
+      fill: "#111827"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "85",
+      cy: "21.5",
+      r: "2.6",
+      fill: "#fff"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "85.8",
+      cy: "21.5",
+      r: "1.5",
+      fill: "#111827"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "86.2",
+      cy: "21",
+      r: "0.5",
+      fill: "#fff"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M92,27 L99,28 M99,28 L102,26 M99,28 L102,30",
+      stroke: "#dc2626",
+      strokeWidth: "1.3",
       strokeLinecap: "round"
     })),
     saeglino: /*#__PURE__*/React.createElement("svg", {
