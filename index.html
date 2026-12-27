@@ -78,9 +78,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v53 · 2026-12-24 · NEU: Picknickkorb – neues Item im Aquariummon-Center (120 Perlen), heilt jedes kampfbereite Aquariummon im Team um 30 KP, im Menü und im Kampf. Neuer Erfolg „Picknickfreund“.
    v54 · 2026-12-25 · NEU: Fehlerfrei-Serie beim Angeln – jeder Fang ohne Fehlgriff verlängert die Serie und bringt 3 Perlen je Serienstufe (max. 15); ein Fehlgriff oder entkommener Fisch beendet sie. Serie und Rekord stehen am Angelplatz. Neuer Erfolg „Ruhige Hand“.
    v55 · 2026-12-26 · NEU: Kampferfahrung – jedes Aquariummon zählt die gewonnenen Kämpfe, an denen es beteiligt war; ab 10/25/50 Siegen trägt es ein Veteranen-Abzeichen (🥉/🥈/🥇) in Team und Box, auch nach der Entwicklung. Neuer Erfolg „Kampferprobt“.
+   v56 · 2026-12-27 · NEU: Silvester-Feuerwerk – am Silvesterabend (ab 18 Uhr) und in der Neujahrsnacht (bis 4 Uhr) leuchtet Feuerwerk über Oberwelt und Städten; vom 31.12. bis 2.1. gibt es einmal ein Neujahrsgeschenk (50 Perlen + Profi-Köder). Neuer Erfolg „Prosit Neujahr“.
 */
 try{
-const GAME_VERSION = "v55";
+const GAME_VERSION = "v56";
 const {
   useState,
   useEffect,
@@ -1320,6 +1321,7 @@ const ACHIEVEMENTS = [
   {id:"picknickfreund",ico:"🧺",name:"Picknickfreund",desc:"Benutze 5 Picknickkörbe (Aquariummon-Center).",test:p=>(p.picnicCount||0)>=5},
   {id:"ruhigehand",ico:"🎯",name:"Ruhige Hand",desc:"Schaffe beim Angeln eine Fehlerfrei-Serie von 5.",test:p=>(p.fishStreakBest||0)>=5},
   {id:"kampferprobt",ico:"🥈",name:"Kampferprobt",desc:"Ein Aquariummon gewinnt 25 Kämpfe (🥈 im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>(m.wins||0)>=25)},
+  {id:"prositneujahr",ico:"🎆",name:"Prosit Neujahr",desc:"Hole dir zum Jahreswechsel (31.12.–2.1.) das Neujahrsgeschenk ab.",test:p=>(p.nyYear||0)>0},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -3319,6 +3321,50 @@ function isMoonNight(d) {
 /* Seebuch-Filter (v20): Arten, die gerade als Wetter- oder Tageszeit-Gast auftauchen */
 function dexNowKeys() {
   return weatherGuests().concat(timeGuests());
+}
+/* SILVESTER-FEUERWERK (v56) */
+const NY_PERLEN = 50;
+const isFireworkTime = d => { d = d || new Date(); return (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 4); };
+const nyGiftYear = d => { d = d || new Date(); if (d.getMonth() === 11 && d.getDate() === 31) return d.getFullYear() + 1; if (d.getMonth() === 0 && d.getDate() <= 2) return d.getFullYear(); return 0; };
+const FW_COLS = ["#f87171", "#fbbf24", "#4ade80", "#60a5fa", "#e879f9", "#f9fafb"];
+function drawFireworks(ctx, W, H, fr, hudY) {
+  if (!isFireworkTime()) return;
+  const P = 150, rnd = n => { const v = Math.sin(n * 78.233) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < 4; i++) {
+    const t0 = fr + i * 41, cyc = Math.floor(t0 / P), t = t0 % P;
+    const seed = cyc * 7 + i * 13;
+    const x = W * (.12 + rnd(seed) * .76), y = (hudY || 0) + H * (.12 + rnd(seed + 1) * .25);
+    const col = FW_COLS[Math.floor(rnd(seed + 2) * FW_COLS.length)];
+    if (t < 45) {
+      const k = t / 45, yy = H - (H - y) * k;
+      ctx.fillStyle = "rgba(255,237,213,.9)";
+      ctx.fillRect(x - 1, yy, 2, 6);
+    } else if (t < 120) {
+      const k = (t - 45) / 75, r = 6 + k * (34 + rnd(seed + 3) * 26);
+      const al = Math.max(0, 1 - k);
+      if (k < .15) { ctx.globalAlpha = (.15 - k) * 2; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2); ctx.fill(); }
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 10;
+      for (let j = 0; j < 28; j++) {
+        const a = j / 28 * Math.PI * 2, rr = r * (j % 2 ? .72 : 1);
+        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr + k * k * 16;
+        ctx.globalAlpha = al * .45;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a) * rr * .6, y + Math.sin(a) * rr * .6 + k * k * 10);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.globalAlpha = al;
+        ctx.fillStyle = j % 3 ? col : "#fff";
+        ctx.beginPath();
+        ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+    }
+  }
 }
 function drawWeather(ctx, W, H, fr, hudY) {
   const w = weatherNow();
@@ -6664,6 +6710,7 @@ function OverworldScreen({
       drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current);
       drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY, 46);
       drawWeather(ctx, W, H, frame, 46);
+      drawFireworks(ctx, W, H, frame, 46);
       // Minimap
       const mm = 48,
         mms = mm / Math.max(MAP_W, MAP_H),
@@ -7029,6 +7076,7 @@ function CityInterior({
       drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current);
       drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY, 70);
       drawWeather(ctx, W, H, frame, 70);
+      drawFireworks(ctx, W, H, frame, 70);
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
@@ -12026,6 +12074,20 @@ function AquariumMon() {
     setTimeout(() => { const dk = dealKey(today); showToast("🏷️ Angebot des Tages im Aquariummon-Center: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰", 4200); }, 9000);
   }, [player, scr]);
 
+  // Neujahrsgeschenk (v56): einmal pro Jahreswechsel (31.12.–2.1.) in Oberwelt oder Stadt
+  useEffect(() => {
+    if (!player || (scr !== "overworld" && scr !== "city")) return;
+    const y = nyGiftYear();
+    if (!y || player.nyYear === y) return;
+    AUDIO.sfx("levelup");
+    setTimeout(() => showToast("🎆 Frohes neues Jahr " + y + "! Neujahrsgeschenk: 💰+" + NY_PERLEN + "  +🎯 Profi-Köder", 4800), 600);
+    setPlayer(p => {
+      if (!p || p.nyYear === y) return p;
+      const items = { ...(p.items || {}) };
+      items.profikoeder = (items.profikoeder || 0) + 1;
+      return { ...p, nyYear: y, items, perlen: (p.perlen || 0) + NY_PERLEN };
+    });
+  }, [player, scr]);
   // Dex-Belohnungen (v12): Meilensteine automatisch auszahlen
   useEffect(() => {
     if (!player || (scr !== "overworld" && scr !== "city")) return;
@@ -12176,7 +12238,8 @@ function AquariumMon() {
       title: "",
       picnicCount: 0,
       fishStreak: 0,
-      fishStreakBest: 0
+      fishStreakBest: 0,
+      nyYear: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -12276,6 +12339,7 @@ function AquariumMon() {
       picnicCount: 0,
       fishStreak: 0,
       fishStreakBest: 0,
+      nyYear: 0,
       ...s
     };
     merged.items = {
