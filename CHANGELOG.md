@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v58 · 2026-12-28 · Heimathafen
+
+Du kannst jetzt eine Stadt mit gemeisterter Arena zu deinem **Heimathafen** machen. Die Fähre dorthin ist kostenlos, und du wirst bei der Ankunft begrüßt. Neuer Erfolg **„Heimathafen“**.
+
+**So findest du es:** Menü → 🗺️ Atlas → bei einer gemeisterten Stadt auf 🏠 tippen.
+
 ## v57 · 2026-12-27 · Neues Aquariummon: Ringelli
 
 **Ringelli** (Typ Reptil) ist eine flinke, harmlose Schwimmschlange mit olivgrünem Körper und gelbem Halbmond am Hinterkopf. Neue Attacken sind „Natternbiss“, „Schlängelstoß“ und „Totstellen“, das die Verteidigung stärkt. Vorbild ist die **Ringelnatter**, die sich bei Gefahr totstellt und am Bodenseeufer Frösche jagt. Ringelli entwickelt sich zu **Goldringel**.
