@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v59 · 2026-12-29 · Fang-Vorschau am Angelplatz
+
+Am Angelplatz steht jetzt, welche Arten dort **gerade beißen**, einschließlich der aktuellen Wetter- und Tageszeit-Gäste. Jede Art ist markiert: ✓ gefangen, 👁 gesichtet oder ❓ unbekannt. Neuer Erfolg **„Revierkenner“** für alle wilden Arten einer Stadt.
+
+**So findest du es:** In einer Stadt zum Angelplatz gehen. Die Vorschau steht unter dem Knopf „Angel auswerfen“.
+
 ## v58 · 2026-12-28 · Heimathafen
 
 Du kannst jetzt eine Stadt mit gemeisterter Arena zu deinem **Heimathafen** machen. Die Fähre dorthin ist kostenlos, und du wirst bei der Ankunft begrüßt. Neuer Erfolg **„Heimathafen“**.
