@@ -81,9 +81,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v56 · 2026-12-27 · NEU: Silvester-Feuerwerk – am Silvesterabend (ab 18 Uhr) und in der Neujahrsnacht (bis 4 Uhr) leuchtet Feuerwerk über Oberwelt und Städten; vom 31.12. bis 2.1. gibt es einmal ein Neujahrsgeschenk (50 Perlen + Profi-Köder). Neuer Erfolg „Prosit Neujahr“.
    v57 · 2026-12-27 · NEU: Aquariummon Ringelli (Reptil, Vorbild Ringelnatter) – harmlose Schwimmschlange mit gelbem Halbmond am Hinterkopf, Wetter-Gast bei klarem Himmel; entwickelt sich zu Goldringel.
    v58 · 2026-12-28 · NEU: Heimathafen – im 🗺️ Atlas eine Stadt mit gemeisterter Arena per 🏠 zum Heimathafen machen; die Fähre dorthin ist kostenlos. Neuer Erfolg „Heimathafen“.
+   v59 · 2026-12-29 · NEU: Fang-Vorschau – am Angelplatz steht, welche Arten dort gerade beißen (inkl. Wetter- und Tageszeit-Gästen), markiert mit ✓ gefangen / 👁 gesichtet / ❓ unbekannt. Neuer Erfolg „Revierkenner“ für alle Arten einer Stadt.
 */
 try{
-const GAME_VERSION = "v58";
+const GAME_VERSION = "v59";
 const {
   useState,
   useEffect,
@@ -1347,6 +1348,7 @@ const ACHIEVEMENTS = [
   {id:"kampferprobt",ico:"🥈",name:"Kampferprobt",desc:"Ein Aquariummon gewinnt 25 Kämpfe (🥈 im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>(m.wins||0)>=25)},
   {id:"prositneujahr",ico:"🎆",name:"Prosit Neujahr",desc:"Hole dir zum Jahreswechsel (31.12.–2.1.) das Neujahrsgeschenk ab.",test:p=>(p.nyYear||0)>0},
   {id:"heimathafen",ico:"🏠",name:"Heimathafen",desc:"Wähle im 🗺️ Atlas einen Heimathafen.",test:p=>!!p.homeCity},
+  {id:"revierkenner",ico:"🗺️",name:"Revierkenner",desc:"Fange alle wilden Arten einer Stadt (Fang-Vorschau am Angelplatz).",test:p=>revierDone(p).length>0},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1671,6 +1673,12 @@ const streakBonus = n => STREAK_PERLEN * Math.min(n, STREAK_CAP);
 const VET_RANKS = [[50, "🥇"], [25, "🥈"], [10, "🥉"]];
 const vetBadge = m => { const w = (m && m.wins) || 0; const r = VET_RANKS.find(x => w >= x[0]); return r ? r[1] : ""; };
 const vetEl = m => (m && m.wins) ? React.createElement("span", { title: m.wins + " gewonnene Kämpfe", style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", marginLeft: 4 } }, vetBadge(m) || "⚔️", m.wins) : null;
+/* FANG-VORSCHAU (v59): wer am Angelplatz gerade beißt */
+function fishPoolFor(city) {
+  const wid = weatherNow().id;
+  return (wid === "regen" || wid === "nebel" ? city.wild.concat(weatherGuests()) : city.wild).concat(timeGuests());
+}
+const revierDone = p => CITIES.filter(c => !c.rival && (c.wild || []).length && c.wild.every(k => (p.caught || []).includes(k)));
 /* GLÜCKSRAD (v44): 8 gleich große Felder, ein Gratis-Dreh pro Tag */
 const WHEEL = [
   { perlen: 10, col: "#0e7490" }, { item: "heiltrank", col: "#15803d" }, { perlen: 30, col: "#a16207" }, { item: "koederdose", col: "#7c3aed" },
@@ -10198,7 +10206,9 @@ function FishingScreen({
   onBack,
   onEscape,
   streak = 0,
-  streakBest = 0
+  streakBest = 0,
+  caughtKeys = [],
+  seenKeys = []
 }) {
   const [phase, setPhase] = useState("idle");
   const [pos, setPos] = useState(50);
@@ -10261,7 +10271,7 @@ function FishingScreen({
       setHits(nh);
       if (nh >= 2) {
         const wid = weatherNow().id;
-        const fishPool = (wid === "regen" || wid === "nebel" ? city.wild.concat(weatherGuests()) : city.wild).concat(timeGuests());
+        const fishPool = fishPoolFor(city);
         const key = fishPool[Math.floor(Math.random() * fishPool.length)];
         setCaught(key);
         setSize(rollFishSize(key, misses === 0));
@@ -10438,7 +10448,9 @@ function FishingScreen({
   }, "🌊"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setPhase("idle"),
     style: G("#041624", "#38bdf8")
-  }, "↺ Nochmal")), (phase === "idle" || phase === "result") && React.createElement("div", {
+  }, "↺ Nochmal")), phase === "idle" && React.createElement("div", {
+    style: { color: "#94a3b8", fontSize: "clamp(4px,.75vw,7px)", textAlign: "center", lineHeight: 1.9, maxWidth: 420 }
+  }, "🎣 Hier beißen gerade: ", [...new Set(fishPoolFor(city))].map(k => caughtKeys.includes(k) ? "✓ " + MONS[k].name : seenKeys.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")), (phase === "idle" || phase === "result") && React.createElement("div", {
     style: { color: streak > 0 ? "#4ade80" : "#64748b", fontSize: "clamp(4px,.75vw,7px)", textAlign: "center", lineHeight: 1.8 }
   }, "🎯 Fehlerfrei-Serie: ", streak, " · Rekord: ", streakBest, phase === "idle" ? " · nächster fehlerfreier Fang: 💰+" + streakBonus(streak + 1) : ""), phase !== "result" && /*#__PURE__*/React.createElement("button", {
     onClick: onBack,
@@ -13413,7 +13425,9 @@ function AquariumMon() {
     onBack: () => go("city"),
     onEscape: () => setPlayer(p => p && (p.fishStreak || 0) > 0 ? { ...p, fishStreak: 0 } : p),
     streak: player.fishStreak || 0,
-    streakBest: player.fishStreakBest || 0
+    streakBest: player.fishStreakBest || 0,
+    caughtKeys: player.caught || [],
+    seenKeys: player.seen || []
   }), scr === "battle" && battle && player && /*#__PURE__*/React.createElement(BattleScreen, {
     data: battle,
     player: player,
