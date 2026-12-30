@@ -10,6 +10,7 @@ function TitleScreen({
     const i = setInterval(() => setT(x => x + 1), 80);
     return () => clearInterval(i);
   }, []);
+  useAutoFocus(savedName);
   const blink = Math.floor(t / 7) % 2 === 0;
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -45,7 +46,7 @@ function TitleScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(9px,2.2vw,18px)",
+      fontSize: "clamp(16px,3.2vw,28px)",
       letterSpacing: "3px",
       marginBottom: "4px",
       textShadow: "0 0 25px #0ea5e9"
@@ -53,14 +54,14 @@ function TitleScreen({
   }, "AQUARIUMMON"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(14px,4vw,34px)",
+      fontSize: "clamp(30px,6.5vw,58px)",
       marginBottom: "2px",
       textShadow: "0 0 35px #0284c7"
     }
   }, "BODENSEE"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(8px,1.8vw,14px)",
+      fontSize: F(16),
       marginBottom: "36px",
       letterSpacing: "4px",
       opacity: .75
@@ -78,13 +79,14 @@ function TitleScreen({
       AUDIO.sfx("click");
       onNewGame();
     },
+    "data-primary": "",
     style: {
       background: "#062040",
       border: "1px solid #38bdf8",
       color: "#38bdf8",
       fontFamily: "'Press Start 2P',monospace",
       padding: "14px 32px",
-      fontSize: "clamp(8px,1.6vw,13px)",
+      fontSize: F(14),
       cursor: "pointer",
       boxShadow: "0 0 20px #0284c750",
       opacity: blink ? 1 : .65
@@ -95,19 +97,21 @@ function TitleScreen({
       AUDIO.sfx("click");
       onLoad();
     },
+    "data-primary": "",
+    "data-autofocus": "",
     style: {
       background: "#0a1a10",
       border: "1px solid #4ade80",
       color: "#4ade80",
       fontFamily: "'Press Start 2P',monospace",
       padding: "10px 24px",
-      fontSize: "clamp(7px,1.3vw,11px)",
+      fontSize: F(13),
       cursor: "pointer"
     }
   }, "📁 LADEN — ", savedName)), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#1e40af",
-      fontSize: "clamp(5px,.8vw,7px)",
+      color: "#93b4ff",
+      fontFamily: TXT_FONT, fontSize: F(13),
       marginTop: "16px",
       opacity: .7
     }

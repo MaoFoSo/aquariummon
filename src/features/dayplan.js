@@ -26,13 +26,13 @@ function planCard(p, onPlan) {
   const doneN = must.filter(x => x[2]).length;
   const all = doneN === must.length;
   const claimed = p.planDay === todayStr();
-  const row = (x, i) => E("div", { key: i, style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", color: x[2] ? "#4ade80" : "#cbd5e1", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.7 } },
-    E("span", { style: { width: 12 } }, x[2] ? "✓" : "○"), E("span", null, x[0], " ", x[1]), !x[2] && E("span", { style: { color: "#475569", marginLeft: "auto" } }, x[3]));
+  const row = (x, i) => E("div", { key: i, style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", color: x[2] ? "#4ade80" : "#cbd5e1", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.7 } },
+    E("span", { style: { width: 12 } }, x[2] ? "✓" : "○"), E("span", null, x[0], " ", x[1]), !x[2] && E("span", { style: { color: "#94a3b8", marginLeft: "auto" } }, x[3]));
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#06121f", border: "1px solid " + (all && !claimed ? "#fbbf24" : "#38bdf855"), borderRadius: 5 } },
-    E("div", { style: { color: "#7dd3fc", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "✅ Tagesplan – ", doneN, "/", must.length, claimed ? " · Bonus abgeholt ✓" : ""),
+    E("div", { style: { color: "#7dd3fc", fontSize: F(11), marginBottom: 5 } }, "✅ Tagesplan – ", doneN, "/", must.length, claimed ? " · Bonus abgeholt ✓" : ""),
     E("div", { style: { height: 4, background: "#1e293b", borderRadius: 2, overflow: "hidden", marginBottom: 6 } }, E("div", { style: { width: (doneN / must.length * 100) + "%", height: "100%", background: all ? "#fbbf24" : "#38bdf8" } })),
     must.map(row),
-    extra.length > 0 && E("div", { style: { color: "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", margin: "5px 0 2px" } }, "Extras:"),
+    extra.length > 0 && E("div", { style: { color: "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), margin: "5px 0 2px" } }, "Extras:"),
     extra.map((x, i) => row(x, "e" + i)),
-    all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
+    all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#1f1405", "#fbbf24"), fontSize: F(10), padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
 }

@@ -19,9 +19,9 @@ function statsCard(p) {
     ["🏷️", "Schnäppchen", p.dealCount || 0]
   ];
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#0b1322", border: "1px solid #38bdf855", borderRadius: 5 } },
-    E("div", { style: { color: "#38bdf8", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 6 } }, "📊 Reisebilanz von ", p.name || "dir"),
+    E("div", { style: { color: "#38bdf8", fontSize: F(11), marginBottom: 6 } }, "📊 Reisebilanz von ", p.name || "dir"),
     E("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "3px 10px" } },
-      rows.map(([ico, lbl, val]) => E("div", { key: lbl, style: { display: "flex", justifyContent: "space-between", gap: 6, color: "#94a3b8", fontSize: "clamp(3.5px,.62vw,6px)", lineHeight: 1.9 } },
+      rows.map(([ico, lbl, val]) => E("div", { key: lbl, style: { display: "flex", justifyContent: "space-between", gap: 6, color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.9 } },
         E("span", null, ico, " ", lbl), E("span", { style: { color: "#e0f2fe" } }, val)))));
 }
 function questCard(p) {
@@ -32,8 +32,8 @@ function questCard(p) {
   return E("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: 8, marginBottom: 8, background: done ? "#06210f" : "#101a2a", border: "1px solid " + (done ? "#4ade8088" : "#fbbf2466"), borderRadius: 5 } },
     E("div", { style: { filter: known ? "drop-shadow(0 0 5px " + mon.color + ")" : "brightness(0) opacity(.5)" } }, E(MonSprite, { monKey: k, size: 34 })),
     E("div", { style: { flex: 1 } },
-      E("div", { style: { color: done ? "#4ade80" : "#fbbf24", fontSize: "clamp(5px,.9vw,8px)" } }, "📜 Tagesauftrag: ", mon.name, done ? " ✓" : ""),
-      E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 3, lineHeight: 1.8 } },
+      E("div", { style: { color: done ? "#4ade80" : "#fbbf24", fontSize: F(11) } }, "📜 Tagesauftrag: ", mon.name, done ? " ✓" : ""),
+      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 3, lineHeight: 1.8 } },
         done ? "Erledigt – morgen gibt Prof. Seestern einen neuen Auftrag!" : "Fange heute " + mon.name + ": 💰" + QUEST_REWARD.perlen + " + 🎯 Profi-Köder",
         E("br", null), "Fundorte: " + locs,
         E("br", null), "Erledigte Aufträge: " + (p.questCount || 0))));

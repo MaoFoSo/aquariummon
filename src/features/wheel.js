@@ -28,7 +28,7 @@ function WheelCard({ player, onSpin }) {
     const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
     return "M50,50 L" + (50 + R * Math.cos(a0)).toFixed(2) + "," + (50 + R * Math.sin(a0)).toFixed(2) + " A" + R + "," + R + " 0 0 1 " + (50 + R * Math.cos(a1)).toFixed(2) + "," + (50 + R * Math.sin(a1)).toFixed(2) + " Z";
   };
-  return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, background: "#120a24", border: "1px solid #a78bfa88", borderRadius: 5, display: "flex", alignItems: "center", gap: 10 } },
+  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#120a24", border: "1px solid #a78bfa88", borderRadius: 5, display: "flex", alignItems: "center", gap: 10 } },
     E("div", { style: { position: "relative", width: 96, height: 96, flex: "0 0 96px" } },
       E("svg", { viewBox: "0 0 100 100", width: 96, height: 96, style: { transform: "rotate(" + rot + "deg)", transition: spinning ? "transform 2.6s cubic-bezier(.15,.7,.2,1)" : "none" } },
         WHEEL.map((w, i) => E("path", { key: i, d: seg(i), fill: w.col, stroke: "#0f172a", strokeWidth: 1 })),
@@ -36,8 +36,8 @@ function WheelCard({ player, onSpin }) {
         E("circle", { cx: 50, cy: 50, r: 7, fill: "#fbbf24", stroke: "#78350f", strokeWidth: 1.5 })),
       E("div", { style: { position: "absolute", top: -6, left: "50%", transform: "translateX(-50%)", width: 0, height: 0, borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: "11px solid #fbbf24" } })),
     E("div", { style: { flex: 1 } },
-      E("div", { style: { color: "#c4b5fd", fontSize: "clamp(5px,.95vw,8px)", marginBottom: 5 } }, "🎡 Glücksrad"),
-      E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.8, marginBottom: 6 } },
+      E("div", { style: { color: "#c4b5fd", fontSize: F(11), marginBottom: 5 } }, "🎡 Glücksrad"),
+      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
         res !== null ? "Gewonnen: " + wheelText(WHEEL[res]) + "!" : spinning ? "Das Rad dreht sich …" : free ? "Einmal am Tag gratis drehen!" : "Heute schon gedreht – morgen wieder!"),
-      E("button", { onClick: spin, disabled: spinning || !free, style: { ...G(free ? "#1e1240" : "#0a0a14", free ? "#c4b5fd" : "#334155"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 9px", opacity: spinning || !free ? .5 : 1 } }, "🎡 DREHEN")));
+      E("button", { onClick: spin, disabled: spinning || !free, style: { ...G(free ? "#1e1240" : "#0a0a14", free ? "#c4b5fd" : "#8fa1b8"), fontSize: F(10), padding: "6px 9px", opacity: spinning || !free ? .5 : 1 } }, "🎡 DREHEN")));
 }

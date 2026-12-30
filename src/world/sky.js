@@ -7,7 +7,7 @@ function dayPhase(d) {
   if (h < 20) return { name: "Abendrot", ico: "🌇", rgb: "249,115,22", a: .2 };
   return { name: "Dämmerung", ico: "🌆", rgb: "30,27,75", a: .34 };
 }
-function drawDayNight(ctx, W, H, px, py, hudY) {
+function drawDayNight(ctx, W, H, px, py) {
   const ph = dayPhase();
   if (ph.a > 0) {
     // Mitte um den Spieler bleibt heller (wie Laternenlicht), Ränder werden dunkler
@@ -17,16 +17,13 @@ function drawDayNight(ctx, W, H, px, py, hudY) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
+}
+/* Text für die Anzeige oben links: Tageszeit, Mond und Wetter */
+function skyLabel() {
+  const ph = dayPhase(), w = weatherNow();
   let lbl = ph.ico + " " + ph.name;
   try { if (ph.name === "Nacht" || ph.name === "Dämmerung") { const mp = moonPhase(); lbl += " · " + mp.ico + (mp.full ? " Vollmond" : ""); } } catch (e) {}
-  ctx.font = "bold 9px monospace";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  const tw = ctx.measureText(lbl).width;
-  ctx.fillStyle = "rgba(2,12,24,.78)";
-  ctx.fillRect(8, hudY, tw + 12, 16);
-  ctx.fillStyle = "#e0f2fe";
-  ctx.fillText(lbl, 14, hudY + 8);
+  return lbl + " · " + w.ico + " " + w.name;
 }
 
 
@@ -98,13 +95,13 @@ const NY_PERLEN = 50;
 const isFireworkTime = d => { d = d || new Date(); return (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 4); };
 const nyGiftYear = d => { d = d || new Date(); if (d.getMonth() === 11 && d.getDate() === 31) return d.getFullYear() + 1; if (d.getMonth() === 0 && d.getDate() <= 2) return d.getFullYear(); return 0; };
 const FW_COLS = ["#f87171", "#fbbf24", "#4ade80", "#60a5fa", "#e879f9", "#f9fafb"];
-function drawFireworks(ctx, W, H, fr, hudY) {
+function drawFireworks(ctx, W, H, fr) {
   if (!isFireworkTime()) return;
   const P = 150, rnd = n => { const v = Math.sin(n * 78.233) * 43758.5453; return v - Math.floor(v); };
   for (let i = 0; i < 4; i++) {
     const t0 = fr + i * 41, cyc = Math.floor(t0 / P), t = t0 % P;
     const seed = cyc * 7 + i * 13;
-    const x = W * (.12 + rnd(seed) * .76), y = (hudY || 0) + H * (.12 + rnd(seed + 1) * .25);
+    const x = W * (.12 + rnd(seed) * .76), y = H * (.18 + rnd(seed + 1) * .25);
     const col = FW_COLS[Math.floor(rnd(seed + 2) * FW_COLS.length)];
     if (t < 45) {
       const k = t / 45, yy = H - (H - y) * k;
@@ -137,7 +134,7 @@ function drawFireworks(ctx, W, H, fr, hudY) {
     }
   }
 }
-function drawWeather(ctx, W, H, fr, hudY) {
+function drawWeather(ctx, W, H, fr) {
   const w = weatherNow();
   if (w.id === "wolken") {
     ctx.fillStyle = "rgba(30,41,59,.14)";
@@ -191,14 +188,5 @@ function drawWeather(ctx, W, H, fr, hudY) {
     ctx.fillStyle = "rgba(203,213,225,.15)";
     ctx.fillRect(0, 0, W, H);
   }
-  const lbl = w.ico + " " + w.name;
-  ctx.font = "bold 9px monospace";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  const tw = ctx.measureText(lbl).width;
-  ctx.fillStyle = "rgba(2,12,24,.78)";
-  ctx.fillRect(8, hudY + 18, tw + 12, 16);
-  ctx.fillStyle = "#e0f2fe";
-  ctx.fillText(lbl, 14, hudY + 26);
 }
 

@@ -1248,10 +1248,18 @@ function AquariumMon() {
       width: "100%",
       height: "100dvh",
       overflow: "hidden",
+      // Karten füllen den ganzen Bildschirm, alles andere bleibt neben Kamera-Aussparung und Gestenleiste
+      padding: ["overworld", "city", "underwater"].includes(scr) ? 0 : `${safe("top", 0)} ${safe("right", 0)} ${safe("bottom", 0)} ${safe("left", 0)}`,
       fontFamily: "'Press Start 2P',monospace",
+      lineHeight: 1.4,
       background: "#020c18"
     }
-  }, /*#__PURE__*/React.createElement("style", null, `@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0e4a7a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}`), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
+  }, /*#__PURE__*/React.createElement("style", null, `@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
+html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde047;outline-offset:2px}
+.amon-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;max-width:640px}.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-height:600px){.amon-type{display:none}}
+@media (max-width:560px){.amon-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-height:480px) and (min-width:561px){.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(4,minmax(0,1fr))}}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0e4a7a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}`), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
     onNewGame: startNew,
     onLoad: loadGame,
     savedName: savedName
@@ -1358,6 +1366,7 @@ function AquariumMon() {
     onJuke: k => setPlayer(p => p && !(p.jukebox || []).includes(k) ? { ...p, jukebox: [...(p.jukebox || []), k] } : p),
     here: curCity ? curCity.id : null,
     onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p),
+    onFast: f => setPlayer(p => p ? { ...p, battleFast: f } : p),
     onAdvent: openAdvent,
     onNick: renameMon,
     onQuiz: answerQuiz,
@@ -1377,15 +1386,18 @@ function AquariumMon() {
   }), toast && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
-      top: "calc(env(safe-area-inset-top, 0px) + 10px)",
-      left: "50%",
-      transform: "translateX(-50%)",
+      // Karte: unter der Anzeige. Sonst unten, damit Kopfzeile und Reiter frei bleiben
+      ...(["overworld", "city", "underwater"].includes(scr) && !showMenu && !showShop ? { top: safe("top", 104) } : { bottom: safe("bottom", 14) }),
+      left: 0,
+      right: 0,
+      margin: "0 auto",
+      width: "fit-content",
       zIndex: 300,
       background: "rgba(2,12,24,.95)",
       border: "1px solid #a78bfa",
       color: "#ddd6fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
+      ...TXT(15),
+      pointerEvents: "none",
       padding: "8px 14px",
       borderRadius: 6,
       whiteSpace: "normal",
@@ -1400,4 +1412,6 @@ function AquariumMon() {
     onDone: transDone
   }));
 }
+SETTINGS.load();
+INPUT.init();
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(AquariumMon));
