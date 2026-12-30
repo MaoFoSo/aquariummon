@@ -32,10 +32,12 @@ const dirs = readdirSync("versions", { withFileTypes: true })
   .map((d) => d.name)
   .sort((a, b) => Number(b.slice(1)) - Number(a.slice(1)));
 
+// Ab v61 heißt die Version im Spiel 0.61, 0.62 …
+const label = (v) => (Number(v.slice(1)) >= 61 ? "0." + v.slice(1) : v);
 const rows = dirs
   .map((v) => {
     const i = info[v] || {};
-    return `<li><a href="${v}/"><b>${v}</b></a><span class="d">${esc(i.date || "")}</span><span class="t">${esc(i.title || "")}</span></li>`;
+    return `<li><a href="${v}/"><b>${label(v)}</b></a><span class="d">${esc(i.date || "")}</span><span class="t">${esc(i.title || "")}</span></li>`;
   })
   .join("\n");
 

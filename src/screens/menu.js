@@ -866,7 +866,11 @@ function MenuScreen({
               React.createElement("span", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)" } }, pr[0], "/", pr[1])); })()),
           on && !claimed.includes(a.id) && onClaimAch ? React.createElement("button", { onClick: () => onClaimAch([a.id]), style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.75vw,7px)", padding: "5px 7px" } }, "+", ACH_REWARD, " 💰") : on && React.createElement("span", { style: { color: "#4ade80", fontSize: "clamp(6px,1vw,10px)" } }, "✓"));
       }),
-      React.createElement("div", { style: { color: "#1e3a5a", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 8 } }, "AquariumMon ", GAME_VERSION));
+      React.createElement("div", { style: { color: "#1e3a5a", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 8 } }, "AquariumMon ", VERSION_LABEL),
+      // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
+      React.createElement("div", { style: { textAlign: "center" } }, React.createElement("a", {
+        href: "https://maofoso.github.io/aquariummon/datenschutz.html", target: "_blank", rel: "noopener",
+        style: { display: "inline-block", color: "#64748b", fontSize: 9, padding: 10 } }, "Datenschutz")));
   })(), tab === "atlas" && (() => {
     const E = React.createElement;
     return E("div", { style: { width: "100%", maxWidth: 360 } },

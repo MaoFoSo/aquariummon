@@ -19,7 +19,7 @@ feature/v17-2026-11-19  ──PR──▶  main  ──▶  GitHub Pages (sofort
 ```
 
 1. Neuer Branch `feature/vN-JJJJ-MM-TT` von `main`.
-2. Feature in `src/` einbauen, `GAME_VERSION` in `src/core/version.js` hochzählen, Zeile in `src/changelog.txt` und Abschnitt in `CHANGELOG.md` ergänzen.
+2. Feature in `src/` einbauen, `GAME_VERSION` in `src/core/version.js` hochzählen (v61 erscheint im Spiel als 0.61), Zeile in `src/changelog.txt` und Abschnitt in `CHANGELOG.md` ergänzen.
 3. `node scripts/build.mjs` (baut `index.html`), `node --test tests/*.test.mjs`, `node tests/browser.mjs`, `node scripts/check.mjs` (Syntax + Versionsnummern) und `node scripts/archive.mjs` (spielbare Kopie unter `versions/vN/`, Übersicht neu).
 4. Pull Request mit Beschreibung des Features → nach grüner Prüfung in `main` gemergt.
 5. GitHub Actions legt Tag `vN` und ein Release mit `aquariummon_vN_JJJJ-MM-TT.html` an.

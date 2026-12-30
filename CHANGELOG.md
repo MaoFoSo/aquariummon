@@ -10,13 +10,17 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
-## In Arbeit für 2.0 (noch nicht veröffentlicht)
+## v61 · 2026-12-30 · Fundament für 2.0
 
-- Der Quelltext liegt jetzt in Modulen unter `src/`; `index.html` wird daraus gebaut.
-- Automatische Tests für Kampf, Angeln, Spielstand und Tagesfunktionen.
-- Das Aquariummon-Center heißt jetzt **Seestation** und trägt einen Anker statt eines roten Kreuzes.
+**Version 0.61.** Dieses Update räumt vor allem hinter den Kulissen auf und bereitet die großen Neuerungen bei Steuerung und Grafik vor. Ab jetzt zeigt das Spiel die Version als 0.61 an.
+
+- Das Aquariummon-Center heißt jetzt **Seestation** und trägt einen Anker.
 - Im Hafen von Konstanz steht jetzt der **Karpfi-Brunnen**, eine eigene Erfindung. Bereits entdeckte Wahrzeichen bleiben entdeckt.
-- Neuer Datenschutzhinweis, erreichbar vom Titelbild.
+- Der Quelltext liegt in Modulen unter `src/`; `index.html` wird daraus gebaut.
+- Automatische Tests prüfen Kampf, Angeln, Spielstand und Tagesfunktionen.
+- Neuer **Datenschutzhinweis**.
+
+**So findest du es:** Seestation und Karpfi-Brunnen stehen in Konstanz. Den Datenschutzhinweis findest du im Menü → 🏅, ganz unten.
 
 ## v60 · 2026-12-30 · Spielzeit-Uhr
 

@@ -35,6 +35,7 @@ const waitSave = (page) => page.waitForFunction(() => { const s = JSON.parse(loc
 const flows = {
   async "neues Spiel bis zur Oberwelt"(page) {
     await page.goto(game);
+    assert.equal(await page.getByText("Datenschutz").count(), 0);
     await page.getByRole("button", { name: /NEUES SPIEL/ }).click();
     await page.locator("input").fill("Testkind");
     await page.getByRole("button", { name: /ABENTEUER STARTEN/ }).click();
@@ -68,6 +69,11 @@ const flows = {
     assert.deepEqual(s.landmarks, ["konstanz:imperia"]);
     await menu.click();
     await page.getByText("Altstand").first().waitFor();
+    // Der Datenschutzhinweis steht unten im Erfolge-Reiter
+    await page.getByRole("button", { name: "🏅" }).first().click();
+    const link = page.getByRole("link", { name: "Datenschutz" });
+    await link.scrollIntoViewIfNeeded();
+    assert.match(await link.getAttribute("href"), /\/datenschutz\.html$/);
   },
   async "Kampf bis zum Sieg"(page) {
     await page.goto(bench);

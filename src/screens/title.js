@@ -111,11 +111,5 @@ function TitleScreen({
       marginTop: "16px",
       opacity: .7
     }
-  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", GAME_VERSION), React.createElement("a", {
-    // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
-    href: "https://maofoso.github.io/aquariummon/datenschutz.html",
-    target: "_blank",
-    rel: "noopener",
-    style: { display: "inline-block", color: "#7dd3fc", fontSize: 10, marginTop: 14, padding: 12 }
-  }, "Datenschutz")));
+  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)));
 }

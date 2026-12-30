@@ -83,9 +83,11 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v58 · 2026-12-28 · NEU: Heimathafen – im 🗺️ Atlas eine Stadt mit gemeisterter Arena per 🏠 zum Heimathafen machen; die Fähre dorthin ist kostenlos. Neuer Erfolg „Heimathafen“.
    v59 · 2026-12-29 · NEU: Fang-Vorschau – am Angelplatz steht, welche Arten dort gerade beißen (inkl. Wetter- und Tageszeit-Gästen), markiert mit ✓ gefangen / 👁 gesichtet / ❓ unbekannt. Neuer Erfolg „Revierkenner“ für alle Arten einer Stadt.
    v60 · 2026-12-30 · NEU: Spielzeit-Uhr – die gesamte Spielzeit wird minutengenau gezählt (nur bei sichtbarem Spiel) und steht in der Reisebilanz; nach jeder Stunde am Stück erinnert ein freundlicher Pausen-Hinweis. Neuer Erfolg „Seeveteran“ für 10 Stunden.
+   v61 · 2026-12-30 · Version 0.61: Fundament für 2.0 – Quelltext in Modulen, automatische Tests; das Center heißt jetzt Seestation, im Hafen von Konstanz steht der Karpfi-Brunnen, Datenschutzhinweis im Menü unter 🏅.
 */
 try{
-const GAME_VERSION = "v60";
+const GAME_VERSION = "v61"; // laufende Nummer für Tag, Archivordner und Prüfungen
+const VERSION_LABEL = "0." + GAME_VERSION.slice(1); // so steht die Version im Spiel, z. B. 0.61
 const {
   useState,
   useEffect,
@@ -6581,13 +6583,7 @@ function TitleScreen({
       marginTop: "16px",
       opacity: .7
     }
-  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", GAME_VERSION), React.createElement("a", {
-    // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
-    href: "https://maofoso.github.io/aquariummon/datenschutz.html",
-    target: "_blank",
-    rel: "noopener",
-    style: { display: "inline-block", color: "#7dd3fc", fontSize: 10, marginTop: 14, padding: 12 }
-  }, "Datenschutz")));
+  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)));
 }
 
 /* ═══════════════════════════════════════════════════ DIALOGUE ═══ */
@@ -10178,7 +10174,11 @@ function MenuScreen({
               React.createElement("span", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)" } }, pr[0], "/", pr[1])); })()),
           on && !claimed.includes(a.id) && onClaimAch ? React.createElement("button", { onClick: () => onClaimAch([a.id]), style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.75vw,7px)", padding: "5px 7px" } }, "+", ACH_REWARD, " 💰") : on && React.createElement("span", { style: { color: "#4ade80", fontSize: "clamp(6px,1vw,10px)" } }, "✓"));
       }),
-      React.createElement("div", { style: { color: "#1e3a5a", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 8 } }, "AquariumMon ", GAME_VERSION));
+      React.createElement("div", { style: { color: "#1e3a5a", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 8 } }, "AquariumMon ", VERSION_LABEL),
+      // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
+      React.createElement("div", { style: { textAlign: "center" } }, React.createElement("a", {
+        href: "https://maofoso.github.io/aquariummon/datenschutz.html", target: "_blank", rel: "noopener",
+        style: { display: "inline-block", color: "#64748b", fontSize: 9, padding: 10 } }, "Datenschutz")));
   })(), tab === "atlas" && (() => {
     const E = React.createElement;
     return E("div", { style: { width: "100%", maxWidth: 360 } },
