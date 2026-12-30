@@ -82,9 +82,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v57 · 2026-12-27 · NEU: Aquariummon Ringelli (Reptil, Vorbild Ringelnatter) – harmlose Schwimmschlange mit gelbem Halbmond am Hinterkopf, Wetter-Gast bei klarem Himmel; entwickelt sich zu Goldringel.
    v58 · 2026-12-28 · NEU: Heimathafen – im 🗺️ Atlas eine Stadt mit gemeisterter Arena per 🏠 zum Heimathafen machen; die Fähre dorthin ist kostenlos. Neuer Erfolg „Heimathafen“.
    v59 · 2026-12-29 · NEU: Fang-Vorschau – am Angelplatz steht, welche Arten dort gerade beißen (inkl. Wetter- und Tageszeit-Gästen), markiert mit ✓ gefangen / 👁 gesichtet / ❓ unbekannt. Neuer Erfolg „Revierkenner“ für alle Arten einer Stadt.
+   v60 · 2026-12-30 · NEU: Spielzeit-Uhr – die gesamte Spielzeit wird minutengenau gezählt (nur bei sichtbarem Spiel) und steht in der Reisebilanz; nach jeder Stunde am Stück erinnert ein freundlicher Pausen-Hinweis. Neuer Erfolg „Seeveteran“ für 10 Stunden.
 */
 try{
-const GAME_VERSION = "v59";
+const GAME_VERSION = "v60";
 const {
   useState,
   useEffect,
@@ -1349,6 +1350,7 @@ const ACHIEVEMENTS = [
   {id:"prositneujahr",ico:"🎆",name:"Prosit Neujahr",desc:"Hole dir zum Jahreswechsel (31.12.–2.1.) das Neujahrsgeschenk ab.",test:p=>(p.nyYear||0)>0},
   {id:"heimathafen",ico:"🏠",name:"Heimathafen",desc:"Wähle im 🗺️ Atlas einen Heimathafen.",test:p=>!!p.homeCity},
   {id:"revierkenner",ico:"🗺️",name:"Revierkenner",desc:"Fange alle wilden Arten einer Stadt (Fang-Vorschau am Angelplatz).",test:p=>revierDone(p).length>0},
+  {id:"seeveteran",ico:"⏱️",name:"Seeveteran",desc:"Spiele insgesamt 10 Stunden (Reisebilanz im 🎒-Tab).",test:p=>(p.playMinutes||0)>=600},
   {id:"rekordangler",ico:"📏",name:"Rekordangler",desc:"Stelle beim Angeln Größenrekorde für 6 verschiedene Arten auf.",test:p=>Object.keys(p.fishRecords||{}).length>=6}
 ];
 /* ERFOLGS-FORTSCHRITT (v38): [aktuell, Ziel] für zählbare Erfolge */
@@ -1387,6 +1389,7 @@ const ACH_PROGRESS = {
   titeltraeger: p => [p.title ? 1 : 0, 1],
   picknickfreund: p => [p.picnicCount || 0, 5],
   ruhigehand: p => [Math.min(5, p.fishStreakBest || 0), 5],
+  seeveteran: p => [Math.min(600, p.playMinutes || 0), 600],
   kampferprobt: p => [Math.min(25, Math.max(0, ...[...(p.team || []), ...(p.box || [])].map(m => m.wins || 0))), 25],
   rekordangler: p => [Object.keys(p.fishRecords || {}).length, 6]
 };
@@ -1508,10 +1511,14 @@ function adventCard(p, onOpen) {
       })));
 }
 /* REISEBILANZ (v24): Statistik-Karte im 🎒-Tab */
+/* SPIELZEIT-UHR (v60): Minuten zählen, Pausen-Hinweis je Stunde am Stück */
+const BREAK_EVERY = 60;
+const fmtPlay = m => { m = Math.max(0, Math.floor(m || 0)); const h = Math.floor(m / 60); return (h ? h + " Std " : "") + (m % 60) + " Min"; };
 function statsCard(p) {
   const E = React.createElement;
   const rows = [
     ["📅", "Spieltage", p.playDays || 0],
+    ["⏱️", "Spielzeit", fmtPlay(p.playMinutes)],
     ["🎯", "Fänge", p.catchTotal || 0],
     ["📖", "Arten im Seebuch", dexCount(p) + "/" + BASE_KEYS.length],
     ["✨", "Schillernde", p.shinyCount || 0],
@@ -12204,6 +12211,25 @@ function AquariumMon() {
     setTimeout(() => { const dk = dealKey(today); showToast("🏷️ Angebot des Tages im Aquariummon-Center: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰", 4200); }, 9000);
   }, [player, scr]);
 
+  // Spielzeit-Uhr (v60): jede Minute bei sichtbarem Spiel zählen
+  const sessionMin = useRef(0);
+  const scrNow = useRef(scr);
+  scrNow.current = scr;
+  const hasPlayer = !!player;
+  useEffect(() => {
+    if (!hasPlayer) return;
+    const iv = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (["title", "character", "starter"].includes(scrNow.current)) return;
+      sessionMin.current += 1;
+      if (sessionMin.current % BREAK_EVERY === 0) {
+        AUDIO.sfx("bell");
+        showToast("🍵 Du spielst seit " + fmtPlay(sessionMin.current) + " – Zeit für eine kleine Pause? Der See wartet auf dich.", 6000);
+      }
+      setPlayer(p => p ? { ...p, playMinutes: (p.playMinutes || 0) + 1 } : p);
+    }, 60000);
+    return () => clearInterval(iv);
+  }, [hasPlayer]);
   // Neujahrsgeschenk (v56): einmal pro Jahreswechsel (31.12.–2.1.) in Oberwelt oder Stadt
   useEffect(() => {
     if (!player || (scr !== "overworld" && scr !== "city")) return;
@@ -12370,7 +12396,8 @@ function AquariumMon() {
       fishStreak: 0,
       fishStreakBest: 0,
       nyYear: 0,
-      homeCity: ""
+      homeCity: "",
+      playMinutes: 0
     });
     showDlg(DLGS[0], () => go("starter"));
   }
@@ -12472,6 +12499,7 @@ function AquariumMon() {
       fishStreakBest: 0,
       nyYear: 0,
       homeCity: "",
+      playMinutes: 0,
       ...s
     };
     merged.items = {

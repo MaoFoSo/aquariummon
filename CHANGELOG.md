@@ -10,6 +10,12 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v60 · 2026-12-30 · Spielzeit-Uhr
+
+Das Spiel zählt jetzt deine **Spielzeit** minutengenau, aber nur, solange es sichtbar ist. Nach jeder Stunde am Stück erinnert ein freundlicher **Pausen-Hinweis** daran, kurz durchzuatmen. Neuer Erfolg **„Seeveteran“** für 10 Stunden.
+
+**So findest du es:** Menü → 🎒 → Reisebilanz, Zeile „⏱️ Spielzeit“.
+
 ## v59 · 2026-12-29 · Fang-Vorschau am Angelplatz
 
 Am Angelplatz steht jetzt, welche Arten dort **gerade beißen**, einschließlich der aktuellen Wetter- und Tageszeit-Gäste. Jede Art ist markiert: ✓ gefangen, 👁 gesichtet oder ❓ unbekannt. Neuer Erfolg **„Revierkenner“** für alle wilden Arten einer Stadt.
