@@ -40,7 +40,8 @@ function MenuScreen({
   onPlan,
   onTitle,
   onHome,
-  onFast
+  onFast,
+  onImport
 }) {
   const set = useSettings();
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
@@ -926,7 +927,7 @@ function MenuScreen({
           E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 4, lineHeight: 1.8 } }, "Wild: ", c.wild.map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")));
       }));
   })(), tab === "opts" && React.createElement(OptionsTab, {
-    player, set, musicOn, sfxOn, vol, onFast, playJuke, jukeNow,
+    player, onImport, set, musicOn, sfxOn, vol, onFast, playJuke, jukeNow,
     toggleMusic: () => {
       const n = !musicOn;
       setMusicOn(n);
@@ -947,13 +948,13 @@ function MenuScreen({
   })));
 }
 /* Optionen: alles, was Bedienung und Ton betrifft, an einer Stelle */
-function OptionsTab({ player, set, musicOn, sfxOn, vol, onFast, playJuke, jukeNow, toggleMusic, toggleSfx, pickVol }) {
+function OptionsTab({ player, onImport, set, musicOn, sfxOn, vol, onFast, playJuke, jukeNow, toggleMusic, toggleSfx, pickVol }) {
   const E = React.createElement;
   const choice = (on, lbl, fn, key) => E("button", {
     key: key || lbl,
     "aria-pressed": on,
     onClick: () => { fn(); AUDIO.sfx("click"); },
-    style: { ...TXT(14), fontWeight: 600, minHeight: 42, padding: "6px 14px", borderRadius: 6, background: on ? "#0b3560" : "#041220", border: "1px solid " + (on ? "#38bdf8" : "#24425f"), color: on ? "#e0f2fe" : "#a3b8cc" }
+    style: optBtn(on)
   }, lbl);
   const row = (title, help, ...kids) => E("div", { style: { padding: "10px 0", borderBottom: "1px solid #12304a" } },
     E("div", { style: { ...TXT(15), fontWeight: 600, color: "#e0f2fe" } }, title),
@@ -985,6 +986,10 @@ function OptionsTab({ player, set, musicOn, sfxOn, vol, onFast, playJuke, jukeNo
           style: { ...TXT(14), minHeight: 42, padding: "6px 12px", borderRadius: 6, background: jukeNow === k ? "#1e1240" : "#041220", border: "1px solid " + (jukeNow === k ? "#c4b5fd" : "#24425f"), color: jukeNow === k ? "#c4b5fd" : "#a3b8cc", opacity: open && musicOn ? 1 : .5 }
         }, open ? (jukeNow === k ? "▶ " : "") + lbl : "🔒 ???");
       })),
+    head("SPIELSTAND"),
+    E(TransferPanel, { save: { ...player, owX: OW.pos.x, owY: OW.pos.y, owFacing: OW.facing }, onImport }),
+    APP.possible() && head("APP"),
+    E(InstallInfo),
     E("div", { style: { ...TXT(13), color: "#a3b3c7", textAlign: "center", marginTop: 14 } }, "AquariumMon ", VERSION_LABEL, " · ",
       // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
       E("a", { href: "https://maofoso.github.io/aquariummon/datenschutz.html", target: "_blank", rel: "noopener", style: { display: "inline-block", color: "#7dd3fc", padding: 10 } }, "Datenschutz")));

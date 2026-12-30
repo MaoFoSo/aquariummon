@@ -9,6 +9,12 @@ Ein Browser-RPG rund um den Bodensee (auf Deutsch): Aquariummon fangen, angeln, 
 | 📜 **Was ist neu?** | [CHANGELOG.md](CHANGELOG.md) |
 | 📦 **Originaldateien** | [Releases](https://github.com/MaoFoSo/aquariummon/releases) – je Version eine HTML-Datei |
 
+## Als App und ohne Internet
+
+- `manifest.webmanifest` und `icons/` machen das Spiel installierbar. `node scripts/icons.mjs` zeichnet die Symbole neu.
+- `sw.js` hält das Spiel offline bereit. Die Spielseite kommt immer zuerst aus dem Netz, neue Versionen sind also sofort da. Kommt eine Datei in `vendor/` dazu oder ändert sie sich, muss sie in die Liste `FILES` und `CACHE` eine neue Nummer bekommen.
+- `src/core/transfer.js` macht aus einem Spielstand einen Textcode und prüft ihn beim Übernehmen.
+
 ## Wie die tägliche Weiterentwicklung abläuft
 
 Jeden Morgen kommt **ein** neues Feature dazu, jede Woche zusätzlich ein neues Aquariummon:

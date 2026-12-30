@@ -3,6 +3,7 @@
 // neues Spiel, alter Spielstand, Kampf, Angeln, Tastatur, Gamepad und Touch. Alle laufen gleichzeitig.
 // Aufruf: node tests/browser.mjs [ordner-für-screenshots]
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
@@ -122,6 +123,76 @@ const flows = {
     assert.ok(key && size > 0);
     assert.equal(perfect, true);
   },
+  async "Spielstand sichern und auf anderem Gerät übernehmen"(page, browser) {
+    const mon = (key, name) => ({ key, name, type: "Wasser", color: "#38bdf8", hp: 40, maxHp: 45, atk: 12, def: 15, spd: 8, moves: ["Schwanzflosse"] });
+    await page.goto(game);
+    await page.evaluate((m) => localStorage.setItem("aquamon_save", JSON.stringify({ name: "Quelle", gender: "m", caught: ["karpfi"], perlen: 4321, team: [m] })), mon("karpfi", "Karpfi"));
+    await page.reload();
+    await page.getByRole("button", { name: /Spielstand übertragen/ }).click();
+    const wait = page.waitForEvent("download");
+    await page.getByRole("button", { name: /Datei sichern/ }).click();
+    const file = await (await wait).path();
+    const code = readFileSync(file, "utf8");
+    assert.match(code, /^AQM1\./);
+    // zweites Gerät mit eigenem Spielstand, mitten im Spiel
+    const other = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    other.setDefaultTimeout(15000);
+    await other.goto(game);
+    await other.evaluate((m) => localStorage.setItem("aquamon_save", JSON.stringify({ name: "Ziel", gender: "f", caught: ["barschi"], perlen: 5, team: [m] })), mon("barschi", "Barschi"));
+    await other.reload();
+    await other.getByRole("button", { name: /LADEN/ }).click();
+    await other.getByRole("button", { name: /MENÜ/ }).click();
+    await other.getByRole("tab", { name: "Optionen" }).click();
+    await other.getByRole("button", { name: /Code einfügen/ }).click();
+    const box = other.getByRole("textbox", { name: "Spielstand-Code" });
+    await box.fill(code.slice(0, 200));
+    await other.getByRole("button", { name: "Code prüfen" }).click();
+    await other.getByText(/unvollständig/).waitFor();
+    await other.locator("input[type=file]").setInputFiles({ name: "stand.txt", mimeType: "text/plain", buffer: Buffer.from(code) });
+    await other.getByText("Diesen Spielstand laden?").waitFor();
+    assert.equal((await readSave(other)).name, "Ziel"); // vor der Bestätigung passiert nichts
+    await other.getByRole("button", { name: "✓ Laden" }).click();
+    await other.waitForFunction(() => JSON.parse(localStorage.getItem("aquamon_save")).name === "Quelle");
+    assert.ok((await readSave(other)).perlen >= 4321);
+    // und wieder zurück
+    await other.getByRole("button", { name: /MENÜ/ }).click();
+    await other.getByRole("tab", { name: "Optionen" }).click();
+    await other.getByRole("button", { name: /Vorheriger Spielstand/ }).click();
+    await other.getByRole("button", { name: "✓ Laden" }).click();
+    await other.waitForFunction(() => JSON.parse(localStorage.getItem("aquamon_save")).name === "Ziel");
+  },
+  "offline spielbar, neue Version kommt sofort": Object.assign(async (page) => {
+    const types = { js: "text/javascript", html: "text/html", woff2: "font/woff2", png: "image/png", webmanifest: "application/manifest+json" };
+    let mark = "", online = true;
+    const server = createServer((q, r) => {
+      if (!online) return q.socket.destroy();
+      const f = q.url.split("?")[0].slice(1) || "index.html";
+      try {
+        let d = readFileSync(join(root, f));
+        if (f === "index.html") d = String(d).replace("<title>", mark + "<title>");
+        r.writeHead(200, { "content-type": types[f.split(".").pop()] });
+        r.end(d);
+      } catch { r.writeHead(404); r.end(); }
+    });
+    await new Promise((ok) => server.listen(0, ok));
+    try {
+      await page.goto(`http://localhost:${server.address().port}/`);
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => 0));
+      await page.waitForFunction(() => navigator.serviceWorker.controller);
+      mark = "<!--neu--><script>window.NEU=1</script>";
+      await page.reload();
+      assert.equal(await page.evaluate(() => window.NEU), 1, "neue Version kam nicht sofort");
+      online = false;
+      server.closeAllConnections();
+      await page.reload();
+      assert.equal(await page.evaluate(() => window.NEU), 1);
+      await page.getByRole("button", { name: /NEUES SPIEL/ }).click();
+      await page.locator("input").waitFor();
+      assert.ok(await page.evaluate(() => typeof THREE === "object" && document.fonts.load("12px 'Press Start 2P'").then((f) => f.length > 0)));
+      await page.goto(page.url() + "datenschutz.html");
+      await page.getByRole("heading", { name: "Datenschutz" }).waitFor();
+    } finally { server.closeAllConnections(); server.close(); }
+  }, { local: true }),
   async "nur Tastatur: neues Spiel, laufen, Menü, Schriftgröße"(page) {
     await page.goto(game);
     const key = async (k, n = 1) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await page.waitForTimeout(60); } };
@@ -227,10 +298,10 @@ try {
     page.setDefaultTimeout(15000);
     const errors = [], external = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    page.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url())) external.push(r.url()); });
+    page.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url()) && !(flow.local && r.url().startsWith("http://localhost:"))) external.push(r.url()); });
     try {
-      await flow(page);
-      const shown = await page.evaluate(() => { const e = document.getElementById("err"); return getComputedStyle(e).display !== "none" ? e.textContent : ""; });
+      await flow(page, browser);
+      const shown = await page.evaluate(() => { const e = document.getElementById("err"); return e && getComputedStyle(e).display !== "none" ? e.textContent : ""; });
       assert.equal(shown, "");
       assert.deepEqual(errors, []);
       assert.deepEqual(external, []);

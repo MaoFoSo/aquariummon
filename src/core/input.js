@@ -73,7 +73,7 @@ const INPUT = {
   },
   nav(dx, dy) {
     const root = this.uiRoot();
-    const els = [...root.querySelectorAll("button,a[href],input,[role=button]")].filter(e => this.usable(e));
+    const els = [...root.querySelectorAll("button,a[href],input,textarea,[role=button]")].filter(e => this.usable(e));
     const cur = this.current(root);
     if (!cur) {
       const first = els.find(e => e.dataset.autofocus !== undefined) || els[0];
@@ -121,7 +121,7 @@ const INPUT = {
   },
   confirm() {
     const cur = this.current(this.uiRoot());
-    if (cur && document.activeElement === cur && cur.tagName !== "INPUT") cur.click(); else this.click("[data-primary]");
+    if (cur && document.activeElement === cur && !["INPUT", "TEXTAREA"].includes(cur.tagName)) cur.click(); else this.click("[data-primary]");
   },
   switchTab(d) {
     const tabs = [...this.uiRoot().querySelectorAll("[data-tabs] button")];
@@ -133,7 +133,8 @@ const INPUT = {
   onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    const typing = e.target && e.target.tagName === "INPUT";
+    const typing = e.target && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
+    if (typing && e.target.tagName === "TEXTAREA" && k !== "Escape") return;
     if (typing && !["ArrowUp", "ArrowDown", "Escape"].includes(k)) return;
     if (this.walking()) {
       if (DIRS[k]) {

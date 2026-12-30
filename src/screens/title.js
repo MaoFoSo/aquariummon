@@ -3,6 +3,7 @@
 function TitleScreen({
   onNewGame,
   onLoad,
+  onImport,
   savedName
 }) {
   const [t, setT] = useState(0);
@@ -11,6 +12,7 @@ function TitleScreen({
     return () => clearInterval(i);
   }, []);
   useAutoFocus(savedName);
+  const [transfer, setTransfer] = useState(false);
   const blink = Math.floor(t / 7) % 2 === 0;
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -108,12 +110,19 @@ function TitleScreen({
       fontSize: F(13),
       cursor: "pointer"
     }
-  }, "📁 LADEN — ", savedName)), /*#__PURE__*/React.createElement("div", {
+  }, "📁 LADEN — ", savedName), React.createElement("button", {
+    onClick: () => {
+      AUDIO.unlock();
+      AUDIO.sfx("click");
+      setTransfer(true);
+    },
+    style: { ...TXT(14), background: "none", border: "1px solid #24425f", borderRadius: 6, color: "#a3b8cc", padding: "6px 14px", marginTop: 6 }
+  }, "🔁 Spielstand übertragen")), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#93b4ff",
       fontFamily: TXT_FONT, fontSize: F(13),
       marginTop: "16px",
       opacity: .7
     }
-  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)));
+  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
 }

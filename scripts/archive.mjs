@@ -16,6 +16,7 @@ mkdirSync(`versions/${ver}`, { recursive: true });
 // Eigener Spielstand je Archivversion; lokale Dateien liegen zwei Ebenen höher (../../vendor/).
 const archived = html
   .replaceAll('"aquamon_save"', `"aquamon_save_${ver}"`)
+  .replace(/<!-- App -->[\s\S]*?<!-- \/App -->\n/, "") // Archivkopien sind keine installierbare App
   .replaceAll('src="vendor/', 'src="../../vendor/')
   .replaceAll("url(vendor/", "url(../../vendor/");
 writeFileSync(`versions/${ver}/index.html`, archived);
