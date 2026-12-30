@@ -9,10 +9,10 @@ function StyleProbe() {
   LOOK.on = neu;
   LOOK.hour = hour;
   const say = (t) => { setMsg(t); clearTimeout(window.probeT); window.probeT = setTimeout(() => setMsg(""), 2200); };
-  const team = ["karpfi", "hechtus", "eisvogi"].map((k) => mkMon(k, 2));
+  const team = ["karpfi", "hechtus", "eisvogi"].map((k) => mkMon(k, 3));
   const player = useRef({ name: "Probe", gender: "m", team, box: [], items: { heiltrank: 2, profikoeder: 1 }, landmarks: [], rods: 5, caught: [], baits: [] }).current;
   const enemies = useRef(null);
-  if (!enemies.current || enemies.current.round !== round) enemies.current = { round, list: [mkMon(["hechtus", "eisvogi", "karpfi"][round % 3], 1)] };
+  if (!enemies.current || enemies.current.round !== round) enemies.current = { round, list: [mkMon(["hechtus", "eisvogi", "karpfi"][round % 3], 3)] };
   const css = (on) => ({ ...TXT(14), fontWeight: 600, minHeight: 38, padding: "4px 11px", borderRadius: 9, border: "1px solid " + (on ? "#7dd3fc" : "#33507a"), background: on ? "#1f5f9e" : "#0e213c", color: on ? "#fff" : "#b9cbe4" });
   const group = (label, val, set, opts) => E("div", { role: "group", "aria-label": label, style: { display: "flex", gap: 4 } }, opts.map(([v, l]) => E("button", { key: v, "aria-pressed": v === val, onClick: () => set(v), style: css(v === val) }, l)));
   const key = [tab, neu, round].join();

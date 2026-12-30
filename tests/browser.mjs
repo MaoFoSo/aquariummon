@@ -309,7 +309,8 @@ const flows = {
         assert.ok(await page.evaluate(() => new Set(document.querySelector("canvas").getContext("2d").getImageData(200, 200, 60, 60).data).size) > 20, "Stadt leer: " + stil);
         await page.getByRole("button", { name: "Kampf" }).click();
         await page.getByRole("button", { name: /Schwanzflosse/ }).click();
-        await page.getByText(/^[0-3]?\d\/40/).first().waitFor();
+        await page.getByText(/→ Schwanzflosse: \d+ Schaden/).first().waitFor();
+        await page.getByText(/^Hechtus → /).first().waitFor(); // der Gegner lebt noch und schlägt zurück
         await page.getByRole("button", { name: "Aquariummon" }).click();
         await page.getByText("Eisvogi").waitFor();
       }
