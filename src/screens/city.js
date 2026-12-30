@@ -132,11 +132,12 @@ function CityInterior({
       ctx.fillStyle = "#020c18";
       ctx.fillRect(0, 0, W, H);
       const [camX, camY] = view.cam(posRef.current);
+      if (LOOK.on) drawLookCity(ctx, view, city.id, camX, camY, frame, posRef.current, c => drawLookPlayer(c, posRef.current.x, posRef.current.y, facingRef.current, moving, frame, genderRef.current));
       const sx = Math.floor(camX / KTS),
         sy = Math.floor(camY / KTS),
         ex = Math.ceil((camX + W) / KTS) + 1,
         ey = Math.ceil((camY + H) / KTS) + 1;
-      for (let ty2 = sy; ty2 < ey; ty2++) for (let tx2 = sx; tx2 < ex; tx2++) {
+      if (!LOOK.on) for (let ty2 = sy; ty2 < ey; ty2++) for (let tx2 = sx; tx2 < ex; tx2++) {
         if (ty2 < 0 || ty2 >= KH || tx2 < 0 || tx2 >= KW) continue;
         const tt = CMAP[ty2]?.[tx2] ?? 1,
           ppx = tx2 * KTS - camX,
@@ -144,7 +145,7 @@ function CityInterior({
         drawCityTile(ctx, tt, ppx, ppy, KTS, frame, tx2, ty2);
         drawAutotileEdges(ctx, CMAP, tt, ppx, ppy, KTS, frame, tx2, ty2, KW, KH);
       }
-      drawCityDeco(ctx, city.id, camX, camY, frame, liveRef.current.landmarks);
+      if (LOOK.on) lookCityLabels(ctx, city.id, camX, camY, liveRef.current.landmarks);else drawCityDeco(ctx, city.id, camX, camY, frame, liveRef.current.landmarks);
       // Schilder über Arena / Center / Seestern (Positionen aus der Karte)
       ctx.font = "bold 10px monospace";
       ctx.textAlign = "center";
@@ -153,17 +154,21 @@ function CityInterior({
         const t2 = CMAP[ty2][tx2];
         if (t2 !== K_ARENA && t2 !== K_CENTER && t2 !== K_SEESTERN) continue;
         const lx = tx2 * KTS - camX + KTS / 2,
-          ly = ty2 * KTS - camY - 3;
-        const txt = t2 === K_ARENA ? beaten ? "ARENA ✓" : "ARENA" : t2 === K_CENTER ? "SEESTATION" : "Prof. Seestern";
+          ly = ty2 * KTS - camY - (LOOK.on ? t2 === K_ARENA ? -47 : -31 : 3);
+        const txt = t2 === K_ARENA ? (LOOK.on ? "Arena" : "ARENA") + (beaten ? " ✓" : "") : t2 === K_CENTER ? LOOK.on ? "Seestation" : "SEESTATION" : "Prof. Seestern";
         const col = t2 === K_ARENA ? beaten ? "#4ade80" : "#f87171" : t2 === K_CENTER ? "#7dd3fc" : "#c4b5fd";
+        if (LOOK.on) {
+          lookSign(ctx, txt, lx, ly, t2 === K_ARENA ? "#b23a3a" : t2 === K_CENTER ? "#1f6f95" : "#5a35a0");
+          continue;
+        }
         const tw = ctx.measureText(txt).width;
         ctx.fillStyle = "rgba(2,12,24,.72)";
         ctx.fillRect(lx - tw / 2 - 3, ly - 12, tw + 6, 13);
         ctx.fillStyle = col;
         ctx.fillText(txt, lx, ly);
       }
-      drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current);
-      drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY);
+      if (!LOOK.on) drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current);
+      if (!LOOK.on) drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY);
       drawWeather(ctx, W, H, frame);
       drawFireworks(ctx, W, H, frame);
       rafRef.current = requestAnimationFrame(loop);

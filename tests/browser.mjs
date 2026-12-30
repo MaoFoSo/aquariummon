@@ -4,6 +4,7 @@
 // Aufruf: node tests/browser.mjs [ordner-für-screenshots]
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
+import { execFileSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
@@ -297,6 +298,23 @@ const flows = {
     await box.fill("AQM1");
     assert.deepEqual(await box.evaluate((e) => [getComputedStyle(e).userSelect, e.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true })), e.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType: "touch" }))]), ["text", true, true]);
   }, { phone: true }),
+  async "Stilprobe: Stadt, Kampf und Aquariummon in beiden Stilen"(page) {
+    execFileSync(process.execPath, [join(root, "scripts/stilprobe.mjs"), join(root, ".stilprobe")]);
+    try {
+      await page.goto(pathToFileURL(join(root, ".stilprobe/index.html")).href);
+      for (const stil of ["Neu", "Bisher"]) {
+        await page.getByRole("button", { name: stil }).click();
+        await page.getByRole("button", { name: "Stadt" }).click();
+        for (const zeit of ["Tag", "Abend", "Nacht"]) { await page.getByRole("button", { name: zeit }).click(); await page.waitForTimeout(150); }
+        assert.ok(await page.evaluate(() => new Set(document.querySelector("canvas").getContext("2d").getImageData(200, 200, 60, 60).data).size) > 20, "Stadt leer: " + stil);
+        await page.getByRole("button", { name: "Kampf" }).click();
+        await page.getByRole("button", { name: /Schwanzflosse/ }).click();
+        await page.getByText(/^[0-3]?\d\/40/).first().waitFor();
+        await page.getByRole("button", { name: "Aquariummon" }).click();
+        await page.getByText("Eisvogi").waitFor();
+      }
+    } finally { rmSync(join(root, ".stilprobe"), { recursive: true, force: true }); }
+  },
   "Handy: Steuerkreuz, Drehen, nichts ragt hinaus": Object.assign(async (page) => {
     await page.goto(bench);
     await page.evaluate(() => { T.INPUT.init(); T.show(T.CityInterior, { city: T.CITIES[0], player: { team: [T.mkMon("karpfi")], landmarks: [], items: {}, gender: "w" }, beaten: false,
