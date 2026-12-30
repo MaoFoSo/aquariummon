@@ -107,7 +107,7 @@ const {
 
 /* ═══════════════════════════════════════════════════ EINSTELLUNGEN ═══
    Gelten für dieses Gerät, nicht für den Spielstand (eigener Speicher-Schlüssel). */
-const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1 };
+const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1, dive: "2d", gfx: "voll" };
 const SETTINGS = {
   v: { ...SETTINGS_DEFAULT },
   subs: new Set(),
@@ -119,6 +119,8 @@ const SETTINGS = {
       if (["auto", "an", "aus"].includes(s.pad)) v.pad = s.pad;
       if (["left", "right"].includes(s.padSide)) v.padSide = s.padSide;
       if ([1, 1.3].includes(s.padSize)) v.padSize = s.padSize;
+      if (["2d", "3d"].includes(s.dive)) v.dive = s.dive;
+      if (["voll", "sparsam"].includes(s.gfx)) v.gfx = s.gfx;
       this.v = v;
     } catch (e) {}
     this.apply();
@@ -1958,7 +1960,7 @@ function BankCard({ player, onBank }) {
   const { bal, gain } = bankAccrue(player);
   const purse = player.perlen || 0;
   const tomorrow = Math.min(BANK_DAYCAP, Math.floor(bal * BANK_RATE));
-  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#e2f1fa" : "#efe6d2", ok ? "#34d399" : "#66748f"), fontSize: F(10), padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
+  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#e2f1fa" : "#efe6d2", ok ? "#2c7a45" : "#66748f"), fontSize: F(10), padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
   return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#e4f6d8", border: "1px solid #34d39966", borderRadius: 12 } },
     E("div", { style: { color: "#2c7a45", fontSize: F(11), marginBottom: 5 } }, "🏦 Perlen-Sparbuch: ", bal, " 💰"),
     E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginBottom: 6 } },
@@ -4154,7 +4156,7 @@ function makeView(canvas) {
       if (dirty) {
         dirty = false;
         const cw = canvas.clientWidth || 1, ch = canvas.clientHeight || 1;
-        dpr = Math.min(2, window.devicePixelRatio || 1);
+        dpr = Math.min(SETTINGS.v.gfx === "sparsam" ? 1 : 2, window.devicePixelRatio || 1);
         canvas.width = Math.round(cw * dpr);
         canvas.height = Math.round(ch * dpr);
         // ganze Pixel je Kachel, damit keine Fugen entstehen
@@ -8314,8 +8316,8 @@ function MonSprite({
 
 /* ═══════════════════════════════════════════════════ BEDIENELEMENTE AUF KARTEN ═══ */
 const HUD_TONES = {
-  land: { bg: "rgba(255,250,236,.88)", line: "#233a63", col: "#1f6f95" },
-  water: { bg: "rgba(255,250,236,.88)", line: "#3a93a8", col: "#187a8c" }
+  land: { bg: "rgba(255,250,236,.93)", line: "#233a63", col: "#1f6f95" },
+  water: { bg: "rgba(255,250,236,.93)", line: "#3a93a8", col: "#187a8c" }
 };
 const safe = (side, px) => `calc(env(safe-area-inset-${side}, 0px) + ${px}px)`;
 const PAD_BASE = 138;
@@ -8342,7 +8344,7 @@ function TouchPad({ tone = "land" }) {
   const stop = () => apply({ x: 0, y: 0 });
   const arrow = (lbl, on, pos) => React.createElement("span", {
     style: { position: "absolute", ...pos, width: size / 3, height: size / 3, display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: size * .15, color: on ? "#a5660c" : t.col, background: on ? "rgba(253,224,71,.16)" : "transparent", borderRadius: 10 }
+      fontSize: size * .15, color: on ? "#a5660c" : t.col, background: on ? "rgba(255,210,87,.45)" : "transparent", borderRadius: 10 }
   }, lbl);
   const mid = size / 3;
   return React.createElement("div", {
@@ -8365,9 +8367,9 @@ function MenuButton({ onMenu, tone = "land" }) {
   return React.createElement("button", {
     onClick: onMenu,
     "data-menu": "",
-    style: { position: "absolute", top: safe("top", 8), right: safe("right", 8), minHeight: 44, background: t.bg, border: "1px solid " + t.line, color: t.col,
+    style: { position: "absolute", top: safe("top", 8), right: safe("right", 8), minHeight: 44, background: t.bg, border: "2px solid " + t.line, color: t.col,
       fontSize: F(11), fontFamily: "inherit", padding: "8px 12px", borderRadius: 13, zIndex: 5 }
-  }, "📋 MENÜ");
+  }, "📋 Menü");
 }
 /* Kasten oben links: Ort oder Name, Team, darunter Tageszeit und Wetter */
 function HudBox({ title, titleCol, team, extra, sky, tone = "land" }) {
@@ -8378,7 +8380,7 @@ function HudBox({ title, titleCol, team, extra, sky, tone = "land" }) {
     const iv = setInterval(() => tick(n => n + 1), 30000);
     return () => clearInterval(iv);
   }, []);
-  const box = { background: t.bg, border: "1px solid " + t.line, borderRadius: 13, padding: "6px 9px" };
+  const box = { background: t.bg, border: "2px solid " + t.line, borderRadius: 13, padding: "6px 9px" };
   return React.createElement("div", {
     style: { position: "absolute", top: safe("top", 8), left: safe("left", 8), maxWidth: "calc(100% - 30px - 118px * var(--ts, 1))", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5, pointerEvents: "none", zIndex: 4 }
   }, React.createElement("div", { style: { ...box, display: "flex", flexWrap: "wrap", gap: "4px 6px", alignItems: "center" } },
@@ -8394,7 +8396,7 @@ function MapMessage({ msg, tone = "land" }) {
   return msg ? React.createElement("div", {
     role: "status",
     style: { position: "absolute", top: "30%", left: 0, right: 0, display: "flex", justifyContent: "center", padding: "0 14px", pointerEvents: "none", zIndex: 6 }
-  }, React.createElement("div", { style: { background: t.bg.replace(".85", ".94"), border: "1px solid " + t.line, padding: "10px 16px", color: "#1d2c4d", fontSize: F(12), lineHeight: 1.7, borderRadius: 13, textAlign: "center", maxWidth: 520 } }, msg)) : null;
+  }, React.createElement("div", { style: { background: "#fffaec", border: "2px solid " + t.line, padding: "10px 16px", color: "#1d2c4d", fontSize: F(12), lineHeight: 1.7, borderRadius: 13, textAlign: "center", maxWidth: 520 } }, msg)) : null;
 }
 /* Kleine Legende gegenüber vom Steuerkreuz */
 function MapHints({ lines, tone = "land", bottom = 10 }) {
@@ -8402,7 +8404,7 @@ function MapHints({ lines, tone = "land", bottom = 10 }) {
   useInputMode();
   const t = HUD_TONES[tone];
   return React.createElement("div", {
-    style: { position: "absolute", bottom: safe("bottom", bottom), [side]: safe(side, 10), ...TXT(12), color: t.col, background: "rgba(255,250,236,.73)", borderRadius: 13, padding: "4px 8px", textAlign: side, maxWidth: padVisible() ? `calc(100% - ${padHeight() + 20}px)` : "60%", pointerEvents: "none", zIndex: 4 }
+    style: { position: "absolute", bottom: safe("bottom", bottom), [side]: safe(side, 10), ...TXT(12), color: t.col, background: "rgba(255,250,236,.85)", borderRadius: 13, padding: "4px 8px", textAlign: side, maxWidth: padVisible() ? `calc(100% - ${padHeight() + 20}px)` : "60%", pointerEvents: "none", zIndex: 4 }
   }, lines.map((l, i) => React.createElement("div", { key: i }, l)));
 }
 
@@ -8623,6 +8625,7 @@ function CharacterScreen({
       color: "#1d2c4d",
       fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: 16,
+      borderRadius: 12,
       padding: "10px 16px",
       outline: "none",
       width: 220,
@@ -8654,6 +8657,7 @@ function CharacterScreen({
       color: "#23709b",
       fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: F(13),
+      borderRadius: 14,
       padding: "12px 28px",
       cursor: "pointer",
       boxShadow: "0 0 20px #3a93bf50",
@@ -8752,6 +8756,7 @@ function StarterScreen({
       color: sel ? "#2c7a45" : "#66748f",
       fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: F(13),
+      borderRadius: 14,
       padding: "12px 26px",
       cursor: sel ? "pointer" : "default",
       marginTop: 4,
@@ -8963,7 +8968,7 @@ function MiniMap({ dotRef, walox }) {
     }
   }, [walox]);
   return React.createElement("div", {
-    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "1px solid #1e5a8a", borderRadius: 11, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
+    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "2px solid #233a63", borderRadius: 11, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
   }, React.createElement("canvas", { ref, width: MAP_W, height: MAP_H, style: { display: "block", width: "100%", imageRendering: "pixelated" } }),
     React.createElement("div", { ref: dotRef, style: { position: "absolute", width: 6, height: 6, margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#f87171", border: "1px solid #fff" } }));
 }
@@ -9199,7 +9204,7 @@ function OverworldScreen({
     }
   }), React.createElement(HudBox, {
     title: player.name + (titleOf(player) ? " «" + titleOf(player) + "»" : ""),
-    titleCol: player.gender === "f" ? "#f9a8d4" : "#93c5fd",
+    titleCol: player.gender === "f" ? "#a8366f" : "#1f6f95",
     team: player.team,
     sky: true
   }), React.createElement(MenuButton, { onMenu }), React.createElement(MiniMap, { dotRef, walox: player.waloxDefeated }), React.createElement(MapMessage, { msg }), React.createElement(TouchPad, null));
@@ -9787,6 +9792,11 @@ function UnderwaterScreen2D({
         }
       }
       view.begin(UW_W * UTS, UW_H * UTS);
+      if (LOOK.on) {
+        drawLookDive(ctx, view, ...view.cam(posRef.current), frame, posRef.current, facingRef.current, moving, liveRef.current);
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
       const { W, H } = view;
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, "#0b4a6b");
@@ -9839,8 +9849,8 @@ function UnderwaterScreen2D({
       touchAction: "none"
     }
   }), React.createElement(HudBox, {
-    title: "UNTERWASSERWELT",
-    titleCol: "#a5f3fc",
+    title: "Unterwasserwelt",
+    titleCol: "#187a8c",
     team: player.team,
     extra: "🎁 " + (player.chests || []).length + "/" + UW_CHESTS.length,
     tone: "water"
@@ -10727,8 +10737,8 @@ function Underwater3D({
   }, [shadows, pixel]);
   const small = {
     background: HUD_TONES.water.bg,
-    border: "1px solid #0e7490",
-    color: "#67e8f9",
+    border: "2px solid #3a93a8",
+    color: "#187a8c",
     fontSize: F(10),
     fontFamily: "inherit",
     minHeight: 40,
@@ -10737,9 +10747,9 @@ function Underwater3D({
   };
   const turnBtn = { ...small, fontSize: 22, width: 52, height: 52, padding: 0 };
   const on = {
-    background: "#06303f",
-    color: "#fde047",
-    borderColor: "#a16207"
+    background: "#ffe9a8",
+    color: "#96590c",
+    borderColor: "#d08a1c"
   };
   const side = useSettings().padSide === "right" ? "left" : "right";
   return /*#__PURE__*/React.createElement("div", {
@@ -10757,8 +10767,8 @@ function Underwater3D({
       inset: 0
     }
   }), React.createElement(HudBox, {
-    title: "UNTERWASSERWELT",
-    titleCol: "#a5f3fc",
+    title: "Unterwasserwelt",
+    titleCol: "#187a8c",
     team: player.team,
     extra: "🎁 " + (player.chests || []).length + "/" + UW_CHESTS.length,
     tone: "water"
@@ -10793,7 +10803,7 @@ function Underwater3D({
 
 // Automatische Wahl: 3D wenn möglich, sonst die bewährte 2D-Unterwasserwelt
 function UnderwaterScreen(props) {
-  return canUse3D() ? /*#__PURE__*/React.createElement(Underwater3D, props) : /*#__PURE__*/React.createElement(UnderwaterScreen2D, props);
+  return (!LOOK.on || SETTINGS.v.dive === "3d") && canUse3D() ? /*#__PURE__*/React.createElement(Underwater3D, props) : /*#__PURE__*/React.createElement(UnderwaterScreen2D, props);
 }
 
 /* ═══════════════════════════════════════════════════ SHOP (im Center) ═══ */
@@ -11763,7 +11773,7 @@ function MenuScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: have ? b.col : "#5a6a8c",
+        color: have ? lookInk(b.col) : "#5a6a8c",
         fontSize: F(11)
       }
     }, have ? b.name : "???"), /*#__PURE__*/React.createElement("div", {
@@ -11891,6 +11901,8 @@ function OptionsTab({ player, onImport, set, musicOn, sfxOn, vol, onFast, playJu
   return E("div", { style: { width: "100%", maxWidth: 600 } },
     head("ANZEIGE"),
     row("Schriftgröße", null, ...pick("text", [[1, "Normal"], [1.2, "Groß"], [1.4, "Sehr groß"]])),
+    row("Grafik", "Sparsam: weniger fein, dafür flüssiger auf älteren Geräten.", ...pick("gfx", [["voll", "Voll"], ["sparsam", "Sparsam"]])),
+    canUse3D() && row("Tauchen", null, ...pick("dive", [["2d", "Gemalt"], ["3d", "3D (alter Stil)"]])),
     head("STEUERUNG"),
     row("Steuerkreuz auf dem Bildschirm", "Automatisch: erscheint, sobald du den Bildschirm berührst.", ...pick("pad", [["auto", "Automatisch"], ["an", "Immer"], ["aus", "Aus"]])),
     row("Seite", null, ...pick("padSide", [["left", "Links"], ["right", "Rechts"]])),
@@ -12645,10 +12657,13 @@ function LookBackdrop({ scene = "lake" }) {
   const ref = useRef(null);
   useEffect(() => {
     const cv = ref.current, ctx = cv.getContext("2d"), still = document.createElement("canvas"), clock = makeClock();
-    let raf, want = "";
+    let raf, want = "", last = 0;
     const loop = now => {
       raf = requestAnimationFrame(loop);
-      const fr = clock(now).frame, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr), name = scene === "night" ? "Nacht" : dayPhase().name, lake = scene === "lake" || scene === "night";
+      const eco = SETTINGS.v.gfx === "sparsam", fr = clock(now).frame;
+      if (eco && now - last < 60) return;
+      last = now;
+      const dpr = Math.min(eco ? 1 : 2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr), name = scene === "night" ? "Nacht" : dayPhase().name, lake = scene === "lake" || scene === "night";
       if (!W || !H) return;
       if (want !== W + "x" + H + name) {
         want = W + "x" + H + name;
@@ -12754,6 +12769,172 @@ function lookInk(c) {
 }
 const LOOK_PAPER = { background: "linear-gradient(#fffdf5,#f6ecd6)", border: "2px solid #233a63", borderRadius: 18, boxShadow: "0 4px 0 rgba(35,58,99,.55)" };
 const LOOK_FONT = "Fredoka,ui-rounded,system-ui,sans-serif";
+/* ═══ NEUER STIL: TAUCHEN ═══ Der Seegrund wird einmal gemalt, Pflanzen, Truhen und Licht bewegen sich darüber */
+const LOOK_DIVE = { s: 0, cv: null };
+const lookUw = (x, y) => UW_MAP[y] ? UW_MAP[y][x] ?? U_ROCK : U_ROCK;
+function lookPaintDive(s) {
+  const cv = document.createElement("canvas"), S = UTS, W = UW_W * S, H = UW_H * S;
+  cv.width = Math.round(W * s);
+  cv.height = Math.round(H * s);
+  const c = cv.getContext("2d");
+  c.scale(s, s);
+  c.fillStyle = "#86cfc9";
+  c.fillRect(0, 0, W, H);
+  // helle und dunkle Sandflächen
+  for (let i = 0; i < 90; i++) {
+    const x = lookRnd(i, 201) * W, y = lookRnd(i, 202) * H, r = 50 + lookRnd(i, 203) * 90, g = c.createRadialGradient(x, y, 0, x, y, r), a = i % 3 ? "232,236,190" : "38,128,160";
+    g.addColorStop(0, `rgba(${a},.3)`);
+    g.addColorStop(1, `rgba(${a},0)`);
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Rippeln im Sand
+  for (let i = 0; i < 420; i++) {
+    const x = lookRnd(i, 211) * W, y = lookRnd(i, 212) * H, l = 7 + lookRnd(i, 213) * 12;
+    lookShape(c, null, i % 2 ? "rgba(255,255,235,.38)" : "rgba(33,110,135,.24)", 1.5, k => { k.moveTo(x - l, y); k.quadraticCurveTo(x - l / 2, y - 4, x, y); k.quadraticCurveTo(x + l / 2, y + 4, x + l, y); });
+  }
+  for (let y = 0; y < UW_H; y++) for (let x = 0; x < UW_W; x++) {
+    const t = lookUw(x, y), px = x * S, py = y * S, r = lookRnd(x, y, 21);
+    if (t === U_KELP || t === U_WEED) lookShape(c, t === U_KELP ? "rgba(16,82,92,.42)" : "rgba(36,120,104,.26)", null, 0, lookOval(px + 16, py + 20, 23, 18));
+    if (t !== U_SAND) continue;
+    if (r < .1) lookShape(c, ["#f3dcc6", "#c3cfd2", "#9db9c4"][Math.floor(r * 30)], "rgba(38,74,104,.7)", 1.2, lookOval(px + 8 + r * 150, py + 20, 3.6 + r * 14, 2.8 + r * 10));
+    else if (r < .135) { // Muschel
+      const mx = px + 16, my = py + 18;
+      lookShape(c, "#ffd9c9", "#a35d62", 1.3, k => { k.moveTo(mx, my + 5); k.quadraticCurveTo(mx - 9, my, mx - 5, my - 5); k.quadraticCurveTo(mx, my - 9, mx + 5, my - 5); k.quadraticCurveTo(mx + 9, my, mx, my + 5); });
+      lookShape(c, null, "rgba(163,93,98,.6)", 1, k => { for (const d of [-3, 0, 3]) { k.moveTo(mx, my + 4); k.lineTo(mx + d, my - 5); } });
+    } else if (r < .16) { // Seestern
+      lookShape(c, "#ffb05c", "#a8542a", 1.3, lookPoly([...Array(10)].map((_, i) => { const a = i * Math.PI / 5 - 1.57, q = i % 2 ? 3 : 7; return [px + 16 + Math.cos(a) * q, py + 17 + Math.sin(a) * q]; })));
+    }
+  }
+  // Felsen: alle Buckel verschmelzen zu einer Form mit gemeinsamer Kontur
+  const bumps = [];
+  for (let y = -1; y <= UW_H; y++) for (let x = -1; x <= UW_W; x++) if (lookUw(x, y) === U_ROCK) for (const [dx, dy, i] of [[10, 10, 0], [23, 11, 1], [11, 23, 2], [23, 22, 3]]) bumps.push([x * S + dx + (lookRnd(x, y, i) - .5) * 5, y * S + dy + (lookRnd(x, y, i + 5) - .5) * 5, 11 + lookRnd(x, y, i + 9) * 3.6]);
+  const all = (dx, dy, g, col) => { c.fillStyle = col; for (const [x, y, r] of bumps) { c.beginPath(); c.arc(x + dx, y + dy, r + g, 0, 7); c.fill(); } };
+  all(7, 9, 1, "#5fb0b4");
+  all(0, 5, 2.2, "#1d3a5c");
+  all(0, 0, 2.2, "#1d3a5c");
+  all(0, 4, 0, "#3a6184");
+  all(0, 0, 0, "#5f8ba6");
+  for (const [x, y, r] of bumps) {
+    const k = lookRnd(x, y, 3), g = c.createRadialGradient(x - r * .4, y - r * .5, 0, x, y, r);
+    g.addColorStop(0, k > .5 ? "rgba(196,226,232,.62)" : "rgba(160,204,218,.5)");
+    g.addColorStop(1, "rgba(140,190,208,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fill();
+    if (k > .72) lookShape(c, "#6fbb78", null, 0, lookOval(x - 1, y - r * .35, r * .55, r * .3));
+    if (k < .12) lookShape(c, null, "rgba(29,58,92,.45)", 1.2, l => { l.moveTo(x - 5, y + 2); l.lineTo(x, y + 5); l.lineTo(x + 5, y + 2); });
+  }
+  return cv;
+}
+function lookDivePlant(c, x, y, h, sway, dark) {
+  const cols = dark ? ["#0f4f4a", "#1f7f62", "#43a873"] : ["#1d6a4c", "#46b06a", "#92db7d"];
+  for (const [w, col, o] of [[7, cols[0], 0], [4.4, cols[1], 0], [1.5, cols[2], -1]]) lookShape(c, null, col, w, k => { k.moveTo(x + o, y); k.bezierCurveTo(x + o - sway * .6, y - h * .35, x + o + sway, y - h * .7, x + o + sway * 1.3, y - h); });
+}
+function lookDiveCoral(c, x, y, k) {
+  const [dark, mid, lite] = [["#9c3350", "#f0708a", "#ffb3bd"], ["#a8502a", "#ff9b52", "#ffd09a"], ["#61389c", "#ab7ae6", "#dcc0ff"]][k];
+  lookShape(c, "rgba(25,84,112,.32)", null, 0, lookOval(x + 5, y + 1, 17, 6));
+  const arms = [[0, 0, -2, -14], [-2, -12, -11, -22], [-1, -12, 9, -23], [-8, -18, -15, -17], [6, -18, 14, -16], [-2, -12, -1, -29]];
+  for (const [w, col, o] of [[9.5, dark, 0], [6.4, mid, 0], [1.9, lite, -1.4]]) lookShape(c, null, col, w, p => arms.forEach(([a, b, d, e]) => { p.moveTo(x + a + o, y + b); p.quadraticCurveTo(x + (a + d) / 2 + o + 1, y + b - 4, x + d + o, y + e); }));
+}
+function lookChest(c, x, y, open, fr) {
+  const line = "#4a2a1c";
+  lookShape(c, "rgba(25,84,112,.35)", null, 0, lookOval(x + 4, y + 1, 17, 6));
+  if (!open) lookGlow(c, x, y - 11, 30, "255,226,120", .5 + Math.sin(fr * .08) * .2);
+  if (open) {
+    lookShape(c, "#8a4f2c", line, 1.8, k => { k.moveTo(x - 13, y - 14); k.lineTo(x - 12, y - 24); k.quadraticCurveTo(x, y - 30, x + 12, y - 24); k.lineTo(x + 13, y - 14); k.closePath(); });
+    lookShape(c, "#3a2027", line, 1.4, lookBox(x - 13, y - 17, 26, 7, 2));
+  }
+  lookShape(c, lookGrad(c, x - 13, y - 14, x + 13, y, "#d99654", "#b06a37", "#7e4527"), line, 1.8, lookBox(x - 13, y - 13, 26, 14, 2.5));
+  if (!open) lookShape(c, lookGrad(c, x - 13, y - 24, x + 10, y - 12, "#f0b46c", "#bf773e", "#8a4d2b"), line, 1.8, k => { k.moveTo(x - 14, y - 12); k.lineTo(x - 14, y - 15); k.quadraticCurveTo(x - 13, y - 24, x, y - 24); k.quadraticCurveTo(x + 13, y - 24, x + 14, y - 15); k.lineTo(x + 14, y - 12); k.closePath(); });
+  for (const d of [-9, 6]) lookShape(c, "#ffd257", "#8a5a1c", 1, lookBox(x + d, open ? y - 13 : y - 22, 3, open ? 14 : 23, 1));
+  if (!open) lookShape(c, "#ffe28a", "#8a5a1c", 1.2, lookBox(x - 3.4, y - 14, 6.8, 7, 2));
+}
+function drawLookDive(ctx, view, camX, camY, fr, p, facing, moving, player) {
+  const S = UTS, { W, H } = view, s = Math.min(2.4, view.s), opened = player.chests || [];
+  if (LOOK_DIVE.s !== s) { LOOK_DIVE.cv = lookPaintDive(s); LOOK_DIVE.s = s; }
+  ctx.fillStyle = "#2f6f92";
+  ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = s !== view.s;
+  ctx.drawImage(LOOK_DIVE.cv, -camX, -camY, UW_W * S, UW_H * S);
+  ctx.save();
+  ctx.translate(-camX, -camY);
+  // Lichtnetz auf dem Sand
+  ctx.lineCap = "round";
+  ctx.globalAlpha = .3;
+  for (let y = Math.floor(camY / 46) - 1; y < (camY + H) / 46 + 1; y++) for (let x = Math.floor(camX / 58) - 1; x < (camX + W) / 58 + 1; x++) {
+    const a = x * 58 + (y & 1) * 29 + Math.sin(fr * .017 + x * 1.7 + y) * 7, b = y * 46 + Math.cos(fr * .014 + y * 1.3 + x) * 6;
+    lookShape(ctx, null, "#f4fff0", 1.7, k => { k.moveTo(a, b); k.quadraticCurveTo(a + 15, b - 13, a + 31, b - 2); k.quadraticCurveTo(a + 24, b + 13, a + 30, b + 25); k.moveTo(a + 31, b - 2); k.quadraticCurveTo(a + 44, b - 8, a + 56, b + 1); });
+  }
+  ctx.globalAlpha = 1;
+  const x0 = Math.max(0, Math.floor(camX / S) - 1), x1 = Math.min(UW_W - 1, Math.ceil((camX + W) / S)), bob = Math.sin(fr * .06) * 1.6;
+  const me = () => {
+    lookShape(ctx, "rgba(22,80,110,.3)", null, 0, lookOval(p.x + 3, p.y + 12, 11, 4));
+    drawLookPlayer(ctx, p.x, p.y + bob, facing, moving, fr, player.gender);
+    lookDiveGear(ctx, p.x, p.y + bob, facing, fr);
+  };
+  let done = false;
+  for (let y = Math.max(0, Math.floor(camY / S) - 1); y <= Math.min(UW_H - 1, Math.ceil((camY + H) / S) + 1); y++) {
+    if (!done && p.y + 10 < y * S + 26) { me(); done = true; }
+    for (let x = x0; x <= x1; x++) {
+      const t = lookUw(x, y), px = x * S, py = y * S;
+      if (t === U_WEED || t === U_KELP) {
+        const kelp = t === U_KELP;
+        for (let k = 0; k < (kelp ? 4 : 3); k++) lookDivePlant(ctx, px + 5 + k * (kelp ? 7.4 : 11) + lookRnd(x, y, k) * 3, py + 27 + lookRnd(x, y, k + 4) * 5, (kelp ? 36 : 20) + lookRnd(x, y, k + 8) * (kelp ? 12 : 9), Math.sin(fr * .035 + x * .9 + y * .6 + k * .5) * (kelp ? 6 : 4), kelp);
+      } else if (t === U_CORAL) lookDiveCoral(ctx, px + 16, py + 28, Math.floor(lookRnd(x, y, 2) * 3));
+      else if (t === U_CHEST) lookChest(ctx, px + 16, py + 26, opened.includes("c" + x + "_" + y), fr);
+      else if (t === U_EXIT) {
+        lookShape(ctx, lookGrad(ctx, 0, py - 90, 0, py + 30, "rgba(255,255,230,0)", "rgba(255,255,220,.75)"), null, 0, lookPoly([[px + 6, py - 90], [px + 26, py - 90], [px + 34, py + 26], [px - 2, py + 26]]));
+        lookShape(ctx, "rgba(255,255,235,.8)", null, 0, lookOval(px + 16, py + 25, 18, 6));
+        const q = py + 7 + Math.sin(fr * .08) * 3;
+        lookShape(ctx, "#fffdf5", "#233a63", 1.8, lookPoly([[px + 16, q - 10], [px + 27, q + 2], [px + 20, q + 2], [px + 20, q + 11], [px + 12, q + 11], [px + 12, q + 2], [px + 5, q + 2]]));
+      }
+    }
+  }
+  if (!done) me();
+  ctx.restore();
+  // kleine Fischschwärme über dem Grund
+  UW_FISH.forEach((f, n) => {
+    const span = W + 200, x = ((f.ph + fr * f.sp * f.dir * 2 - camX * .9) % span + span) % span - 100, y = ((f.y - camY * .9 + Math.sin(fr * .02 + f.ph) * 10) % (H + 80) + H + 80) % (H + 80) - 40, z = 5.5 * f.s + 2.4;
+    for (let k = 0; k < 4; k++) {
+      const a = x + k * 19 * f.dir - (k % 2) * 6, b = y + [0, 11, -9, 5][k], d = f.dir, w = Math.sin(fr * .2 + k + n) * z * .35;
+      ctx.globalAlpha = .85;
+      lookShape(ctx, ["#bfe9f2", "#ffd98a", "#ffb39c"][n % 3], "#2a5f86", 1.1, c => { c.moveTo(a + z * 1.3 * d, b); c.quadraticCurveTo(a, b - z, a - z * d, b); c.lineTo(a - z * 1.9 * d, b - z * .6 + w); c.lineTo(a - z * 1.9 * d, b + z * .6 + w); c.lineTo(a - z * d, b); c.quadraticCurveTo(a, b + z, a + z * 1.3 * d, b); c.closePath(); });
+      lookShape(ctx, "#1d2c4d", null, 0, lookOval(a + z * .65 * d, b - z * .12, z * .16));
+    }
+  });
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 5; i++) {
+    const x = ((i * 230 - camX * .3 + fr * .25) % (W + 300) + W + 300) % (W + 300) - 150;
+    lookShape(ctx, lookGrad(ctx, 0, 0, 0, H, "rgba(200,245,235,.2)", "rgba(200,245,235,0)"), null, 0, lookPoly([[x, 0], [x + 46, 0], [x + 150, H], [x + 60, H]]));
+  }
+  ctx.globalCompositeOperation = "source-over";
+  UW_BUBBLES.forEach(b => {
+    const x = ((b.x - camX) % W + W) % W + Math.sin(fr * .03 + b.ph) * 6, y = H - (fr * b.sp * 2 + b.ph * 120) % (H + 40) + 20;
+    lookShape(ctx, "rgba(225,252,255,.25)", "rgba(240,255,255,.8)", 1, lookOval(x, y, b.r * 1.7));
+  });
+  const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .4, W / 2, H / 2, Math.max(W, H) * .8);
+  v.addColorStop(0, "rgba(20,60,110,0)");
+  v.addColorStop(1, "rgba(20,60,110,.42)");
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, W, H);
+}
+/* Taucherbrille, Schnorchel und Atemblasen */
+function lookDiveGear(c, x, y, facing, fr) {
+  const side = facing === "left" ? -1 : 1, front = facing === "down", back = facing === "up", e = y - 11.5;
+  const tube = x + side * 8.5;
+  lookShape(c, null, "#8a3a22", 3.6, k => { k.moveTo(tube - side * 3, e + 5); k.quadraticCurveTo(tube, e + 5, tube, e); k.lineTo(tube, e - 13); });
+  lookShape(c, null, "#ff8a3c", 2, k => { k.moveTo(tube - side * 3, e + 5); k.quadraticCurveTo(tube, e + 5, tube, e); k.lineTo(tube, e - 13); });
+  if (!back) lookShape(c, "rgba(170,232,255,.55)", "#233a63", 1.5, front ? lookBox(x - 7, e - 3.4, 14, 7, 3) : lookBox(x + (side > 0 ? 0 : -8), e - 3.4, 8, 7, 3));
+  for (let i = 0; i < 3; i++) {
+    const t = (fr * .8 + i * 22) % 66;
+    c.globalAlpha = 1 - t / 66;
+    lookShape(c, "rgba(225,252,255,.3)", "#f2ffff", 1, lookOval(tube + Math.sin(t * .2) * 2.4, e - 17 - t * .6, 1.8 + i * .5));
+  }
+  c.globalAlpha = 1;
+}
 /* ═══ GRUNDREGELN FÜR DIE GANZE APP ═══ */
 const APP_CSS = `@font-face{font-family:Fredoka;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/fonts/fredoka-latin-600-normal.woff2) format('woff2')}${LOOK_CSS}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
 html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #f08a2c;outline-offset:2px}
@@ -13904,7 +14085,7 @@ function ParoleScreen({
       outline: "none",
       width: 220,
       textAlign: "center",
-      borderRadius: 2,
+      borderRadius: 12,
       textTransform: "uppercase"
     }
   }), err && /*#__PURE__*/React.createElement("div", {
@@ -15406,18 +15587,15 @@ function AquariumMon() {
       margin: "0 auto",
       width: "fit-content",
       zIndex: 300,
-      background: "rgba(2,12,24,.95)",
-      border: "1px solid #a78bfa",
-      color: "#ddd6fe",
+      ...LOOK_PAPER,
+      color: "#1d2c4d",
       ...TXT(15),
       pointerEvents: "none",
       padding: "8px 14px",
-      borderRadius: 6,
       whiteSpace: "normal",
       maxWidth: "92vw",
       textAlign: "center",
-      lineHeight: 1.6,
-      boxShadow: "0 0 18px #7c3aed55"
+      lineHeight: 1.6
     }
   }, toast), trans && /*#__PURE__*/React.createElement(ScreenTransition, {
     trans: trans,

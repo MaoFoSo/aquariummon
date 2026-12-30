@@ -296,7 +296,7 @@ function ParoleScreen({
       outline: "none",
       width: 220,
       textAlign: "center",
-      borderRadius: 2,
+      borderRadius: 12,
       textTransform: "uppercase"
     }
   }), err && /*#__PURE__*/React.createElement("div", {

@@ -131,10 +131,13 @@ function LookBackdrop({ scene = "lake" }) {
   const ref = useRef(null);
   useEffect(() => {
     const cv = ref.current, ctx = cv.getContext("2d"), still = document.createElement("canvas"), clock = makeClock();
-    let raf, want = "";
+    let raf, want = "", last = 0;
     const loop = now => {
       raf = requestAnimationFrame(loop);
-      const fr = clock(now).frame, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr), name = scene === "night" ? "Nacht" : dayPhase().name, lake = scene === "lake" || scene === "night";
+      const eco = SETTINGS.v.gfx === "sparsam", fr = clock(now).frame;
+      if (eco && now - last < 60) return;
+      last = now;
+      const dpr = Math.min(eco ? 1 : 2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr), name = scene === "night" ? "Nacht" : dayPhase().name, lake = scene === "lake" || scene === "night";
       if (!W || !H) return;
       if (want !== W + "x" + H + name) {
         want = W + "x" + H + name;

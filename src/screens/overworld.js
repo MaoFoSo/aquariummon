@@ -12,7 +12,7 @@ function MiniMap({ dotRef, walox }) {
     }
   }, [walox]);
   return React.createElement("div", {
-    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "1px solid #1e5a8a", borderRadius: 11, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
+    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "2px solid #233a63", borderRadius: 11, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
   }, React.createElement("canvas", { ref, width: MAP_W, height: MAP_H, style: { display: "block", width: "100%", imageRendering: "pixelated" } }),
     React.createElement("div", { ref: dotRef, style: { position: "absolute", width: 6, height: 6, margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#f87171", border: "1px solid #fff" } }));
 }
@@ -248,7 +248,7 @@ function OverworldScreen({
     }
   }), React.createElement(HudBox, {
     title: player.name + (titleOf(player) ? " «" + titleOf(player) + "»" : ""),
-    titleCol: player.gender === "f" ? "#f9a8d4" : "#93c5fd",
+    titleCol: player.gender === "f" ? "#a8366f" : "#1f6f95",
     team: player.team,
     sky: true
   }), React.createElement(MenuButton, { onMenu }), React.createElement(MiniMap, { dotRef, walox: player.waloxDefeated }), React.createElement(MapMessage, { msg }), React.createElement(TouchPad, null));

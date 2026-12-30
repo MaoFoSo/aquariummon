@@ -28,7 +28,7 @@ function makeView(canvas) {
       if (dirty) {
         dirty = false;
         const cw = canvas.clientWidth || 1, ch = canvas.clientHeight || 1;
-        dpr = Math.min(2, window.devicePixelRatio || 1);
+        dpr = Math.min(SETTINGS.v.gfx === "sparsam" ? 1 : 2, window.devicePixelRatio || 1);
         canvas.width = Math.round(cw * dpr);
         canvas.height = Math.round(ch * dpr);
         // ganze Pixel je Kachel, damit keine Fugen entstehen

@@ -88,6 +88,7 @@ function StarterScreen({
       color: sel ? "#2c7a45" : "#66748f",
       fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: F(13),
+      borderRadius: 14,
       padding: "12px 26px",
       cursor: sel ? "pointer" : "default",
       marginTop: 4,

@@ -1413,18 +1413,15 @@ function AquariumMon() {
       margin: "0 auto",
       width: "fit-content",
       zIndex: 300,
-      background: "rgba(2,12,24,.95)",
-      border: "1px solid #a78bfa",
-      color: "#ddd6fe",
+      ...LOOK_PAPER,
+      color: "#1d2c4d",
       ...TXT(15),
       pointerEvents: "none",
       padding: "8px 14px",
-      borderRadius: 6,
       whiteSpace: "normal",
       maxWidth: "92vw",
       textAlign: "center",
-      lineHeight: 1.6,
-      boxShadow: "0 0 18px #7c3aed55"
+      lineHeight: 1.6
     }
   }, toast), trans && /*#__PURE__*/React.createElement(ScreenTransition, {
     trans: trans,

@@ -1,7 +1,7 @@
 
 /* ═══════════════════════════════════════════════════ EINSTELLUNGEN ═══
    Gelten für dieses Gerät, nicht für den Spielstand (eigener Speicher-Schlüssel). */
-const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1 };
+const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1, dive: "2d", gfx: "voll" };
 const SETTINGS = {
   v: { ...SETTINGS_DEFAULT },
   subs: new Set(),
@@ -13,6 +13,8 @@ const SETTINGS = {
       if (["auto", "an", "aus"].includes(s.pad)) v.pad = s.pad;
       if (["left", "right"].includes(s.padSide)) v.padSide = s.padSide;
       if ([1, 1.3].includes(s.padSize)) v.padSize = s.padSize;
+      if (["2d", "3d"].includes(s.dive)) v.dive = s.dive;
+      if (["voll", "sparsam"].includes(s.gfx)) v.gfx = s.gfx;
       this.v = v;
     } catch (e) {}
     this.apply();

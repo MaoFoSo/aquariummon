@@ -840,7 +840,7 @@ function MenuScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: have ? b.col : "#5a6a8c",
+        color: have ? lookInk(b.col) : "#5a6a8c",
         fontSize: F(11)
       }
     }, have ? b.name : "???"), /*#__PURE__*/React.createElement("div", {
@@ -968,6 +968,8 @@ function OptionsTab({ player, onImport, set, musicOn, sfxOn, vol, onFast, playJu
   return E("div", { style: { width: "100%", maxWidth: 600 } },
     head("ANZEIGE"),
     row("Schriftgröße", null, ...pick("text", [[1, "Normal"], [1.2, "Groß"], [1.4, "Sehr groß"]])),
+    row("Grafik", "Sparsam: weniger fein, dafür flüssiger auf älteren Geräten.", ...pick("gfx", [["voll", "Voll"], ["sparsam", "Sparsam"]])),
+    canUse3D() && row("Tauchen", null, ...pick("dive", [["2d", "Gemalt"], ["3d", "3D (alter Stil)"]])),
     head("STEUERUNG"),
     row("Steuerkreuz auf dem Bildschirm", "Automatisch: erscheint, sobald du den Bildschirm berührst.", ...pick("pad", [["auto", "Automatisch"], ["an", "Immer"], ["aus", "Aus"]])),
     row("Seite", null, ...pick("padSide", [["left", "Links"], ["right", "Rechts"]])),
