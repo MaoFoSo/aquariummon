@@ -10,6 +10,17 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v63 · 2026-12-30 · Als App, ohne Internet, auf jedem Gerät
+
+**Version 0.63.** AquariumMon lässt sich jetzt wie eine App installieren, läuft ohne Internet, und dein Spielstand kann auf ein anderes Gerät umziehen.
+
+- **Als App:** Auf Handy, Tablet und Computer bekommt das Spiel ein eigenes Symbol und startet ohne Browserleiste.
+- **Ohne Internet:** Nach dem ersten Besuch ist das ganze Spiel auf dem Gerät. Mit Internet kommt trotzdem immer die neueste Version.
+- **Spielstand sichern:** Als Datei oder als Code zum Kopieren.
+- **Spielstand übernehmen:** Vor dem Laden siehst du Name, Team und Fortschritt. Der bisherige Spielstand bleibt als „Vorheriger Spielstand“ erhalten, auch wenn du ein neues Spiel beginnst.
+
+**So findest du es:** Titelbild → 🔁 Spielstand übertragen oder Menü → ⚙️ Optionen.
+
 ## v62 · 2026-12-30 · Steuerung und Bedienung
 
 **Version 0.62.** Das Spiel lässt sich jetzt auf Handy, Tablet und Computer gleich gut bedienen.

@@ -12,7 +12,7 @@ const src = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 export function loadGame({ random, now } = {}) {
   const store = new Map();
   const ctx = vm.createContext({
-    console, setTimeout, clearTimeout,
+    console, setTimeout, clearTimeout, btoa, atob, TextEncoder, TextDecoder,
     React: { createElement: () => null, useState: () => [], useEffect() {}, useRef: () => ({}) },
     localStorage: {
       getItem: (k) => (store.has(k) ? store.get(k) : null),

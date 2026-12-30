@@ -246,15 +246,19 @@ function AquariumMon() {
       idx: next
     }));
   }
-  function startNew() {
+  function resetStart() {
     OW.pos = {
       x: 18 * TS + TS / 2,
       y: 27 * TS + TS / 2
     };
     OW.facing = "left";
+  }
+  function startNew() {
+    resetStart();
     go("character");
   }
   function onCharDone(name, gender) {
+    backupSave(); // ein vorhandener Spielstand wird gleich überschrieben
     setPlayer({
       name,
       gender,
@@ -346,7 +350,25 @@ function AquariumMon() {
   }
   async function loadGame() {
     const s = await loadSave();
-    if (!s) return;
+    if (s) applySave(s);
+  }
+  const [epoch, setEpoch] = useState(0);
+  // Übertragenen Spielstand übernehmen, der bisherige bleibt als Sicherheitskopie
+  function importSave(s) {
+    backupSave(player && { ...player, owX: OW.pos.x, owY: OW.pos.y, owFacing: OW.facing });
+    saveGame(s);
+    if (!s.owX) resetStart();
+    applySave(s);
+    showToast("✓ Spielstand von " + s.name + " geladen", 3600);
+  }
+  function applySave(s) {
+    setShowMenu(false);
+    setShowShop(false);
+    setCurCity(null);
+    setBattle(null);
+    journalRef.current = null;
+    dailyRef.current = "";
+    setEpoch(n => n + 1);
     if (s.owX) {
       OW.pos = {
         x: s.owX,
@@ -1262,6 +1284,7 @@ html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde0
 @media (max-height:480px) and (min-width:561px){.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(4,minmax(0,1fr))}}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0e4a7a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}`), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
     onNewGame: startNew,
     onLoad: loadGame,
+    onImport: importSave,
     savedName: savedName
   }), scr === "character" && /*#__PURE__*/React.createElement(CharacterScreen, {
     onDone: onCharDone
@@ -1274,6 +1297,7 @@ html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde0
     playerGender: player?.gender,
     onNext: nextDlg
   }), scr === "overworld" && player && /*#__PURE__*/React.createElement(OverworldScreen, {
+    key: epoch,
     player: player,
     onEnterTown: enterTown,
     onWild: owWild,
@@ -1343,6 +1367,7 @@ html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde0
     player: player,
     onClose: () => setShowMenu(false),
     onSave: doSave,
+    onImport: importSave,
     onToBox: toBox,
     onToTeam: toTeam,
     onRelease: releaseBox,
@@ -1414,4 +1439,5 @@ html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde0
 }
 SETTINGS.load();
 INPUT.init();
+APP.init();
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(AquariumMon));
