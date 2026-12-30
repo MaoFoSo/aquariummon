@@ -4,6 +4,7 @@ function MiniMap({ dotRef, walox }) {
   const ref = useRef(null);
   useEffect(() => {
     const ctx = ref.current.getContext("2d");
+    if (LOOK.on) { lookMiniMap(ctx); return; }
     for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
       const t = THE_MAP[y][x];
       ctx.fillStyle = t === T_WATER ? "#0e4a7a" : t === T_TREE ? "#0d2008" : t >= 5 && t <= 9 || t === T_RAVENS ? "#fbbf24" : t === T_HOUSE ? "#374151" : t === T_PATH ? "#92400e" : t === T_SAND ? "#ca8a04" : t === T_OWPIER ? "#78350f" : t === T_WALOX ? walox ? "#7dd3fc" : "#22d3ee" : t === T_DIVE ? "#f87171" : "#166534";
@@ -16,6 +17,52 @@ function MiniMap({ dotRef, walox }) {
     React.createElement("div", { ref: dotRef, style: { position: "absolute", width: 6, height: 6, margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#f87171", border: "1px solid #fff" } }));
 }
 
+/* Oberwelt im bisherigen Stil */
+function drawOldWorld(ctx, W, H, camX, camY, frame, p, player, drawFigure) {
+  const sx = Math.floor(camX / TS),
+    sy = Math.floor(camY / TS),
+    ex = Math.ceil((camX + W) / TS) + 1,
+    ey = Math.ceil((camY + H) / TS) + 1;
+  for (let ty2 = sy; ty2 < ey; ty2++) for (let tx2 = sx; tx2 < ex; tx2++) {
+    if (ty2 < 0 || ty2 >= MAP_H || tx2 < 0 || tx2 >= MAP_W) continue;
+    const tt = THE_MAP[ty2]?.[tx2] ?? 0,
+      ppx = tx2 * TS - camX,
+      ppy = ty2 * TS - camY;
+    drawTile(ctx, tt, ppx, ppy, TS, frame, tx2, ty2);
+    drawAutotileEdges(ctx, THE_MAP, tt, ppx, ppy, TS, frame, tx2, ty2, MAP_W, MAP_H);
+  }
+  CITIES.forEach(c => {
+    if (c.id === "ravensburg" && !player.waloxDefeated) return;
+    const beaten = player.beaten?.includes(c.id);
+    const lx = c.x * TS - camX + TS / 2,
+      ly = c.y * TS - camY - 8;
+    if (lx < -60 || lx > W + 60 || ly < -30 || ly > H + 30) return;
+    const nm = c.name + (beaten ? " ✓" : "");
+    ctx.font = "bold 13px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    const tw = ctx.measureText(nm).width;
+    ctx.fillStyle = "rgba(2,12,24,.8)";
+    ctx.fillRect(lx - tw / 2 - 5, ly - 15, tw + 10, 17);
+    ctx.strokeStyle = beaten ? "rgba(0,230,118,.6)" : "rgba(251,191,36,.6)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(lx - tw / 2 - 5, ly - 15, tw + 10, 17);
+    ctx.fillStyle = beaten ? "#4ade80" : "#fbbf24";
+    ctx.fillText(nm, lx, ly);
+  });
+  if (player.waloxDefeated) {
+    const sx2 = WALOX_TILE.x * TS - camX + TS / 2,
+      sy2 = WALOX_TILE.y * TS - camY + TS / 2;
+    if (sx2 > -60 && sx2 < W + 60 && sy2 > -60 && sy2 < H + 60) drawStrudel(ctx, sx2, sy2, frame);
+  } else if (player.waloxUnlocked) {
+    const wsx = WALOX_TILE.x * TS - camX + TS / 2,
+      wsy = (WALOX_TILE.y - 2) * TS - camY + TS / 2;
+    if (wsx > -60 && wsx < W + 60 && wsy > -60 && wsy < H + 60) drawWaloxOnMap(ctx, wsx, wsy, frame);
+  }
+  drawAmbient(ctx, camX, camY, W, H, frame);
+  drawFigure();
+  drawDayNight(ctx, W, H, p.x - camX, p.y - camY);
+}
 /* ═══════════════════════════════════════════════════ OVERWORLD ═══ */
 function OverworldScreen({
   player,
@@ -166,49 +213,8 @@ function OverworldScreen({
       ctx.fillStyle = "#020c18";
       ctx.fillRect(0, 0, W, H);
       const [camX, camY] = view.cam(posRef.current);
-      const sx = Math.floor(camX / TS),
-        sy = Math.floor(camY / TS),
-        ex = Math.ceil((camX + W) / TS) + 1,
-        ey = Math.ceil((camY + H) / TS) + 1;
-      for (let ty2 = sy; ty2 < ey; ty2++) for (let tx2 = sx; tx2 < ex; tx2++) {
-        if (ty2 < 0 || ty2 >= MAP_H || tx2 < 0 || tx2 >= MAP_W) continue;
-        const tt = THE_MAP[ty2]?.[tx2] ?? 0,
-          ppx = tx2 * TS - camX,
-          ppy = ty2 * TS - camY;
-        drawTile(ctx, tt, ppx, ppy, TS, frame, tx2, ty2);
-        drawAutotileEdges(ctx, THE_MAP, tt, ppx, ppy, TS, frame, tx2, ty2, MAP_W, MAP_H);
-      }
-      CITIES.forEach(c => {
-        if (c.id === "ravensburg" && !player.waloxDefeated) return;
-        const beaten = player.beaten?.includes(c.id);
-        const lx = c.x * TS - camX + TS / 2,
-          ly = c.y * TS - camY - 8;
-        if (lx < -60 || lx > W + 60 || ly < -30 || ly > H + 30) return;
-        const nm = c.name + (beaten ? " ✓" : "");
-        ctx.font = "bold 13px monospace";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "bottom";
-        const tw = ctx.measureText(nm).width;
-        ctx.fillStyle = "rgba(2,12,24,.8)";
-        ctx.fillRect(lx - tw / 2 - 5, ly - 15, tw + 10, 17);
-        ctx.strokeStyle = beaten ? "rgba(0,230,118,.6)" : "rgba(251,191,36,.6)";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(lx - tw / 2 - 5, ly - 15, tw + 10, 17);
-        ctx.fillStyle = beaten ? "#4ade80" : "#fbbf24";
-        ctx.fillText(nm, lx, ly);
-      });
-      if (player.waloxDefeated) {
-        const sx2 = WALOX_TILE.x * TS - camX + TS / 2,
-          sy2 = WALOX_TILE.y * TS - camY + TS / 2;
-        if (sx2 > -60 && sx2 < W + 60 && sy2 > -60 && sy2 < H + 60) drawStrudel(ctx, sx2, sy2, frame);
-      } else if (player.waloxUnlocked) {
-        const wsx = WALOX_TILE.x * TS - camX + TS / 2,
-          wsy = (WALOX_TILE.y - 2) * TS - camY + TS / 2;
-        if (wsx > -60 && wsx < W + 60 && wsy > -60 && wsy < H + 60) drawWaloxOnMap(ctx, wsx, wsy, frame);
-      }
-      drawAmbient(ctx, camX, camY, W, H, frame);
-      drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current);
-      drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY);
+      if (LOOK.on) drawLookWorld(ctx, view, camX, camY, frame, posRef.current, player, c => drawLookPlayer(c, posRef.current.x, posRef.current.y, facingRef.current, moving, frame, genderRef.current));
+      else drawOldWorld(ctx, W, H, camX, camY, frame, posRef.current, player, () => drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current));
       drawWeather(ctx, W, H, frame);
       drawFireworks(ctx, W, H, frame);
       if (dotRef.current) {

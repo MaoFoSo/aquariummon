@@ -42,6 +42,8 @@ export const MODULES = [
   "world/view.js",
   "look/look.js",
   "look/city.js",
+  "look/world.js",
+  "look/marks.js",
   "look/player.js",
   "ui/text.js",
   "look/mons.js",

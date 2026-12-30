@@ -12,6 +12,9 @@ function lookTile(map, x, y) {
   x = Math.max(0, Math.min(KW - 1, x));
   y = Math.max(0, Math.min(KH - 1, y));
   const at = (a, b) => (map[b] || [])[a], t = map[y][x];
+  // Ausgang am Ende eines Stegs: Der Steg läuft aus dem Bild hinaus
+  const quay = (a, b) => at(a, b) === K_EXIT && [at(a, b - 1), at(a - 1, b), at(a + 1, b)].includes(K_DECK);
+  if (quay(x, y) || t === T_TREE && quay(x, y - 1)) return K_DECK;
   if (t !== T_TREE) return t;
   const near = [at(x, y - 1), at(x, y + 1), at(x - 1, y), at(x + 1, y)];
   if (near.includes(K_EXIT)) return T_PATH;
@@ -28,14 +31,13 @@ function lookGround(map, x, y) {
 
 /* ── Boden Punkt für Punkt ── */
 function lookPaintGround(map) {
-  const q = 1.5, TW = KW + LOOK_MX * 2, TH = KH + LOOK_MY * 2, S = LOOK_BASE;
-  const w = Math.round(TW * S * q), h = Math.round(TH * S * q);
-  const cv = document.createElement("canvas");
-  cv.width = w;
-  cv.height = h;
-  const c = cv.getContext("2d"), img = c.createImageData(w, h), D = img.data;
-  const kind = [], depth = [];
-  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) kind.push(lookGround(map, x - LOOK_MX, y - LOOK_MY));
+  const TW = KW + LOOK_MX * 2, TH = KH + LOOK_MY * 2;
+  return lookGroundPainter(TW, TH, (x, y) => lookGround(map, x - LOOK_MX, y - LOOK_MY))(0, 0, TW * LOOK_BASE, TH * LOOK_BASE, 1.5);
+}
+/* Bereitet eine Karte vor und liefert (x0, y0, Breite, Höhe, Auflösung) => Bild des Ausschnitts */
+function lookGroundPainter(TW, TH, kindAt) {
+  const S = LOOK_BASE, kind = [], depth = [];
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) kind.push(kindAt(x, y));
   const K = (x, y) => kind[Math.max(0, Math.min(TH - 1, y)) * TW + Math.max(0, Math.min(TW - 1, x))];
   for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
     let d = 5;
@@ -45,11 +47,16 @@ function lookPaintGround(map) {
   }
   const col = o => Object.fromEntries(Object.entries(o).map(e => [e[0], lookRgb(e[1])]));
   const P = col({ g1: "#8cc963", g2: "#5fa84f", g3: "#4b9148", p1: "#ecdcbd", p2: "#d8c29b", pm: "#b99d74", s1: "#f6e6b8", s2: "#e6cd92", w1: "#8fe0d8", w2: "#46b3cf", w3: "#2b83b8", w4: "#256fa6", rim: "#f7efdc", rimd: "#9c8b72", foam: "#eafcfb" });
+  return (x0, y0, ww, hh, q) => {
+  const w = Math.round(ww * q), h = Math.round(hh * q), cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext("2d"), img = c.createImageData(w, h), D = img.data;
   let r, g, b;
   const put = (a, z, t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; r = a[0] + (z[0] - a[0]) * t; g = a[1] + (z[1] - a[1]) * t; b = a[2] + (z[2] - a[2]) * t; };
   const over = (z, t) => { if (t <= 0) return; if (t > 1) t = 1; r += (z[0] - r) * t; g += (z[1] - g) * t; b += (z[2] - b) * t; };
   for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o += 4) {
-    const wx = x / q, wy = y / q; // Weltpunkte ab linker oberer Ecke des Randes
+    const wx = x / q + x0, wy = y / q + y0; // Weltpunkte ab linker oberer Ecke
     const n1 = lookNoise(wx * .06, wy * .06), n2 = lookNoise(wx * .06 + 31, wy * .06 + 17), n3 = lookNoise(wx * .22, wy * .22);
     const fx = (wx + (n1 - .5) * 9 + (n3 - .5) * 3) / S - .5, fy = (wy + (n2 - .5) * 9 + (n3 - .5) * 3) / S - .5;
     const ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy;
@@ -97,6 +104,18 @@ function lookPaintGround(map) {
   }
   c.putImageData(img, 0, 0);
   return cv;
+  };
+}
+
+/* Grasbüschel und Blümchen einer Wiesenkachel */
+function lookTufts(c, x, y, bloom = true) {
+  const X = x * LOOK_BASE, Y = y * LOOK_BASE;
+  for (let i = 0; i < 4; i++) {
+      const gx = X + lookRnd(x, y, i) * 28 + 2, gy = Y + lookRnd(x, y, i + 9) * 26 + 4;
+        if (i === 3 && !bloom) break;
+      if (i < 3) lookShape(c, null, "#4b9148", 1, k => { k.moveTo(gx - 2, gy - 3); k.lineTo(gx, gy); k.lineTo(gx + .4, gy - 4.4); k.moveTo(gx, gy); k.lineTo(gx + 2.6, gy - 3); });
+      else { c.fillStyle = ["#ffffff", "#ffe27a", "#f7b0c8"][(x + y) % 3]; for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(gx + Math.cos(k * 1.257) * 1.5, gy + Math.sin(k * 1.257) * 1.5, 1, 0, 7); c.fill(); } c.fillStyle = "#f2b632"; c.beginPath(); c.arc(gx, gy, .8, 0, 7); c.fill(); }
+  }
 }
 
 /* ── Bäume ── */
@@ -384,11 +403,16 @@ function lookBuildCity(id) {
       const r = 14 + lookRnd(x, y) * 5, tx = X + 16 + (lookRnd(x, y, 1) - .5) * 8, ty = Y + 27 + (lookRnd(x, y, 2) - .5) * 5, sd = Math.floor(lookRnd(x, y, 3) * 90);
       objs.push({ y: ty, x0: tx - r * 1.4, x1: tx + r * 1.4, y0: ty - r * 2.6, tree: [tx, ty, r], draw: c => lookTree(c, tx, ty, r, sd) });
     } else if (inside && t === K_ARENA) objs.push({ y: Y + 16, x0: X - 6, x1: X + 38, y0: Y - 24, shadow: [X, Y + 17, 32, 16], draw: (c, l) => lookArena(c, l, X, Y) });
+    if (inside && t === K_WALL) objs.push({ y: Y + S, x0: X, x1: X + S, y0: Y - 14, shadow: at(x, y + 1) === K_WALL ? null : [X, Y + S, S, 14], draw: c => lookWall(c, map, x, y) });
+    if (inside && t === K_CENTER && at(x, y - 1) !== T_HOUSE) objs.push({ y: Y + 17, x0: X - 6, x1: X + 38, y0: Y - 34, shadow: [X, Y + 17, 32, 18], draw: (c, l) => lookHouse(c, l, { x, y: y - .45, w: 1, h: 1, seed: 1, door: 0, kind: "center" }) });
     if (inside && t === T_WATER) {
       if (lookGround(map, x - 1, y) !== 3) L.shore.push([X, Y, 0]);
       if (lookGround(map, x, y + 1) !== 3) L.shore.push([X, Y + S, 1]);
     }
   }
+  const rocks = [];
+  for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if (at(x, y) === K_ROCK) rocks.push([x, y]);
+  if (rocks.length) { const xs = rocks.map(r => r[0]), x0 = Math.min(...xs) * S, x1 = (Math.max(...xs) + 1) * S, y = (Math.max(...rocks.map(r => r[1])) + 1) * S - 6; objs.push({ y, x0, x1, y0: y - 130, draw: c => lookHill(c, x0, x1, y) }); }
   cityLamps(id).forEach(p => { const x = p[0] * S + 16, y = p[1] * S + 14; L.lamps.push([x, y - 18]); objs.push({ y: y + 14, x0: x - 8, x1: x + 8, y0: y - 30, tree: [x, y + 13, 4], draw: c => lookLamp(c, x, y) }); });
   const tr = isWinterMusic() && cityTree(id);
   if (tr) {
@@ -421,18 +445,14 @@ function lookBake(id, s) {
   // Kleinigkeiten auf dem Boden
   for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) {
     const t = lookTile(map, x, y), X = x * S, Y = y * S;
-    if (t === T_GRASS) for (let i = 0; i < 4; i++) {
-      const gx = X + lookRnd(x, y, i) * 28 + 2, gy = Y + lookRnd(x, y, i + 9) * 26 + 4;
-      if (i < 3) lookShape(c, null, "#4b9148", 1, k => { k.moveTo(gx - 2, gy - 3); k.lineTo(gx, gy); k.lineTo(gx + .4, gy - 4.4); k.moveTo(gx, gy); k.lineTo(gx + 2.6, gy - 3); });
-      else { c.fillStyle = ["#ffffff", "#ffe27a", "#f7b0c8"][(x + y) % 3]; for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(gx + Math.cos(k * 1.257) * 1.5, gy + Math.sin(k * 1.257) * 1.5, 1, 0, 7); c.fill(); } c.fillStyle = "#f2b632"; c.beginPath(); c.arc(gx, gy, .8, 0, 7); c.fill(); }
-    } else if (t === K_FLOWER) lookBed(c, X, Y, x + y);
+    if (t === T_GRASS) lookTufts(c, x, y);
+    else if (t === K_FLOWER) lookBed(c, X, Y, x + y);
     else if (t === K_DECK || t === K_PIER) { lookDeck(c, map, x, y); if (t === K_PIER) lookPierSpot(c, X, Y); }
     else if (t === K_CENTER || t === K_SEESTERN) {
       const a = t === K_CENTER ? "#36a0c4" : "#8f63d2";
       lookShape(c, a, lookMix(a, "#1c1c40", .5), 1, lookBox(X + 5, Y + 3, 22, 13, 3));
       lookShape(c, null, "rgba(255,255,255,.75)", 1, lookBox(X + 7.2, Y + 5.2, 17.6, 8.6, 2));
     } else if (t === K_ARENA) lookShape(c, "#c8433c", "#6e2430", 1, lookPoly([[X + 6, Y + 16], [X + 26, Y + 16], [X + 28, Y + 31], [X + 4, Y + 31]]));
-    else if ([K_WALL, K_ROCK].includes(t)) drawCityTile(c, t, X, Y, S, 0, x, y);
   }
   // Schatten nach rechts unten
   c.fillStyle = "rgba(48,40,92,.24)";
@@ -568,15 +588,16 @@ function lookSwan(ctx, x, y, right, fr) {
   ctx.restore();
 }
 /* Schild: helles Papier mit dunkler Schrift. Zweimal gleiche Stelle ist erlaubt, y ist die Unterkante */
-function lookSign(ctx, txt, x, y, col) {
-  ctx.font = "600 8.5px " + TXT_FONT;
+function lookSign(ctx, txt, x, y, col, px = 8.5) {
+  const k = px / 8.5;
+  ctx.font = `600 ${px}px ` + TXT_FONT;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const w = ctx.measureText(txt).width + 10;
-  lookShape(ctx, "rgba(48,40,92,.25)", null, 0, lookBox(x - w / 2 + 1, y - 12, w, 13, 5));
-  lookShape(ctx, "#fffaec", col, 1.1, lookBox(x - w / 2, y - 13, w, 13, 5));
+  const w = ctx.measureText(txt).width + 10 * k, h = 13 * k;
+  lookShape(ctx, "rgba(48,40,92,.25)", null, 0, lookBox(x - w / 2 + 1, y - h + 1, w, h, 5 * k));
+  lookShape(ctx, "#fffaec", col, 1.1, lookBox(x - w / 2, y - h, w, h, 5 * k));
   ctx.fillStyle = col;
-  ctx.fillText(txt, x, y - 6.2);
+  ctx.fillText(txt, x, y - h / 2 + .3);
 }
 function lookCityLabels(ctx, id, camX, camY, found) {
   cityMarks(id).forEach(m => {
