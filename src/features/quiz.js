@@ -30,14 +30,14 @@ function quizFor(dateStr) {
 function quizCard(p, onQuiz) {
   const E = React.createElement, t = todayStr(), qz = quizFor(t);
   const done = p.quizDay === t, pick = done ? p.quizPick : -1, ok = done && pick === qz.ans;
-  return E("div", { style: { padding: 8, marginBottom: 8, background: done ? (ok ? "#06210f" : "#1a0d10") : "#0b1830", border: "1px solid " + (done ? (ok ? "#4ade8088" : "#f8717166") : "#38bdf866"), borderRadius: 5 } },
-    E("div", { style: { color: "#7dd3fc", fontSize: F(11), marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
-    E("div", { style: { color: "#e0f2fe", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } }, qz.q),
+  return E("div", { style: { padding: 8, marginBottom: 8, background: done ? (ok ? "#e4f6d8" : "#fde4da") : "#e2f1fa", border: "1px solid " + (done ? (ok ? "#2c7a4588" : "#b8362f66") : "#23709b66"), borderRadius: 12 } },
+    E("div", { style: { color: "#1f6f95", fontSize: F(11), marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
+    E("div", { style: { color: "#1d2c4d", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginBottom: 6 } }, qz.q),
     E("div", { style: { display: "flex", flexWrap: "wrap", gap: 5 } }, qz.opts.map((o, i) => {
-      const col = !done ? "#38bdf8" : i === qz.ans ? "#4ade80" : i === pick ? "#f87171" : "#334155";
-      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#06210f" : "#020c18", col), fontSize: F(10), padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
+      const col = !done ? "#23709b" : i === qz.ans ? "#2c7a45" : i === pick ? "#b8362f" : "#334155";
+      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#e4f6d8" : "#f6edd8", col), fontSize: F(10), padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
     })),
-    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 6, lineHeight: 1.8 } },
+    E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), marginTop: 6, lineHeight: 1.8 } },
       done ? (ok ? "Richtig! 💰" + QUIZ_REWARD + " gutgeschrieben. Morgen gibt es eine neue Frage." : "Leider falsch – richtig ist „" + qz.opts[qz.ans] + "“. Morgen gibt es eine neue Frage.") : "Ein Versuch pro Tag. Tipp: 📖 Seebuch und 🗺️ Atlas helfen!",
       E("br", null), "Richtige Antworten: " + (p.quizCount || 0)));
 }

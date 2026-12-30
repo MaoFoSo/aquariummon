@@ -9,19 +9,19 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!-- /App -->
-<meta name="theme-color" content="#020c18">
+<meta name="theme-color" content="#f6edd8">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-:root{--bg:#020c18;color-scheme:dark;padding:0}
+:root{--bg:#f6edd8;color-scheme:light;padding:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 #root{width:100%;height:100%}
 /* Langes Drücken gehört zum Spielen: nur Eingabefelder haben ein Textmenü */
 *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
-#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);color:#f87171;font:13px monospace;padding:24px;text-align:center}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);color:#b8362f;font:13px monospace;padding:24px;text-align:center}
 </style>
 <div id="root"></div>
 <div id="err"></div>
@@ -1834,16 +1834,16 @@ function adventCard(p, onOpen) {
   const E = React.createElement, st = adventState();
   if (!st.show) return null;
   const done = (p.advent || []).filter(id => String(id).startsWith(st.year + "-"));
-  return E("div", { style: { padding: 8, marginBottom: 8, background: "#1a0a0a", border: "1px solid #ef444477", borderRadius: 5 } },
-    E("div", { style: { color: "#fca5a5", fontSize: F(11), marginBottom: 4 } }, "🎄 Adventskalender ", st.year, " – ", done.length, "/24 geöffnet"),
-    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginBottom: 6, lineHeight: 1.8 } }, st.open ? "Jeden Tag bis Heiligabend ein Türchen – verpasste kannst du bis Silvester nachholen." : "Ab 1. Dezember öffnet sich hier jeden Tag ein Türchen" + (st.days === 1 ? " – schon morgen!" : " – noch " + st.days + " Tage.")),
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#fde4da", border: "1px solid #b8362f77", borderRadius: 12 } },
+    E("div", { style: { color: "#b8362f", fontSize: F(11), marginBottom: 4 } }, "🎄 Adventskalender ", st.year, " – ", done.length, "/24 geöffnet"),
+    E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), marginBottom: 6, lineHeight: 1.8 } }, st.open ? "Jeden Tag bis Heiligabend ein Türchen – verpasste kannst du bis Silvester nachholen." : "Ab 1. Dezember öffnet sich hier jeden Tag ein Türchen" + (st.days === 1 ? " – schon morgen!" : " – noch " + st.days + " Tage.")),
     E("div", { style: { display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4 } },
       Array.from({ length: 24 }, (_, i) => {
         const day = i + 1, id = st.year + "-" + day, isDone = done.includes(id), can = !isDone && day <= st.open;
         return E("button", { key: day, disabled: !can, title: can ? adventGiftText(adventGift(day)) : "", onClick: () => can && onOpen && onOpen(day),
-          style: { padding: "5px 0", borderRadius: 4, cursor: can ? "pointer" : "default", fontFamily: "inherit", fontSize: F(10),
-            background: isDone ? "#14532d" : can ? "#7f1d1d" : "#1e1b1b", color: isDone ? "#86efac" : can ? "#fde68a" : "#57534e",
-            border: "1px solid " + (isDone ? "#22c55e88" : can ? "#fbbf24" : "#292524"), boxShadow: can ? "0 0 6px #fbbf2466" : "none" } },
+          style: { padding: "5px 0", borderRadius: 11, cursor: can ? "pointer" : "default", fontFamily: "inherit", fontSize: F(10),
+            background: isDone ? "#e4f6d8" : can ? "#e8a598" : "#efe6d2", color: isDone ? "#2c7a45" : can ? "#96590c" : "#57534e",
+            border: "1px solid " + (isDone ? "#22c55e88" : can ? "#96590c" : "#efe6d2"), boxShadow: can ? "0 0 6px #96590c66" : "none" } },
           isDone ? "✓" : day === 24 ? "⭐" : day === 6 ? "🎅" : day);
       })));
 }
@@ -1867,22 +1867,22 @@ function statsCard(p) {
     ["📜", "Tagesaufträge", p.questCount || 0],
     ["🏷️", "Schnäppchen", p.dealCount || 0]
   ];
-  return E("div", { style: { padding: 8, marginBottom: 8, background: "#0b1322", border: "1px solid #38bdf855", borderRadius: 5 } },
-    E("div", { style: { color: "#38bdf8", fontSize: F(11), marginBottom: 6 } }, "📊 Reisebilanz von ", p.name || "dir"),
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#e2f1fa", border: "1px solid #23709b55", borderRadius: 12 } },
+    E("div", { style: { color: "#23709b", fontSize: F(11), marginBottom: 6 } }, "📊 Reisebilanz von ", p.name || "dir"),
     E("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "3px 10px" } },
-      rows.map(([ico, lbl, val]) => E("div", { key: lbl, style: { display: "flex", justifyContent: "space-between", gap: 6, color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.9 } },
-        E("span", null, ico, " ", lbl), E("span", { style: { color: "#e0f2fe" } }, val)))));
+      rows.map(([ico, lbl, val]) => E("div", { key: lbl, style: { display: "flex", justifyContent: "space-between", gap: 6, color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.9 } },
+        E("span", null, ico, " ", lbl), E("span", { style: { color: "#1d2c4d" } }, val)))));
 }
 function questCard(p) {
   const E = React.createElement, t = todayStr(), k = questTarget(t), mon = MONS[k];
   const done = p.questDone === t;
   const known = (p.seen || []).includes(k) || (p.caught || []).includes(k);
   const locs = dexLocations(k).join(" · ") || "unbekannt";
-  return E("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: 8, marginBottom: 8, background: done ? "#06210f" : "#101a2a", border: "1px solid " + (done ? "#4ade8088" : "#fbbf2466"), borderRadius: 5 } },
+  return E("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: 8, marginBottom: 8, background: done ? "#e4f6d8" : "#e2f1fa", border: "1px solid " + (done ? "#2c7a4588" : "#96590c66"), borderRadius: 12 } },
     E("div", { style: { filter: known ? "drop-shadow(0 0 5px " + mon.color + ")" : "brightness(0) opacity(.5)" } }, E(MonSprite, { monKey: k, size: 34 })),
     E("div", { style: { flex: 1 } },
-      E("div", { style: { color: done ? "#4ade80" : "#fbbf24", fontSize: F(11) } }, "📜 Tagesauftrag: ", mon.name, done ? " ✓" : ""),
-      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 3, lineHeight: 1.8 } },
+      E("div", { style: { color: done ? "#2c7a45" : "#96590c", fontSize: F(11) } }, "📜 Tagesauftrag: ", mon.name, done ? " ✓" : ""),
+      E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), marginTop: 3, lineHeight: 1.8 } },
         done ? "Erledigt – morgen gibt Prof. Seestern einen neuen Auftrag!" : "Fange heute " + mon.name + ": 💰" + QUEST_REWARD.perlen + " + 🎯 Profi-Köder",
         E("br", null), "Fundorte: " + locs,
         E("br", null), "Erledigte Aufträge: " + (p.questCount || 0))));
@@ -1920,10 +1920,10 @@ const BOTTLE_NOTES = [
 ];
 function bottleCard(p) {
   const E = React.createElement, got = (p.bottles || []).filter(i => BOTTLE_NOTES[i]);
-  return E("div", { style: { padding: 8, marginBottom: 8, background: "#0b1a24", border: "1px solid #5eead466", borderRadius: 5 } },
-    E("div", { style: { color: "#5eead4", fontSize: F(11), marginBottom: 5 } }, "🍾 Flaschenpost: ", got.length, "/", BOTTLE_NOTES.length, " Notizen"),
-    got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#cbd5e1", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
-      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#e2f1fa", border: "1px solid #187a8c66", borderRadius: 12 } },
+    E("div", { style: { color: "#187a8c", fontSize: F(11), marginBottom: 5 } }, "🍾 Flaschenpost: ", got.length, "/", BOTTLE_NOTES.length, " Notizen"),
+    got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#3f4d6b", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
+      E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
 }
 /* ABENTEUER-TAGEBUCH (v45): Ereignisse aus dem Vergleich alter/neuer Spielstand */
 const JOURNAL_MAX = 40;
@@ -1958,10 +1958,10 @@ function BankCard({ player, onBank }) {
   const { bal, gain } = bankAccrue(player);
   const purse = player.perlen || 0;
   const tomorrow = Math.min(BANK_DAYCAP, Math.floor(bal * BANK_RATE));
-  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#04201a" : "#0a0a14", ok ? "#34d399" : "#8fa1b8"), fontSize: F(10), padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
-  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#04140f", border: "1px solid #34d39966", borderRadius: 5 } },
-    E("div", { style: { color: "#6ee7b7", fontSize: F(11), marginBottom: 5 } }, "🏦 Perlen-Sparbuch: ", bal, " 💰"),
-    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
+  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#e2f1fa" : "#efe6d2", ok ? "#34d399" : "#66748f"), fontSize: F(10), padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
+  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#e4f6d8", border: "1px solid #34d39966", borderRadius: 12 } },
+    E("div", { style: { color: "#2c7a45", fontSize: F(11), marginBottom: 5 } }, "🏦 Perlen-Sparbuch: ", bal, " 💰"),
+    E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginBottom: 6 } },
       gain > 0 ? "Seit deinem letzten Besuch: +" + gain + " Perlen Zinsen! " : "",
       bal > 0 ? "Morgen kommen " + tomorrow + " Perlen dazu." : "Zahl Perlen ein – das Guthaben wächst jeden Tag um 2 % (max. " + BANK_DAYCAP + " pro Tag)."),
     E("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } },
@@ -1998,15 +1998,15 @@ function planCard(p, onPlan) {
   const doneN = must.filter(x => x[2]).length;
   const all = doneN === must.length;
   const claimed = p.planDay === todayStr();
-  const row = (x, i) => E("div", { key: i, style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", color: x[2] ? "#4ade80" : "#cbd5e1", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.7 } },
-    E("span", { style: { width: 12 } }, x[2] ? "✓" : "○"), E("span", null, x[0], " ", x[1]), !x[2] && E("span", { style: { color: "#94a3b8", marginLeft: "auto" } }, x[3]));
-  return E("div", { style: { padding: 8, marginBottom: 8, background: "#06121f", border: "1px solid " + (all && !claimed ? "#fbbf24" : "#38bdf855"), borderRadius: 5 } },
-    E("div", { style: { color: "#7dd3fc", fontSize: F(11), marginBottom: 5 } }, "✅ Tagesplan – ", doneN, "/", must.length, claimed ? " · Bonus abgeholt ✓" : ""),
-    E("div", { style: { height: 4, background: "#1e293b", borderRadius: 2, overflow: "hidden", marginBottom: 6 } }, E("div", { style: { width: (doneN / must.length * 100) + "%", height: "100%", background: all ? "#fbbf24" : "#38bdf8" } })),
+  const row = (x, i) => E("div", { key: i, style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", color: x[2] ? "#2c7a45" : "#3f4d6b", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.7 } },
+    E("span", { style: { width: 12 } }, x[2] ? "✓" : "○"), E("span", null, x[0], " ", x[1]), !x[2] && E("span", { style: { color: "#5a6a8c", marginLeft: "auto" } }, x[3]));
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#e2f1fa", border: "1px solid " + (all && !claimed ? "#96590c" : "#23709b55"), borderRadius: 12 } },
+    E("div", { style: { color: "#1f6f95", fontSize: F(11), marginBottom: 5 } }, "✅ Tagesplan – ", doneN, "/", must.length, claimed ? " · Bonus abgeholt ✓" : ""),
+    E("div", { style: { height: 4, background: "#d9d2c2", borderRadius: 2, overflow: "hidden", marginBottom: 6 } }, E("div", { style: { width: (doneN / must.length * 100) + "%", height: "100%", background: all ? "#96590c" : "#23709b" } })),
     must.map(row),
-    extra.length > 0 && E("div", { style: { color: "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), margin: "5px 0 2px" } }, "Extras:"),
+    extra.length > 0 && E("div", { style: { color: "#56647f", fontFamily: TXT_FONT, fontSize: FT(13), margin: "5px 0 2px" } }, "Extras:"),
     extra.map((x, i) => row(x, "e" + i)),
-    all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#1f1405", "#fbbf24"), fontSize: F(10), padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
+    all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#fff0c4", "#96590c"), fontSize: F(10), padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
 }
 /* EHRENTITEL (v52): ein freigeschalteter Erfolg als Titel neben dem Namen */
 const titleOf = p => { const a = p && p.title ? ACHIEVEMENTS.find(x => x.id === p.title) : null; return a ? a.name : ""; };
@@ -2016,7 +2016,7 @@ const streakBonus = n => STREAK_PERLEN * Math.min(n, STREAK_CAP);
 /* KAMPFERFAHRUNG (v55): Siege je Aquariummon, Abzeichen ab 10/25/50 */
 const VET_RANKS = [[50, "🥇"], [25, "🥈"], [10, "🥉"]];
 const vetBadge = m => { const w = (m && m.wins) || 0; const r = VET_RANKS.find(x => w >= x[0]); return r ? r[1] : ""; };
-const vetEl = m => (m && m.wins) ? React.createElement("span", { title: m.wins + " gewonnene Kämpfe", style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginLeft: 4 } }, vetBadge(m) || "⚔️", m.wins) : null;
+const vetEl = m => (m && m.wins) ? React.createElement("span", { title: m.wins + " gewonnene Kämpfe", style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), marginLeft: 4 } }, vetBadge(m) || "⚔️", m.wins) : null;
 /* FANG-VORSCHAU (v59): wer am Angelplatz gerade beißt */
 function fishPoolFor(city) {
   const wid = weatherNow().id;
@@ -2025,7 +2025,7 @@ function fishPoolFor(city) {
 const revierDone = p => CITIES.filter(c => !c.rival && (c.wild || []).length && c.wild.every(k => (p.caught || []).includes(k)));
 /* GLÜCKSRAD (v44): 8 gleich große Felder, ein Gratis-Dreh pro Tag */
 const WHEEL = [
-  { perlen: 10, col: "#0e7490" }, { item: "heiltrank", col: "#15803d" }, { perlen: 30, col: "#a16207" }, { item: "koederdose", col: "#7c3aed" },
+  { perlen: 10, col: "#3a93a8" }, { item: "heiltrank", col: "#15803d" }, { perlen: 30, col: "#a16207" }, { item: "koederdose", col: "#7040b4" },
   { perlen: 20, col: "#0369a1" }, { item: "supertrank", col: "#be123c" }, { perlen: 50, col: "#b45309" }, { item: "profikoeder", col: "#4d7c0f" }
 ];
 const wheelLabel = w => w.item ? ITEMS[w.item].ico : "💰" + w.perlen;
@@ -2053,18 +2053,18 @@ function WheelCard({ player, onSpin }) {
     const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
     return "M50,50 L" + (50 + R * Math.cos(a0)).toFixed(2) + "," + (50 + R * Math.sin(a0)).toFixed(2) + " A" + R + "," + R + " 0 0 1 " + (50 + R * Math.cos(a1)).toFixed(2) + "," + (50 + R * Math.sin(a1)).toFixed(2) + " Z";
   };
-  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#120a24", border: "1px solid #a78bfa88", borderRadius: 5, display: "flex", alignItems: "center", gap: 10 } },
+  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#eee4fb", border: "1px solid #5a4ab888", borderRadius: 12, display: "flex", alignItems: "center", gap: 10 } },
     E("div", { style: { position: "relative", width: 96, height: 96, flex: "0 0 96px" } },
       E("svg", { viewBox: "0 0 100 100", width: 96, height: 96, style: { transform: "rotate(" + rot + "deg)", transition: spinning ? "transform 2.6s cubic-bezier(.15,.7,.2,1)" : "none" } },
-        WHEEL.map((w, i) => E("path", { key: i, d: seg(i), fill: w.col, stroke: "#0f172a", strokeWidth: 1 })),
-        WHEEL.map((w, i) => { const a = (i * 45 + 22.5 - 90) * Math.PI / 180; return E("text", { key: "t" + i, x: 50 + 31 * Math.cos(a), y: 50 + 31 * Math.sin(a), fontSize: w.item ? 11 : 7, textAnchor: "middle", dominantBaseline: "middle", fill: "#fff", transform: "rotate(" + (i * 45 + 22.5) + " " + (50 + 31 * Math.cos(a)) + " " + (50 + 31 * Math.sin(a)) + ")" }, wheelLabel(w)); }),
-        E("circle", { cx: 50, cy: 50, r: 7, fill: "#fbbf24", stroke: "#78350f", strokeWidth: 1.5 })),
-      E("div", { style: { position: "absolute", top: -6, left: "50%", transform: "translateX(-50%)", width: 0, height: 0, borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: "11px solid #fbbf24" } })),
+        WHEEL.map((w, i) => E("path", { key: i, d: seg(i), fill: w.col, stroke: "#e9dfc8", strokeWidth: 1 })),
+        WHEEL.map((w, i) => { const a = (i * 45 + 22.5 - 90) * Math.PI / 180; return E("text", { key: "t" + i, x: 50 + 31 * Math.cos(a), y: 50 + 31 * Math.sin(a), fontSize: w.item ? 11 : 7, textAnchor: "middle", dominantBaseline: "middle", fill: "#1d2c4d", transform: "rotate(" + (i * 45 + 22.5) + " " + (50 + 31 * Math.cos(a)) + " " + (50 + 31 * Math.sin(a)) + ")" }, wheelLabel(w)); }),
+        E("circle", { cx: 50, cy: 50, r: 7, fill: "#96590c", stroke: "#78350f", strokeWidth: 1.5 })),
+      E("div", { style: { position: "absolute", top: -6, left: "50%", transform: "translateX(-50%)", width: 0, height: 0, borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: "11px solid #96590c" } })),
     E("div", { style: { flex: 1 } },
-      E("div", { style: { color: "#c4b5fd", fontSize: F(11), marginBottom: 5 } }, "🎡 Glücksrad"),
-      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
+      E("div", { style: { color: "#5a35a0", fontSize: F(11), marginBottom: 5 } }, "🎡 Glücksrad"),
+      E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginBottom: 6 } },
         res !== null ? "Gewonnen: " + wheelText(WHEEL[res]) + "!" : spinning ? "Das Rad dreht sich …" : free ? "Einmal am Tag gratis drehen!" : "Heute schon gedreht – morgen wieder!"),
-      E("button", { onClick: spin, disabled: spinning || !free, style: { ...G(free ? "#1e1240" : "#0a0a14", free ? "#c4b5fd" : "#8fa1b8"), fontSize: F(10), padding: "6px 9px", opacity: spinning || !free ? .5 : 1 } }, "🎡 DREHEN")));
+      E("button", { onClick: spin, disabled: spinning || !free, style: { ...G(free ? "#eee4fb" : "#efe6d2", free ? "#5a35a0" : "#66748f"), fontSize: F(10), padding: "6px 9px", opacity: spinning || !free ? .5 : 1 } }, "🎡 DREHEN")));
 }
 /* MUSIKBOX (v43): Titel + Freischalt-Bedingung je Musikstück */
 const JUKEBOX = [
@@ -2118,18 +2118,18 @@ function ShellGame({ player, onDig }) {
   const picks = shellPicks(player);
   const left = SHELL_DIGS - picks.length;
   const last = picks.length ? SHELL_PRIZE[field[picks[picks.length - 1]]] : null;
-  return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, marginBottom: 8, background: "#1a1408", border: "1px solid #d9a85a66", borderRadius: 5 } },
-    E("div", { style: { color: "#fcd34d", fontSize: F(11), marginBottom: 4 } }, "🐚 Muschelsuche am Ufer"),
-    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
+  return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, marginBottom: 8, background: "#fff0c4", border: "1px solid #96590c66", borderRadius: 12 } },
+    E("div", { style: { color: "#96590c", fontSize: F(11), marginBottom: 4 } }, "🐚 Muschelsuche am Ufer"),
+    E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginBottom: 6 } },
       left > 0 ? "Grab " + left + "× in den Sand – irgendwo steckt eine Seeperle!" : "Für heute ist alles umgegraben. Morgen spült der See Neues an.",
       last ? " Zuletzt: " + last.txt + "." : ""),
     E("div", { style: { display: "grid", gridTemplateColumns: "repeat(9, 1fr)", gap: 4 } },
       field.map((f, i) => {
         const open = picks.includes(i);
         const can = !open && left > 0;
-        return E("button", { key: i, disabled: !can, onClick: () => can && onDig && onDig(i), title: open ? SHELL_PRIZE[f].txt : "Sandhügel", style: { height: 30, padding: 0, background: open ? "#2a2010" : "#3b2f14", border: "1px solid " + (open ? "#78716c" : "#d9a85a"), borderRadius: 4, fontSize: 15, cursor: can ? "pointer" : "default", opacity: !open && !can ? .45 : 1 } }, open ? SHELL_PRIZE[f].ico : "🟫");
+        return E("button", { key: i, disabled: !can, onClick: () => can && onDig && onDig(i), title: open ? SHELL_PRIZE[f].txt : "Sandhügel", style: { height: 30, padding: 0, background: open ? "#fff0c4" : "#fff0c4", border: "1px solid " + (open ? "#8b7d6a" : "#96590c"), borderRadius: 11, fontSize: 15, cursor: can ? "pointer" : "default", opacity: !open && !can ? .45 : 1 } }, open ? SHELL_PRIZE[f].ico : "🟫");
       })),
-    E("div", { style: { color: "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 5 } }, "Gefunden insgesamt: ", player.shellTotal || 0, " Muscheln & Perlen"));
+    E("div", { style: { color: "#56647f", fontFamily: TXT_FONT, fontSize: FT(13), marginTop: 5 } }, "Gefunden insgesamt: ", player.shellTotal || 0, " Muscheln & Perlen"));
 }
 function SkipGame({ player, onThrow }) {
   const E = React.createElement;
@@ -2155,16 +2155,16 @@ function SkipGame({ player, onThrow }) {
     setRes(n);
     onThrow && onThrow(n);
   };
-  const txt = { fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8 };
-  return E("div", { style: { padding: 8, marginBottom: 8, background: "#0a1a2a", border: "1px solid #94a3b866", borderRadius: 5 } },
-    E("div", { style: { color: "#cbd5e1", fontSize: F(11), marginBottom: 5 } }, "🪨 Steine flitschen", " · Bester Wurf: ", player.skipBest || 0, " Sprünge"),
-    E("div", { style: { position: "relative", height: 12, background: "#0e2a4a", borderRadius: 3, overflow: "hidden", marginBottom: 6 } },
+  const txt = { fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8 };
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#e2f1fa", border: "1px solid #5a6a8c66", borderRadius: 12 } },
+    E("div", { style: { color: "#3f4d6b", fontSize: F(11), marginBottom: 5 } }, "🪨 Steine flitschen", " · Bester Wurf: ", player.skipBest || 0, " Sprünge"),
+    E("div", { style: { position: "relative", height: 12, background: "#d6eefb", borderRadius: 10, overflow: "hidden", marginBottom: 6 } },
       E("div", { style: { position: "absolute", left: "38%", width: "24%", top: 0, bottom: 0, background: "#16a34a66" } }),
-      E("div", { style: { position: "absolute", left: "47%", width: "6%", top: 0, bottom: 0, background: "#4ade80aa" } }),
-      E("div", { style: { position: "absolute", left: `calc(${(res === null ? pos : posRef.current) * 100}% - 2px)`, width: 4, top: 0, bottom: 0, background: "#fbbf24" } })),
-    res !== null && E("div", { style: { color: "#7dd3fc", fontSize: F(13), letterSpacing: 2, marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden" } }, "🪨", "〰".repeat(res) || "💦", res ? "" : " plumps"),
-    E("button", { onClick: doThrow, style: { ...G("#020c18", "#cbd5e1"), fontSize: F(10), padding: "6px 10px" } }, res === null ? "🪨 WERFEN!" : "↺ Neuer Stein"),
-    E("div", { style: { color: "#94a3b8", ...txt, marginTop: 5 } },
+      E("div", { style: { position: "absolute", left: "47%", width: "6%", top: 0, bottom: 0, background: "#2c7a45aa" } }),
+      E("div", { style: { position: "absolute", left: `calc(${(res === null ? pos : posRef.current) * 100}% - 2px)`, width: 4, top: 0, bottom: 0, background: "#96590c" } })),
+    res !== null && E("div", { style: { color: "#1f6f95", fontSize: F(13), letterSpacing: 2, marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden" } }, "🪨", "〰".repeat(res) || "💦", res ? "" : " plumps"),
+    E("button", { onClick: doThrow, style: { ...G("#f6edd8", "#3f4d6b"), fontSize: F(10), padding: "6px 10px" } }, res === null ? "🪨 WERFEN!" : "↺ Neuer Stein"),
+    E("div", { style: { color: "#5a6a8c", ...txt, marginTop: 5 } },
       res !== null ? (res === 0 ? "Plumps – versunken! " : res + (res === 1 ? " Sprung! " : " Sprünge! ")) : "",
       left > 0 ? "Belohnte Würfe heute: " + left + " (je Sprung 💰" + SKIP_PERLEN + ")" : "Für heute gibt es keine Perlen mehr – üben geht immer!",
       E("br", null), "Tipp: Wirf, wenn der Stein in der grünen Mitte ist."));
@@ -2201,14 +2201,14 @@ function quizFor(dateStr) {
 function quizCard(p, onQuiz) {
   const E = React.createElement, t = todayStr(), qz = quizFor(t);
   const done = p.quizDay === t, pick = done ? p.quizPick : -1, ok = done && pick === qz.ans;
-  return E("div", { style: { padding: 8, marginBottom: 8, background: done ? (ok ? "#06210f" : "#1a0d10") : "#0b1830", border: "1px solid " + (done ? (ok ? "#4ade8088" : "#f8717166") : "#38bdf866"), borderRadius: 5 } },
-    E("div", { style: { color: "#7dd3fc", fontSize: F(11), marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
-    E("div", { style: { color: "#e0f2fe", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } }, qz.q),
+  return E("div", { style: { padding: 8, marginBottom: 8, background: done ? (ok ? "#e4f6d8" : "#fde4da") : "#e2f1fa", border: "1px solid " + (done ? (ok ? "#2c7a4588" : "#b8362f66") : "#23709b66"), borderRadius: 12 } },
+    E("div", { style: { color: "#1f6f95", fontSize: F(11), marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
+    E("div", { style: { color: "#1d2c4d", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginBottom: 6 } }, qz.q),
     E("div", { style: { display: "flex", flexWrap: "wrap", gap: 5 } }, qz.opts.map((o, i) => {
-      const col = !done ? "#38bdf8" : i === qz.ans ? "#4ade80" : i === pick ? "#f87171" : "#334155";
-      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#06210f" : "#020c18", col), fontSize: F(10), padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
+      const col = !done ? "#23709b" : i === qz.ans ? "#2c7a45" : i === pick ? "#b8362f" : "#334155";
+      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#e4f6d8" : "#f6edd8", col), fontSize: F(10), padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
     })),
-    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 6, lineHeight: 1.8 } },
+    E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), marginTop: 6, lineHeight: 1.8 } },
       done ? (ok ? "Richtig! 💰" + QUIZ_REWARD + " gutgeschrieben. Morgen gibt es eine neue Frage." : "Leider falsch – richtig ist „" + qz.opts[qz.ans] + "“. Morgen gibt es eine neue Frage.") : "Ein Versuch pro Tag. Tipp: 📖 Seebuch und 🗺️ Atlas helfen!",
       E("br", null), "Richtige Antworten: " + (p.quizCount || 0)));
 }
@@ -4210,7 +4210,7 @@ const facingOf = (dir, old) => !dir.x && !dir.y ? old : Math.abs(dir.x) >= Math.
    dunkle Kontur in der Farbe des Körpers (nie reines Schwarz), runde Formen.
    Solange LOOK.on false ist, zeichnet das Spiel wie bisher. */
 const LOOK = {
-  on: false,
+  on: true,
   fx: null, // eigene Angriffseffekte im Kampf (nur in Stilproben)
   hour: null // feste Stunde zum Ausprobieren, sonst zählt die echte Uhrzeit
 };
@@ -4288,12 +4288,14 @@ const LOOK_ROOFS = ["#c8553d", "#b8483a", "#d06a43", "#a94b45"];
 
 /* Kachel, wie sie gemalt wird: Der Baumrand weicht am See dem Wasser und am Ausgang dem Weg */
 function lookTile(map, x, y) {
+  const out = x < 0 || y < 0 || x >= KW || y >= KH;
   x = Math.max(0, Math.min(KW - 1, x));
   y = Math.max(0, Math.min(KH - 1, y));
   const at = (a, b) => (map[b] || [])[a], t = map[y][x];
   // Ausgang am Ende eines Stegs: Der Steg läuft aus dem Bild hinaus
   const quay = (a, b) => at(a, b) === K_EXIT && [at(a, b - 1), at(a - 1, b), at(a + 1, b)].includes(K_DECK);
   if (quay(x, y) || t === T_TREE && quay(x, y - 1)) return K_DECK;
+  if (out && (t === K_WALL || t === K_ROCK)) return T_TREE;
   if (t !== T_TREE) return t;
   const near = [at(x, y - 1), at(x, y + 1), at(x - 1, y), at(x + 1, y)];
   if (near.includes(K_EXIT)) return T_PATH;
@@ -5310,11 +5312,12 @@ function drawLookPlayer(ctx, px, py, facing, moving, fr, gender) {
 
 /* ═══════════════════════════════════════════════════ SCHRIFT ═══
    Alle Größen wachsen mit der Einstellung "Schriftgröße" (--ts).
-   F(n)   Pixelschrift für Überschriften und Knöpfe
+   F(n)   runde Schrift für Überschriften und Knöpfe
    TXT(n) gut lesbare Schrift für Erklärungen, zum Einsetzen in style: { ...TXT(13) } */
-const F = n => `calc(${n}px * var(--ts, 1))`;
+const FT = n => `calc(${n}px * var(--ts, 1))`;
+const F = n => FT(Math.round(n * 12.8) / 10);
 const TXT_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
-const TXT = n => ({ fontFamily: TXT_FONT, fontSize: F(n), lineHeight: 1.45 });
+const TXT = n => ({ fontFamily: TXT_FONT, fontSize: FT(n), lineHeight: 1.45 });
 
 /* ═══════════════════════════════════════════════════ NEUER STIL: AQUARIUMMON ═══
    Alle blicken nach links, Fläche 120 × 96. Bewegliche Teile tragen eine Klasse:
@@ -8311,8 +8314,8 @@ function MonSprite({
 
 /* ═══════════════════════════════════════════════════ BEDIENELEMENTE AUF KARTEN ═══ */
 const HUD_TONES = {
-  land: { bg: "rgba(2,12,24,.85)", line: "#1e5a8a", col: "#7dd3fc" },
-  water: { bg: "rgba(2,20,36,.85)", line: "#0e7490", col: "#67e8f9" }
+  land: { bg: "rgba(255,250,236,.88)", line: "#233a63", col: "#1f6f95" },
+  water: { bg: "rgba(255,250,236,.88)", line: "#3a93a8", col: "#187a8c" }
 };
 const safe = (side, px) => `calc(env(safe-area-inset-${side}, 0px) + ${px}px)`;
 const PAD_BASE = 138;
@@ -8339,7 +8342,7 @@ function TouchPad({ tone = "land" }) {
   const stop = () => apply({ x: 0, y: 0 });
   const arrow = (lbl, on, pos) => React.createElement("span", {
     style: { position: "absolute", ...pos, width: size / 3, height: size / 3, display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: size * .15, color: on ? "#fde047" : t.col, background: on ? "rgba(253,224,71,.16)" : "transparent", borderRadius: 10 }
+      fontSize: size * .15, color: on ? "#a5660c" : t.col, background: on ? "rgba(253,224,71,.16)" : "transparent", borderRadius: 10 }
   }, lbl);
   const mid = size / 3;
   return React.createElement("div", {
@@ -8363,7 +8366,7 @@ function MenuButton({ onMenu, tone = "land" }) {
     onClick: onMenu,
     "data-menu": "",
     style: { position: "absolute", top: safe("top", 8), right: safe("right", 8), minHeight: 44, background: t.bg, border: "1px solid " + t.line, color: t.col,
-      fontSize: F(11), fontFamily: "inherit", padding: "8px 12px", borderRadius: 6, zIndex: 5 }
+      fontSize: F(11), fontFamily: "inherit", padding: "8px 12px", borderRadius: 13, zIndex: 5 }
   }, "📋 MENÜ");
 }
 /* Kasten oben links: Ort oder Name, Team, darunter Tageszeit und Wetter */
@@ -8375,15 +8378,15 @@ function HudBox({ title, titleCol, team, extra, sky, tone = "land" }) {
     const iv = setInterval(() => tick(n => n + 1), 30000);
     return () => clearInterval(iv);
   }, []);
-  const box = { background: t.bg, border: "1px solid " + t.line, borderRadius: 6, padding: "6px 9px" };
+  const box = { background: t.bg, border: "1px solid " + t.line, borderRadius: 13, padding: "6px 9px" };
   return React.createElement("div", {
     style: { position: "absolute", top: safe("top", 8), left: safe("left", 8), maxWidth: "calc(100% - 30px - 118px * var(--ts, 1))", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5, pointerEvents: "none", zIndex: 4 }
   }, React.createElement("div", { style: { ...box, display: "flex", flexWrap: "wrap", gap: "4px 6px", alignItems: "center" } },
-    title && React.createElement("span", { style: { color: titleCol || "#fbbf24", fontSize: F(11), lineHeight: 1.4, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, title),
-    React.createElement("span", { style: { display: "inline-flex", gap: 4 } }, team.map((m, i) => React.createElement("span", { key: i, style: { filter: `drop-shadow(0 0 3px ${m.color})`, opacity: m.hp > 0 ? 1 : .35 } },
+    title && React.createElement("span", { style: { color: titleCol || "#96590c", fontSize: F(11), lineHeight: 1.4, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, title),
+    React.createElement("span", { style: { display: "inline-flex", gap: 4 } }, team.map((m, i) => React.createElement("span", { key: i, style: { filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`, opacity: m.hp > 0 ? 1 : .35 } },
       React.createElement(MonSprite, { monKey: m.key, size: 22 })))),
     extra && React.createElement("span", { style: { ...TXT(13), color: t.col } }, extra)),
-    sky && React.createElement("div", { style: { ...box, padding: "3px 8px", ...TXT(12), color: "#e0f2fe" } }, skyLabel()));
+    sky && React.createElement("div", { style: { ...box, padding: "3px 8px", ...TXT(12), color: "#1d2c4d" } }, skyLabel()));
 }
 /* Kurze Meldung in der Kartenmitte */
 function MapMessage({ msg, tone = "land" }) {
@@ -8391,7 +8394,7 @@ function MapMessage({ msg, tone = "land" }) {
   return msg ? React.createElement("div", {
     role: "status",
     style: { position: "absolute", top: "30%", left: 0, right: 0, display: "flex", justifyContent: "center", padding: "0 14px", pointerEvents: "none", zIndex: 6 }
-  }, React.createElement("div", { style: { background: t.bg.replace(".85", ".94"), border: "1px solid " + t.line, padding: "10px 16px", color: "#e0f2fe", fontSize: F(12), lineHeight: 1.7, borderRadius: 6, textAlign: "center", maxWidth: 520 } }, msg)) : null;
+  }, React.createElement("div", { style: { background: t.bg.replace(".85", ".94"), border: "1px solid " + t.line, padding: "10px 16px", color: "#1d2c4d", fontSize: F(12), lineHeight: 1.7, borderRadius: 13, textAlign: "center", maxWidth: 520 } }, msg)) : null;
 }
 /* Kleine Legende gegenüber vom Steuerkreuz */
 function MapHints({ lines, tone = "land", bottom = 10 }) {
@@ -8399,19 +8402,19 @@ function MapHints({ lines, tone = "land", bottom = 10 }) {
   useInputMode();
   const t = HUD_TONES[tone];
   return React.createElement("div", {
-    style: { position: "absolute", bottom: safe("bottom", bottom), [side]: safe(side, 10), ...TXT(12), color: t.col, background: "rgba(2,12,24,.7)", borderRadius: 6, padding: "4px 8px", textAlign: side, maxWidth: padVisible() ? `calc(100% - ${padHeight() + 20}px)` : "60%", pointerEvents: "none", zIndex: 4 }
+    style: { position: "absolute", bottom: safe("bottom", bottom), [side]: safe(side, 10), ...TXT(12), color: t.col, background: "rgba(255,250,236,.73)", borderRadius: 13, padding: "4px 8px", textAlign: side, maxWidth: padVisible() ? `calc(100% - ${padHeight() + 20}px)` : "60%", pointerEvents: "none", zIndex: 4 }
   }, lines.map((l, i) => React.createElement("div", { key: i }, l)));
 }
 
 /* ═══════════════════════════════════════════════════ APP UND SPIELSTAND (Oberfläche) ═══ */
-const optBtn = (on = false) => ({ ...TXT(14), fontWeight: 600, minHeight: 42, padding: "6px 14px", borderRadius: 6, background: on ? "#0b3560" : "#041220", border: "1px solid " + (on ? "#38bdf8" : "#24425f"), color: on ? "#e0f2fe" : "#a3b8cc" });
+const optBtn = (on = false) => ({ ...TXT(14), fontWeight: 600, minHeight: 42, padding: "6px 14px", borderRadius: 13, background: on ? "#bfe4f8" : "#fffaf0", border: "1px solid " + (on ? "#23709b" : "#d9c49c"), color: on ? "#1d2c4d" : "#56647f" });
 
 function InstallInfo() {
   useApp();
   const E = React.createElement;
   if (!APP.possible()) return null;
   const inst = APP.installed();
-  return E("div", { style: { ...TXT(13), color: "#a3b8cc", padding: "10px 0" } },
+  return E("div", { style: { ...TXT(13), color: "#56647f", padding: "10px 0" } },
     inst ? "✓ AquariumMon läuft als App." : APP.prompt ? E("button", { onClick: () => { AUDIO.sfx("click"); APP.install(); }, style: optBtn(true) }, "📲 Als App installieren") :
       APP.ios() ? "Als App installieren: In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Die App startet mit einem eigenen Spielstand. Sichere deinen vorher unten und öffne ihn in der App." :
         "Als App installieren: Im Browser-Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.",
@@ -8476,22 +8479,22 @@ function TransferPanel({ save, onImport }) {
     check(await f.text());
   };
   const line = { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 7 };
-  const txt = { ...TXT(13), color: "#a3b8cc" };
-  if (found) return E("div", { style: { padding: 12, margin: "10px 0", background: "#041624", border: "1px solid #38bdf8", borderRadius: 6 } },
-    E("div", { style: { ...TXT(15), fontWeight: 600, color: "#e0f2fe" } }, "Diesen Spielstand laden?"),
-    E("div", { style: { ...TXT(14), color: "#7dd3fc", margin: "6px 0" } }, saveInfo(found)),
+  const txt = { ...TXT(13), color: "#56647f" };
+  if (found) return E("div", { style: { padding: 12, margin: "10px 0", background: "#fffaf0", border: "1px solid #23709b", borderRadius: 13 } },
+    E("div", { style: { ...TXT(15), fontWeight: 600, color: "#1d2c4d" } }, "Diesen Spielstand laden?"),
+    E("div", { style: { ...TXT(14), color: "#1f6f95", margin: "6px 0" } }, saveInfo(found)),
     save && E("div", { style: txt }, "Ersetzt deinen jetzigen: ", saveInfo(save), ". Er wird als vorheriger Spielstand aufgehoben."),
     E("div", { style: line },
       E("button", { onClick: () => { AUDIO.sfx("catch"); onImport(found); }, style: optBtn(true) }, "✓ Laden"),
       E("button", { onClick: () => { AUDIO.sfx("back"); setFound(null); }, style: optBtn() }, "Abbrechen")));
   return E("div", { style: { padding: "10px 0", textAlign: "left" } },
     save && E("div", null,
-      E("div", { style: { ...TXT(15), fontWeight: 600, color: "#e0f2fe" } }, "Sichern"),
+      E("div", { style: { ...TXT(15), fontWeight: 600, color: "#1d2c4d" } }, "Sichern"),
       E("div", { style: txt }, "Als Datei oder als Code für ein anderes Gerät."),
       E("div", { style: line },
         E("button", { onClick: saveFile, style: optBtn() }, "📤 Datei sichern"),
         E("button", { onClick: copy, style: optBtn() }, "📋 Code kopieren"))),
-    E("div", { style: { ...TXT(15), fontWeight: 600, color: "#e0f2fe", marginTop: save ? 14 : 0 } }, "Übernehmen"),
+    E("div", { style: { ...TXT(15), fontWeight: 600, color: "#1d2c4d", marginTop: save ? 14 : 0 } }, "Übernehmen"),
     E("div", { style: line },
       E("button", { onClick: () => { AUDIO.sfx("click"); fileRef.current.click(); }, style: optBtn() }, "📂 Datei öffnen"),
       E("button", { onClick: () => { AUDIO.sfx("click"); setNote(null); setOpen(!open); setCode(""); }, "aria-expanded": open, style: optBtn(open) }, "⌨️ Code einfügen"),
@@ -8499,9 +8502,9 @@ function TransferPanel({ save, onImport }) {
     E("input", { ref: fileRef, type: "file", accept: ".txt,text/plain", onChange: readFile, tabIndex: -1, "aria-label": "Spielstand-Datei", style: { display: "none" } }),
     open && E("div", { style: { marginTop: 8 } },
       E("textarea", { ref: codeRef, value: code, onChange: e => setCode(e.target.value), rows: 4, placeholder: "AQM1.…", "aria-label": "Spielstand-Code", spellCheck: false, autoCapitalize: "off",
-        style: { width: "100%", fontSize: 16, fontFamily: "monospace", background: "#020c18", color: "#e0f2fe", border: "1px solid #24425f", borderRadius: 6, padding: 8 } }),
+        style: { width: "100%", fontSize: 16, fontFamily: "monospace", background: "#f6edd8", color: "#1d2c4d", border: "1px solid #d9c49c", borderRadius: 13, padding: 8 } }),
       E("div", { style: line }, E("button", { onClick: () => { AUDIO.sfx("click"); check(code); }, disabled: !code.trim(), style: { ...optBtn(true), opacity: code.trim() ? 1 : .5 } }, "Code prüfen"))),
-    note && E("div", { role: "status", style: { ...TXT(14), marginTop: 8, color: note.ok ? "#4ade80" : "#fca5a5" } }, note.txt));
+    note && E("div", { role: "status", style: { ...TXT(14), marginTop: 8, color: note.ok ? "#2c7a45" : "#b8362f" } }, note.txt));
 }
 
 /* Eigenes Fenster für den Titelbildschirm */
@@ -8512,12 +8515,12 @@ function TransferDialog({ onImport, onClose }) {
   return React.createElement("div", {
     "data-layer": "",
     "data-scroll": "",
-    style: { position: "fixed", inset: 0, zIndex: 200, background: "rgba(2,12,24,.97)", overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center",
+    style: { position: "fixed", inset: 0, zIndex: 200, background: "rgba(255,250,236,1)", overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center",
       padding: `${safe("top", 14)} ${safe("right", 14)} ${safe("bottom", 14)} ${safe("left", 14)}` }
   }, React.createElement("div", { style: { width: "100%", maxWidth: 600 } },
     React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 } },
-      React.createElement("div", { style: { color: "#38bdf8", fontSize: F(13), lineHeight: 1.5 } }, "SPIELSTAND ÜBERTRAGEN"),
-      React.createElement("button", { onClick: () => { AUDIO.sfx("back"); onClose(); }, "data-back": "", "aria-label": "Schließen", style: { ...G("#041624", "#38bdf8"), ...TXT(18), padding: "4px 10px", minWidth: 44 } }, "✕")),
+      React.createElement("div", { style: { color: "#23709b", fontSize: F(13), lineHeight: 1.5 } }, "SPIELSTAND ÜBERTRAGEN"),
+      React.createElement("button", { onClick: () => { AUDIO.sfx("back"); onClose(); }, "data-back": "", "aria-label": "Schließen", style: { ...G("#fffaf0", "#23709b"), ...TXT(18), padding: "4px 10px", minWidth: 44 } }, "✕")),
     save !== undefined && React.createElement(TransferPanel, { save, onImport })));
 }
 
@@ -8532,16 +8535,21 @@ function CharacterScreen({
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
-    c.width = 100;
-    c.height = 110;
-    const ctx = c.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#041624";
-    ctx.fillRect(0, 0, 100, 110);
-    // simple ground
-    ctx.fillStyle = "#92400e";
-    ctx.fillRect(20, 88, 60, 4);
-    drawPlayer(ctx, 50, 80, "down", false, 0, gender);
+    c.width = 330;
+    c.height = 330;
+    const ctx = c.getContext("2d"), clock = makeClock();
+    let raf;
+    const loop = now => {
+      raf = requestAnimationFrame(loop);
+      const fr = clock(now).frame;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = lookGrad(ctx, 0, 0, 0, 330, "#bfe6f7", "#e9f7ee", "#9fd47e", "#6fb258");
+      ctx.fillRect(0, 0, 330, 330);
+      ctx.setTransform(5.6, 0, 0, 5.6, 165, 196);
+      drawLookPlayer(ctx, 0, 0, ["down", "right", "up", "left"][Math.floor(fr / 90) % 4], true, fr, gender);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
   }, [gender]);
   function submit() {
     const n = name.trim();
@@ -8551,33 +8559,21 @@ function CharacterScreen({
     }
     onDone(n, gender);
   }
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 70%,#062040,#020c18)",
-      textAlign: "center",
-      padding: 20,
-      gap: 14
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(17),
-      textShadow: "0 0 20px #0284c7",
       marginBottom: 4
     }
   }, "CHARAKTER ERSTELLEN"), /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
     style: {
-      border: "1px solid #1e5a8a",
-      borderRadius: 6,
-      imageRendering: "pixelated"
+      width: 150,
+      height: 150,
+      border: "2px solid #233a63",
+      borderRadius: 18
     }
   }), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -8593,14 +8589,14 @@ function CharacterScreen({
       setGender(g);
     },
     style: {
-      background: gender === g ? "#062040" : "#020c18",
-      border: `2px solid ${gender === g ? g === "f" ? "#f472b6" : "#38bdf8" : "#1e3a5a"}`,
-      color: gender === g ? g === "f" ? "#f9a8d4" : "#38bdf8" : "#8fa1b8",
-      fontFamily: "'Press Start 2P',monospace",
+      background: gender === g ? "#d6eefb" : "#f6edd8",
+      border: `2px solid ${gender === g ? g === "f" ? "#a8366f" : "#23709b" : "#d9c49c"}`,
+      color: gender === g ? g === "f" ? "#a8366f" : "#23709b" : "#66748f",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: F(12),
       padding: "8px 14px",
       cursor: "pointer",
-      borderRadius: 4
+      borderRadius: 11
     }
   }, g === "m" ? "♂ MÄNNLICH" : "♀ WEIBLICH"))), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -8611,7 +8607,7 @@ function CharacterScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
+      color: "#5a6a8c",
       fontSize: F(11)
     }
   }, "DEIN NAME (max 12 Zeichen)"), /*#__PURE__*/React.createElement("input", {
@@ -8622,10 +8618,10 @@ function CharacterScreen({
     maxLength: 12,
     autoFocus: true,
     style: {
-      background: "#041624",
-      border: "2px solid #1e5a8a",
-      color: "#e0f2fe",
-      fontFamily: "'Press Start 2P',monospace",
+      background: "#fffaf0",
+      border: "2px solid #233a63",
+      color: "#1d2c4d",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: 16,
       padding: "10px 16px",
       outline: "none",
@@ -8639,11 +8635,11 @@ function CharacterScreen({
       setErr("");
       setName(n => { const l = ["Marina", "Finn", "Nele", "Jonas", "Mila", "Luca", "Ronja", "Till"].filter(x => x !== n); return l[Math.floor(Math.random() * l.length)]; });
     },
-    style: { ...TXT(14), background: "none", border: "1px solid #24425f", borderRadius: 6, color: "#a3b8cc", padding: "6px 14px" }
+    style: { ...TXT(14), background: "none", border: "1px solid #d9c49c", borderRadius: 13, color: "#56647f", padding: "6px 14px" }
   }, "🎲 Name vorschlagen"), err && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#f87171",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#b8362f",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, err)), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
@@ -8653,14 +8649,14 @@ function CharacterScreen({
     },
     "data-primary": "",
     style: {
-      background: "#062040",
-      border: "2px solid #38bdf8",
-      color: "#38bdf8",
-      fontFamily: "'Press Start 2P',monospace",
+      background: "#d6eefb",
+      border: "2px solid #23709b",
+      color: "#23709b",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: F(13),
       padding: "12px 28px",
       cursor: "pointer",
-      boxShadow: "0 0 20px #0284c750",
+      boxShadow: "0 0 20px #3a93bf50",
       marginTop: 4,
       flex: "0 0 auto"
     }
@@ -8675,28 +8671,17 @@ function StarterScreen({
   const starters = ["karpfi", "barschi", "forellius"];
   const [sel, setSel] = useState(null);
   useAutoFocus();
-  return /*#__PURE__*/React.createElement("div", {
+  return /*#__PURE__*/React.createElement(LookPage, {
     "data-scroll": "",
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      background: "radial-gradient(ellipse at 50% 60%,#062040,#020c18)",
-      padding: 14,
-      gap: 12,
-      overflowY: "auto"
-    }
+    gap: 12
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "clamp(40px,8vw,70px)",
-      filter: "drop-shadow(0 0 15px #0284c7)"
+      filter: "drop-shadow(0 3px 3px rgba(48,40,92,.22))"
     }
   }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(13),
       textAlign: "center",
       lineHeight: 1.9,
@@ -8719,9 +8704,9 @@ function StarterScreen({
         setSel(k);
       },
       style: {
-        background: on ? "#062040" : "#041624",
-        border: `2px solid ${on ? mon.color : "#1e3a5a"}`,
-        borderRadius: 8,
+        background: on ? "#d6eefb" : "#fffaf0",
+        border: `2px solid ${on ? mon.color : "#d9c49c"}`,
+        borderRadius: 15,
         padding: "10px 8px",
         width: F(112),
         cursor: "pointer",
@@ -8734,20 +8719,20 @@ function StarterScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        filter: `drop-shadow(0 0 8px ${mon.color})`
+        filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
       }
     }, /*#__PURE__*/React.createElement(MonSprite, {
       monKey: k,
       size: 56
     })), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: mon.color,
+        color: lookInk(mon.color),
         fontSize: F(12)
       }
     }, mon.name), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#a3b3c7",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#56647f",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         lineHeight: 1.5,
         textAlign: "center"
       }
@@ -8762,10 +8747,10 @@ function StarterScreen({
     disabled: !sel,
     "data-primary": "",
     style: {
-      background: "#062040",
-      border: `2px solid ${sel ? "#4ade80" : "#1e3a5a"}`,
-      color: sel ? "#4ade80" : "#8fa1b8",
-      fontFamily: "'Press Start 2P',monospace",
+      background: "#d6eefb",
+      border: `2px solid ${sel ? "#2c7a45" : "#d9c49c"}`,
+      color: sel ? "#2c7a45" : "#66748f",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: F(13),
       padding: "12px 26px",
       cursor: sel ? "pointer" : "default",
@@ -8782,69 +8767,17 @@ function TitleScreen({
   onImport,
   savedName
 }) {
-  const [t, setT] = useState(0);
-  useEffect(() => {
-    const i = setInterval(() => setT(x => x + 1), 80);
-    return () => clearInterval(i);
-  }, []);
   useAutoFocus(savedName);
   const [transfer, setTransfer] = useState(false);
-  const blink = Math.floor(t / 7) % 2 === 0;
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      background: "radial-gradient(ellipse at 50% 75%,#062040,#020c18)",
-      position: "relative",
-      overflow: "hidden"
-    }
-  }, [...Array(10)].map((_, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      position: "absolute",
-      bottom: `${(t * .35 + i * 11) % 108}%`,
-      left: `${8 + i * 9}%`,
-      width: `${3 + i % 4}px`,
-      height: `${3 + i % 4}px`,
-      borderRadius: "50%",
-      border: "1px solid #1e6a9a",
-      opacity: .25
-    }
-  })), /*#__PURE__*/React.createElement("div", {
-    style: {
-      zIndex: 1,
-      textAlign: "center",
-      padding: "20px",
-      userSelect: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#7dd3fc",
-      fontSize: "clamp(16px,3.2vw,28px)",
-      letterSpacing: "3px",
-      marginBottom: "4px",
-      textShadow: "0 0 25px #0ea5e9"
-    }
-  }, "AQUARIUMMON"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#38bdf8",
-      fontSize: "clamp(30px,6.5vw,58px)",
-      marginBottom: "2px",
-      textShadow: "0 0 35px #0284c7"
-    }
-  }, "BODENSEE"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#7dd3fc",
-      fontSize: F(16),
-      marginBottom: "36px",
-      letterSpacing: "4px",
-      opacity: .75
-    }
-  }, "ABENTEUER"), /*#__PURE__*/React.createElement("div", {
+  const E = React.createElement, logo = (txt, size, col) => E("div", { style: { fontFamily: LOOK_FONT, fontSize: size, fontWeight: 600, lineHeight: 1.02, color: col, WebkitTextStroke: "calc(.17em) #1d2c4d", paintOrder: "stroke fill", letterSpacing: ".01em", filter: "drop-shadow(0 .07em 0 rgba(29,44,77,.55))" } }, txt);
+  const swim = (key, w, pos, flip, d) => E("div", { "aria-hidden": true, style: { position: "absolute", ...pos, animation: `monIdle 2.2s ease-in-out ${d}s infinite alternate`, zIndex: 0 } }, E(LookStand, { size: w }), E(MonSprite, { monKey: key, size: w, flip, idle: true }));
+  const w = Math.max(84, Math.min(230, window.innerWidth / 3.6, window.innerHeight / 3.4));
+  return E("div", {
+    style: { width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }
+  }, E(LookBackdrop), swim("karpfi", w, { left: "5%", bottom: "9%" }, true, 0), swim("hechtus", w * .92, { right: "5%", bottom: "13%" }, false, -.8), swim("eisvogi", w * .62, { right: "13%", top: "15%" }, false, -1.4),
+  E("div", {
+    style: { zIndex: 1, textAlign: "center", padding: 20, userSelect: "none", maxWidth: "100%" }
+  }, logo("AquariumMon", "clamp(40px, min(12.4vw, 15vh), 104px)", "#ffd257"), E("div", { style: { display: "inline-block", ...LOOK_PAPER, borderRadius: 999, color: "#1f6f95", fontSize: F(14), padding: "5px 18px", margin: "10px 0 26px" } }, "Bodensee-Abenteuer"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       flexDirection: "column",
@@ -8859,15 +8792,13 @@ function TitleScreen({
     },
     "data-primary": "",
     style: {
-      background: "#062040",
-      border: "1px solid #38bdf8",
-      color: "#38bdf8",
-      fontFamily: "'Press Start 2P',monospace",
+      ...LOOK_PAPER,
+      background: "linear-gradient(#d9f1ff,#7cc7f2)",
+      color: "#1d2c4d",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       padding: "14px 32px",
       fontSize: F(14),
-      cursor: "pointer",
-      boxShadow: "0 0 20px #0284c750",
-      opacity: blink ? 1 : .65
+      cursor: "pointer"
     }
   }, "▶ NEUES SPIEL"), savedName && /*#__PURE__*/React.createElement("button", {
     onClick: () => {
@@ -8878,10 +8809,10 @@ function TitleScreen({
     "data-primary": "",
     "data-autofocus": "",
     style: {
-      background: "#0a1a10",
-      border: "1px solid #4ade80",
-      color: "#4ade80",
-      fontFamily: "'Press Start 2P',monospace",
+      ...LOOK_PAPER,
+      background: "linear-gradient(#e6f9d6,#8fd47c)",
+      color: "#1d2c4d",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       padding: "10px 24px",
       fontSize: F(13),
       cursor: "pointer"
@@ -8892,13 +8823,16 @@ function TitleScreen({
       AUDIO.sfx("click");
       setTransfer(true);
     },
-    style: { ...TXT(14), background: "none", border: "1px solid #24425f", borderRadius: 6, color: "#a3b8cc", padding: "6px 14px", marginTop: 6 }
+    style: { ...TXT(14), background: "rgba(255,250,236,.92)", border: "2px solid #233a63", borderRadius: 13, color: "#1d2c4d", padding: "6px 14px", marginTop: 6 }
   }, "🔁 Spielstand übertragen")), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#93b4ff",
-      fontFamily: TXT_FONT, fontSize: F(13),
-      marginTop: "16px",
-      opacity: .7
+      display: "inline-block",
+      color: "#1d2c4d",
+      background: "rgba(255,250,236,.85)",
+      borderRadius: 999,
+      padding: "3px 12px",
+      fontFamily: TXT_FONT, fontSize: FT(13),
+      marginTop: "16px"
     }
   }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
 }
@@ -8944,13 +8878,14 @@ function DialogueScreen({
       height: "100%",
       display: "flex",
       flexDirection: "column",
-      background: "linear-gradient(180deg,#020c18,#041624)",
+      position: "relative",
+      isolation: "isolate",
       cursor: "pointer",
       padding: "16px",
       justifyContent: "flex-end",
       userSelect: "none"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, React.createElement("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, zIndex: -1 } }, React.createElement(LookBackdrop)), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
       display: "flex",
@@ -8961,18 +8896,26 @@ function DialogueScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "clamp(50px,10vw,90px)",
-      filter: "drop-shadow(0 0 15px #0284c7)"
+      ...LOOK_PAPER,
+      borderRadius: "50%",
+      width: "1.9em",
+      height: "1.9em",
+      display: "grid",
+      placeItems: "center",
+      lineHeight: 1,
+      fontSize: "clamp(56px,11vw,96px)"
     }
   }, ico), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#8fa8c4",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#1d2c4d",
+      background: "rgba(255,250,236,.85)",
+      borderRadius: 999,
+      padding: "2px 10px",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "[", state.idx + 1, "/", state.events.length, "]")), /*#__PURE__*/React.createElement("div", {
     style: {
-      border: "1px solid #1e5a8a",
-      background: "rgba(2,12,24,.97)",
+      ...LOOK_PAPER,
       padding: "16px 20px",
       maxWidth: "680px",
       margin: "0 auto",
@@ -8980,15 +8923,15 @@ function DialogueScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(13),
       marginBottom: "10px"
     }
   }, spkRaw === "PLAYER" ? playerGender === "f" ? "👧" : "👦" : ico, " ", spk), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#e0f2fe",
+      color: "#1d2c4d",
       fontFamily: TXT_FONT,
-      fontSize: F(18),
+      fontSize: FT(18),
       lineHeight: 1.55,
       minHeight: "5em"
     }
@@ -9000,7 +8943,7 @@ function DialogueScreen({
     style: {
       textAlign: "right",
       fontSize: F(11),
-      color: "#38bdf8",
+      color: "#23709b",
       marginTop: "8px",
       opacity: done ? 1 : 0
     }
@@ -9020,7 +8963,7 @@ function MiniMap({ dotRef, walox }) {
     }
   }, [walox]);
   return React.createElement("div", {
-    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "1px solid #1e5a8a", borderRadius: 4, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
+    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "1px solid #1e5a8a", borderRadius: 11, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
   }, React.createElement("canvas", { ref, width: MAP_W, height: MAP_H, style: { display: "block", width: "100%", imageRendering: "pixelated" } }),
     React.createElement("div", { ref: dotRef, style: { position: "absolute", width: 6, height: 6, margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#f87171", border: "1px solid #fff" } }));
 }
@@ -10790,7 +10733,7 @@ function Underwater3D({
     fontFamily: "inherit",
     minHeight: 40,
     padding: "6px 10px",
-    borderRadius: 6
+    borderRadius: 13
   };
   const turnBtn = { ...small, fontSize: 22, width: 52, height: 52, padding: 0 };
   const on = {
@@ -10868,7 +10811,7 @@ function ShopScreen({
     style: {
       position: "fixed",
       inset: 0,
-      background: "rgba(2,12,24,.96)",
+      background: "#fffaec",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
@@ -10879,19 +10822,19 @@ function ShopScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(15),
       marginTop: 6
     }
   }, "⚓ SEESTATION"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#4ade80",
+      color: "#2c7a45",
       fontSize: F(11),
       textAlign: "center"
     }
   }, "Dein Team ist vollständig geheilt!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fbbf24",
+      color: "#96590c",
       fontSize: F(13),
       marginTop: 4
     }
@@ -10902,11 +10845,11 @@ function ShopScreen({
         width: "100%",
         maxWidth: 600,
         padding: 7,
-        background: "#1f1405",
-        border: "1px solid #f59e0b88",
-        borderRadius: 5,
-        color: "#fbbf24",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        background: "#fff0c4",
+        border: "1px solid #d08a1c88",
+        borderRadius: 12,
+        color: "#96590c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         lineHeight: 1.8,
         textAlign: "center"
       }
@@ -10932,9 +10875,9 @@ function ShopScreen({
         alignItems: "center",
         gap: 10,
         padding: 9,
-        background: deal ? "#1a1306" : "#0a1420",
-        border: "1px solid " + (deal ? "#f59e0b" : "#1e3a5a"),
-        borderRadius: 5
+        background: deal ? "#fff0c4" : "#fffaf0",
+        border: "1px solid " + (deal ? "#d08a1c" : "#d9c49c"),
+        borderRadius: 12
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
@@ -10946,24 +10889,24 @@ function ShopScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#e0f2fe",
+        color: "#1d2c4d",
         fontSize: F(11)
       }
     }, it.name, " ", /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#94a3b8"
+        color: "#5a6a8c"
       }
     }, "(hast ", have, ")")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#a3b3c7",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#56647f",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 2
       }
     }, it.desc)), /*#__PURE__*/React.createElement("button", {
       onClick: () => onBuy(k),
       disabled: !can,
       style: {
-        ...G(can ? "#041a0c" : "#0a0a14", can ? "#4ade80" : "#8fa1b8"),
+        ...G(can ? "#e4f6d8" : "#efe6d2", can ? "#2c7a45" : "#66748f"),
         fontSize: F(10),
         padding: "6px 8px",
         opacity: can ? 1 : .5
@@ -10975,21 +10918,23 @@ function ShopScreen({
       onClose();
     },
     "data-back": "",
-    style: { ...G("#041624", "#38bdf8"), position: "sticky", bottom: 0, width: "100%", maxWidth: 600, flex: "0 0 auto", marginTop: 6, boxShadow: "0 0 0 12px rgb(2,12,24)" }
+    style: { ...G("#fffaf0", "#23709b"), position: "sticky", bottom: 0, width: "100%", maxWidth: 600, flex: "0 0 auto", marginTop: 6, boxShadow: "0 3px 0 #23709b, 0 0 0 14px #fffaec" }
   }, "← Zurück in die Stadt"));
 }
 
 /* ═══════════════════════════════════════════════════ MENU + DEX ═══ */
 const G = (bg, col, x = {}) => ({
   background: bg,
-  border: `1px solid ${col}`,
+  border: `2px solid ${col}`,
+  boxShadow: `0 3px 0 ${col}`,
   color: col,
-  fontFamily: "'Press Start 2P',monospace",
+  fontWeight: 600,
+  fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
   fontSize: F(12),
   padding: "10px 12px",
-  borderRadius: 5,
+  borderRadius: 12,
   cursor: "pointer",
-  lineHeight: 1.5,
+  lineHeight: 1.35,
   ...x
 });
 function MenuScreen({
@@ -11063,13 +11008,13 @@ function MenuScreen({
       if (e.key === "Escape") setNickEdit(null);
     },
     onKeyUp: e => e.stopPropagation(),
-    style: { width: 140, fontFamily: "inherit", fontSize: 16, background: "#020c18", color: "#e0f2fe", border: "1px solid #38bdf8", padding: "4px 6px" }
+    style: { width: 140, fontFamily: "inherit", fontSize: 16, background: "#f6edd8", color: "#1d2c4d", border: "1px solid #23709b", padding: "4px 6px" }
   }), React.createElement("button", {
     onClick: nickSave,
     title: "Spitzname speichern (leer = Artname)",
-    style: { ...G("#041a0c", "#4ade80"), fontSize: F(10), padding: "2px 4px" }
+    style: { ...G("#e4f6d8", "#2c7a45"), fontSize: F(10), padding: "2px 4px" }
   }, "✓")) : React.createElement("span", null, m.nick || m.name, m.nick ? React.createElement("span", {
-    style: { color: "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13) }
+    style: { color: "#56647f", fontFamily: TXT_FONT, fontSize: FT(13) }
   }, " (", m.name, ")") : null, " ", React.createElement("button", {
     onClick: () => setNickEdit({ loc, i, val: m.nick || "" }),
     title: "Spitzname vergeben",
@@ -11099,16 +11044,16 @@ function MenuScreen({
       setTab(id);
       if (bodyRef.current) bodyRef.current.scrollTop = 0;
     },
-    style: { background: tab === id ? "#0b3560" : "#041220", border: "1px solid " + (tab === id ? "#38bdf8" : "#24425f"), color: tab === id ? "#e0f2fe" : "#a3b8cc",
-      borderRadius: 6, padding: "5px 2px", minHeight: 48, position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }
+    style: { background: tab === id ? "#bfe4f8" : "#fffaf0", border: "1px solid " + (tab === id ? "#23709b" : "#d9c49c"), color: tab === id ? "#1d2c4d" : "#56647f",
+      borderRadius: 13, padding: "5px 2px", minHeight: 48, position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }
   }, React.createElement("span", { style: { fontSize: 18, lineHeight: 1.2 } }, ico), React.createElement("span", { style: { ...TXT(12), lineHeight: 1.2, fontWeight: 600 } }, lbl),
-    id === "ach" && achOpen(player).length > 0 && React.createElement("span", { title: "Belohnungen offen", style: { position: "absolute", top: 5, right: 7, width: 9, height: 9, borderRadius: "50%", background: "#f87171" } }));
+    id === "ach" && achOpen(player).length > 0 && React.createElement("span", { title: "Belohnungen offen", style: { position: "absolute", top: 5, right: 7, width: 9, height: 9, borderRadius: "50%", background: "#b8362f" } }));
   return React.createElement("div", {
     "data-layer": "",
     style: {
       position: "fixed",
       inset: 0,
-      background: "rgba(2,12,24,.97)",
+      background: "rgba(255,250,236,1)",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
@@ -11119,10 +11064,10 @@ function MenuScreen({
   }, React.createElement("div", {
     className: "amon-menu-head",
     style: { width: "100%", maxWidth: 640, display: "flex", alignItems: "center", gap: 8 }
-  }, React.createElement("div", { style: { flex: 1, minWidth: 0, color: "#38bdf8", fontSize: F(13), lineHeight: 1.4 } }, React.createElement("div", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, player.name),
-    titleOf(player) && React.createElement("div", { style: { ...TXT(12), color: "#fbbf24" } }, "🏷️ ", titleOf(player))), React.createElement("button", {
+  }, React.createElement("div", { style: { flex: 1, minWidth: 0, color: "#23709b", fontSize: F(13), lineHeight: 1.4 } }, React.createElement("div", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, player.name),
+    titleOf(player) && React.createElement("div", { style: { ...TXT(12), color: "#96590c" } }, "🏷️ ", titleOf(player))), React.createElement("button", {
     onClick: doSave,
-    style: { ...G(saved ? "#0a3018" : "#041a0c", "#4ade80"), ...TXT(14), fontWeight: 600 }
+    style: { ...G(saved ? "#e4f6d8" : "#e4f6d8", "#2c7a45"), ...TXT(14), fontWeight: 600 }
   }, saved ? "✓ Gespeichert" : "💾 Speichern"), React.createElement("button", {
     onClick: () => {
       AUDIO.sfx("back");
@@ -11130,7 +11075,7 @@ function MenuScreen({
     },
     "data-back": "",
     "aria-label": "Menü schließen",
-    style: { ...G("#041624", "#38bdf8"), ...TXT(18), padding: "4px 10px", minWidth: 44 }
+    style: { ...G("#fffaf0", "#23709b"), ...TXT(18), padding: "4px 10px", minWidth: 44 }
   }, "✕")), React.createElement("div", {
     role: "tablist",
     "data-tabs": "",
@@ -11149,16 +11094,16 @@ function MenuScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(11),
       textAlign: "center"
     }
   }, "AKTIVES TEAM (", player.team.length, "/3) — #1 startet den Kampf"), onTrain && React.createElement("div", {
-    style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", lineHeight: 1.8 }
+    style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", lineHeight: 1.8 }
   }, "🏋️ Training: +", TRAIN_XP, " EP für 💰", TRAIN_COST, " · heute noch ", Math.max(0, trainLeft(player)), "×"), /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "#041624",
-      border: "1px solid #0e2a4a",
+      background: "#fffaf0",
+      border: "1px solid #d6eefb",
       padding: 10
     }
   }, player.team.map((m, i) => {
@@ -11172,8 +11117,8 @@ function MenuScreen({
         gap: 8,
         marginBottom: 8,
         padding: i === 0 ? "4px" : "0",
-        background: i === 0 ? "#062040" : "transparent",
-        borderRadius: 4
+        background: i === 0 ? "#d6eefb" : "transparent",
+        borderRadius: 11
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -11186,7 +11131,7 @@ function MenuScreen({
       onClick: () => i > 0 && onReorder && onReorder(i, i - 1),
       disabled: i === 0,
       style: {
-        ...G("#0a1420", "#7dd3fc"),
+        ...G("#fffaf0", "#1f6f95"),
         fontSize: F(12),
         padding: "2px 5px",
         opacity: i === 0 ? .25 : 1,
@@ -11194,14 +11139,14 @@ function MenuScreen({
       }
     }, "▲"), /*#__PURE__*/React.createElement("span", {
       style: {
-        color: i === 0 ? "#fbbf24" : "#94a3b8",
+        color: i === 0 ? "#96590c" : "#5a6a8c",
         fontSize: F(11)
       }
     }, i + 1), /*#__PURE__*/React.createElement("button", {
       onClick: () => i < player.team.length - 1 && onReorder && onReorder(i, i + 1),
       disabled: i === player.team.length - 1,
       style: {
-        ...G("#0a1420", "#7dd3fc"),
+        ...G("#fffaf0", "#1f6f95"),
         fontSize: F(12),
         padding: "2px 5px",
         opacity: i === player.team.length - 1 ? .25 : 1,
@@ -11209,7 +11154,7 @@ function MenuScreen({
       }
     }, "▼")), /*#__PURE__*/React.createElement("div", {
       style: {
-        filter: (m.shiny ? SHINY_FILTER : "") + `drop-shadow(0 0 5px ${m.color})`
+        filter: (m.shiny ? SHINY_FILTER : "") + `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
       }
     }, /*#__PURE__*/React.createElement(MonSprite, {
       monKey: m.key,
@@ -11220,19 +11165,19 @@ function MenuScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: m.color,
+        color: lookInk(m.color),
         fontSize: F(11)
       }
     }, m.shiny ? "✨ " : "", nickEl("team", i, m), " ", /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#fbbf24"
+        color: "#96590c"
       }
     }, "Lv", m.level || 1), vetEl(m)), /*#__PURE__*/React.createElement("div", {
       style: {
         width: 88,
         height: 5,
-        background: "#0e1a2a",
-        borderRadius: 3,
+        background: "#d9d2c2",
+        borderRadius: 10,
         marginTop: 3,
         overflow: "hidden"
       }
@@ -11246,7 +11191,7 @@ function MenuScreen({
       style: {
         width: 88,
         height: 3,
-        background: "#0e1a2a",
+        background: "#d9d2c2",
         borderRadius: 2,
         marginTop: 2,
         overflow: "hidden"
@@ -11255,12 +11200,12 @@ function MenuScreen({
       style: {
         height: "100%",
         width: `${pct}%`,
-        background: "#a78bfa"
+        background: "#5a4ab8"
       }
     })), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 2
       }
     }, m.hp, "/", m.maxHp, "HP · A", m.atk, " D", m.def, " · ", nxt ? `${m.xp}/${nxt}XP` : "MAX")), /*#__PURE__*/React.createElement("div", {
@@ -11272,7 +11217,7 @@ function MenuScreen({
     }, EVO[m.key] && (m.level || 1) >= MAXLV && /*#__PURE__*/React.createElement("button", {
       onClick: () => onEvolve && onEvolve("team", i),
       style: {
-        ...G("#12082a", "#c084fc"),
+        ...G("#eee4fb", "#7040b4"),
         fontSize: F(10),
         padding: "5px 6px"
       }
@@ -11281,7 +11226,7 @@ function MenuScreen({
       disabled: trainLeft(player) <= 0 || (player.perlen || 0) < TRAIN_COST,
       title: "Training: +" + TRAIN_XP + " EP für 💰" + TRAIN_COST + " (noch " + Math.max(0, trainLeft(player)) + "× heute)",
       style: {
-        ...G("#04121f", "#fbbf24"),
+        ...G("#fffaf0", "#96590c"),
         fontSize: F(10),
         padding: "5px 6px",
         opacity: trainLeft(player) <= 0 || (player.perlen || 0) < TRAIN_COST ? .35 : 1
@@ -11289,34 +11234,34 @@ function MenuScreen({
     }, "🏋️ 💰", TRAIN_COST), player.team.length > 1 && /*#__PURE__*/React.createElement("button", {
       onClick: () => onToBox && onToBox(i),
       style: {
-        ...G("#1a0a0a", "#f87171"),
+        ...G("#fde4da", "#b8362f"),
         fontSize: F(10),
         padding: "5px 6px"
       }
     }, "↓ Box")));
   })), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(11),
       textAlign: "center"
     }
   }, "BOX (", (player.box || []).length, "/", BOX_MAX, ")"), (player.box || []).length > 1 && React.createElement("div", {
     style: { display: "flex", gap: 5, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }
-  }, React.createElement("span", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13) } }, "Sortieren:"), BOX_SORTS.map(([id, lbl]) => React.createElement("button", {
+  }, React.createElement("span", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13) } }, "Sortieren:"), BOX_SORTS.map(([id, lbl]) => React.createElement("button", {
     key: id,
     onClick: () => { setRelIdx(null); setNickEdit(null); onSortBox && onSortBox(id); },
-    style: { ...G("#020c18", "#7dd3fc"), fontSize: F(10), padding: "4px 6px" }
+    style: { ...G("#f6edd8", "#1f6f95"), fontSize: F(10), padding: "4px 6px" }
   }, lbl))), /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "#041624",
-      border: "1px solid #0e2a4a",
+      background: "#fffaf0",
+      border: "1px solid #d6eefb",
       padding: 10,
       minHeight: 30
     }
   }, (player.box || []).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#66748f",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       textAlign: "center"
     }
   }, "Keine Aquariummon in der Box."), (player.box || []).map((m, i) => /*#__PURE__*/React.createElement("div", {
@@ -11329,7 +11274,7 @@ function MenuScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      filter: (m.shiny ? SHINY_FILTER : "") + `drop-shadow(0 0 4px ${m.color})`
+      filter: (m.shiny ? SHINY_FILTER : "") + `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
     monKey: m.key,
@@ -11340,17 +11285,17 @@ function MenuScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: m.color,
+      color: lookInk(m.color),
       fontSize: F(11)
     }
   }, m.shiny ? "✨ " : "", nickEl("box", i, m), " ", /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#fbbf24"
+      color: "#96590c"
     }
   }, "Lv", m.level || 1), vetEl(m)), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#5a6a8c",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       marginTop: 2
     }
   }, m.hp, "/", m.maxHp, "HP · A", m.atk, " D", m.def)), /*#__PURE__*/React.createElement("div", {
@@ -11362,7 +11307,7 @@ function MenuScreen({
   }, EVO[m.key] && (m.level || 1) >= MAXLV && /*#__PURE__*/React.createElement("button", {
     onClick: () => onEvolve && onEvolve("box", i),
     style: {
-      ...G("#12082a", "#c084fc"),
+      ...G("#eee4fb", "#7040b4"),
       fontSize: F(10),
       padding: "5px 6px"
     }
@@ -11370,7 +11315,7 @@ function MenuScreen({
     onClick: () => player.team.length < 3 && onToTeam && onToTeam(i),
     disabled: player.team.length >= 3,
     style: {
-      ...G("#041a0c", "#4ade80"),
+      ...G("#e4f6d8", "#2c7a45"),
       fontSize: F(10),
       padding: "5px 6px",
       opacity: player.team.length >= 3 ? .4 : 1
@@ -11381,21 +11326,21 @@ function MenuScreen({
       setRelIdx(null);
     },
     style: {
-      ...G("#2a0808", "#f87171"),
+      ...G("#fde4da", "#b8362f"),
       fontSize: F(10),
       padding: "5px 6px"
     }
   }, "Sicher?") : /*#__PURE__*/React.createElement("button", {
     onClick: () => setRelIdx(i),
     style: {
-      ...G("#1a0a0a", "#fb923c"),
+      ...G("#fde4da", "#96590c"),
       fontSize: F(10),
       padding: "5px 6px"
     }
   }, "✕ Frei"))))), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#66748f",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       textAlign: "center"
     }
   }, "🎣 ", player.rods, " Angelwürfe · Team max 3 · Box max ", BOX_MAX)), tab === "items" && /*#__PURE__*/React.createElement("div", {
@@ -11405,23 +11350,23 @@ function MenuScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fbbf24",
+      color: "#96590c",
       fontSize: F(12),
       textAlign: "center",
       marginBottom: 8
     }
   }, "💰 ", player.perlen || 0, " Perlen · 🎣 ", player.rods || 0, " Würfe"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#86efac",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#2c7a45",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       textAlign: "center",
       marginBottom: 8,
       lineHeight: 1.8
     }
   }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), planCard(player, onPlan), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), bottleCard(player), React.createElement(SkipGame, { player, onThrow: onSkip }), onDig && React.createElement(ShellGame, { player, onDig }), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#66748f",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       textAlign: "center",
       padding: 12
     }
@@ -11444,9 +11389,9 @@ function MenuScreen({
       style: {
         padding: 8,
         marginBottom: 7,
-        background: "#0f1409",
-        border: "1px solid #3f3a14",
-        borderRadius: 5
+        background: "#e4f6d8",
+        border: "1px solid #fff0c4",
+        borderRadius: 12
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -11464,13 +11409,13 @@ function MenuScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: it.key ? "#67e8f9" : "#fbbf24",
+        color: it.key ? "#187a8c" : "#96590c",
         fontSize: F(11)
       }
     }, it.name, it.key ? "" : ` ×${n}`), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#b5aea9",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#66748f",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 2
       }
     }, it.desc)), it.healAll && /*#__PURE__*/React.createElement("button", {
@@ -11478,7 +11423,7 @@ function MenuScreen({
       disabled: !player.team.some(m => m.hp > 0 && m.hp < m.maxHp),
       title: player.team.some(m => m.hp > 0 && m.hp < m.maxHp) ? "" : "Niemand braucht Heilung.",
       style: {
-        ...G("#141004", "#fbbf24"),
+        ...G("#fff3cf", "#96590c"),
         fontSize: F(10),
         padding: "5px 7px",
         opacity: player.team.some(m => m.hp > 0 && m.hp < m.maxHp) ? 1 : .4
@@ -11486,7 +11431,7 @@ function MenuScreen({
     }, "Benutzen"), it.rods && /*#__PURE__*/React.createElement("button", {
       onClick: () => onUseItem && onUseItem(k, 0),
       style: {
-        ...G("#141004", "#fbbf24"),
+        ...G("#fff3cf", "#96590c"),
         fontSize: F(10),
         padding: "5px 7px"
       }
@@ -11499,8 +11444,8 @@ function MenuScreen({
       }
     }, targets.length === 0 && /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#b5aea9",
-        fontFamily: TXT_FONT, fontSize: F(13)
+        color: "#66748f",
+        fontFamily: TXT_FONT, fontSize: FT(13)
       }
     }, it.heal ? "Niemand braucht Heilung." : "Niemand ist K.O."), targets.map(({
       m,
@@ -11509,7 +11454,7 @@ function MenuScreen({
       key: i,
       onClick: () => onUseItem && onUseItem(k, i),
       style: {
-        ...G("#0a1420", "#7dd3fc"),
+        ...G("#fffaf0", "#1f6f95"),
         display: "flex",
         alignItems: "center",
         gap: 4,
@@ -11521,8 +11466,8 @@ function MenuScreen({
       size: 16
     }), m.hp, "/", m.maxHp))), it.catchBonus && /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#b5aea9",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#66748f",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 4
       }
     }, "Nur im Kampf gegen wilde Aquariummon."));
@@ -11533,28 +11478,28 @@ function MenuScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(11),
       textAlign: "center",
       marginBottom: 3
     }
   }, "SEEBUCH — ", BASE_KEYS.filter(k => caught.includes(k)).length, "/", BASE_KEYS.length, " gefangen"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#5a6a8c",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       textAlign: "center",
       marginBottom: 8
     }
   }, "Entwicklungen: ", EVOLVED_KEYS.filter(k => caught.includes(k)).length, "/", EVOLVED_KEYS.length, " freigeschaltet · ✨ Schillernde: ", player.shinyCount || 0, " · 🎯 Fänge: ", player.catchTotal || 0, isWeekend() ? /*#__PURE__*/React.createElement("div", {
-    style: { color: "#f0abfc", marginTop: 3 }
+    style: { color: "#a8366f", marginTop: 3 }
   }, "✨ Wochenend-Glück: heute doppelte Chance auf Schillernde!") : null), (() => {
     const cnt = dexCount(player);
     const got = player.dexRewards || [];
     const nxt = DEX_MILESTONES.find(m => !got.includes(m.n));
     return /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#fcd34d",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#96590c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         textAlign: "center",
         marginBottom: 8,
         lineHeight: 1.8
@@ -11580,7 +11525,7 @@ function MenuScreen({
         setDexOpen(null);
       },
       style: {
-        ...G(dexFilter === id ? "#062040" : "#020c18", dexFilter === id ? "#38bdf8" : "#8fa1b8"),
+        ...G(dexFilter === id ? "#d6eefb" : "#f6edd8", dexFilter === id ? "#23709b" : "#66748f"),
         fontSize: F(10),
         padding: "5px 7px"
       }
@@ -11590,8 +11535,8 @@ function MenuScreen({
     const list = BASE_KEYS.filter(k => dexFilter === "gefangen" ? caught.includes(k) : dexFilter === "fehlt" ? !caught.includes(k) : dexFilter === "jetzt" ? now.includes(k) : dexFilter === "wunsch" ? (player.wishList || []).includes(k) : true);
     return list.length ? null : /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#a3b3c7",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#56647f",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         textAlign: "center",
         padding: 10,
         lineHeight: 1.8
@@ -11622,9 +11567,9 @@ function MenuScreen({
       style: {
         flexWrap: "wrap",
         cursor: "pointer",
-        background: isCaught ? "#041828" : "#0a0e16",
-        border: `1px solid ${isCaught ? mon.color + "55" : "#1e293b"}`,
-        borderRadius: 6,
+        background: isCaught ? "#e2f1fa" : "#efe6d2",
+        border: `1px solid ${isCaught ? mon.color + "55" : "#d9d2c2"}`,
+        borderRadius: 13,
         padding: 7,
         display: "flex",
         alignItems: "center",
@@ -11644,7 +11589,7 @@ function MenuScreen({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        filter: isCaught ? `drop-shadow(0 0 5px ${mon.color})` : "brightness(0) opacity(0.45)"
+        filter: isCaught ? `drop-shadow(0 2px 2px rgba(48,40,92,.22))` : "brightness(0) opacity(0.45)"
       }
     }, isSeen ? /*#__PURE__*/React.createElement(MonSprite, {
       monKey: k,
@@ -11652,28 +11597,28 @@ function MenuScreen({
     }) : /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 26,
-        color: "#8fa1b8"
+        color: "#66748f"
       }
     }, "❓")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: isCaught ? mon.color : "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(13)
+        color: isCaught ? lookInk(mon.color) : "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(13)
       }
     }, isSeen ? mon.name : "???"), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(12),
+        color: "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(12),
         textAlign: "center",
         lineHeight: 1.4
       }
     }, isCaught ? `HP${mon.maxHp} A${mon.atk} D${mon.def}` : isSeen ? "gesichtet" : "unbekannt"), dexNowKeys().includes(k) && /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#fbbf24",
-        fontFamily: TXT_FONT, fontSize: F(12)
+        color: "#96590c",
+        fontFamily: TXT_FONT, fontSize: FT(12)
       }
     }, "⏳ jetzt unterwegs")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: eCaught ? "#c084fc" : "#8fa1b8",
+        color: eCaught ? "#7040b4" : "#66748f",
         fontSize: F(13)
       }
     }, "➜"), /*#__PURE__*/React.createElement("div", {
@@ -11690,7 +11635,7 @@ function MenuScreen({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        filter: eCaught ? `drop-shadow(0 0 6px ${emon.color})` : "brightness(0) opacity(0.4)"
+        filter: eCaught ? `drop-shadow(0 2px 2px rgba(48,40,92,.22))` : "brightness(0) opacity(0.4)"
       }
     }, eCaught ? /*#__PURE__*/React.createElement(MonSprite, {
       monKey: ek,
@@ -11698,17 +11643,17 @@ function MenuScreen({
     }) : /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 26,
-        color: "#8fa1b8"
+        color: "#66748f"
       }
     }, "✨")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: eCaught ? emon.color : "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(13)
+        color: eCaught ? lookInk(emon.color) : "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(13)
       }
     }, eCaught ? emon.name : "???"), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(12),
+        color: "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(12),
         textAlign: "center",
         lineHeight: 1.4
       }
@@ -11717,9 +11662,9 @@ function MenuScreen({
         flexBasis: "100%",
         marginTop: 4,
         paddingTop: 6,
-        borderTop: "1px solid #1e3a5a",
-        color: "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        borderTop: "1px solid #d9c49c",
+        color: "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         lineHeight: 1.9
       }
     }, isCaught ? (DEX_INFO[k] || "") : isSeen ? "Gesichtet – fang es, um den Steckbrief freizuschalten." : "Noch nie gesichtet.", /*#__PURE__*/React.createElement("br", null), "Fundorte: ", isSeen ? dexLocations(k).join(" · ") || "unbekannt" : "???", (MONS[k].catch || 0) > 0 && isCaught ? ` · Fangrate ${MONS[k].catch}%` : "", isCaught && ((player.catchLog || {})[k] || 0) > 0 ? " · Gefangen: " + player.catchLog[k] + "×" : "", isCaught && (player.fishRecords || {})[k] ? " · 📏 Angelrekord: " + fmtCm(player.fishRecords[k]) : "", !isCaught && onWish && (() => {
@@ -11727,7 +11672,7 @@ function MenuScreen({
       const on = wl.includes(k);
       const full = !on && wl.length >= WISH_MAX;
       return React.createElement("div", { style: { marginTop: 6 } },
-        React.createElement("button", { disabled: full, onClick: e => { e.stopPropagation(); AUDIO.sfx("click"); onWish(k); }, style: { ...G(on ? "#2a0a14" : "#062040", on ? "#fb7185" : full ? "#8fa1b8" : "#38bdf8"), fontSize: F(10), padding: "5px 8px", opacity: full ? .5 : 1 } }, on ? "📌 Von der Merkliste nehmen" : full ? "📌 Merkliste voll (" + WISH_MAX + ")" : "📌 Auf die Merkliste"));
+        React.createElement("button", { disabled: full, onClick: e => { e.stopPropagation(); AUDIO.sfx("click"); onWish(k); }, style: { ...G(on ? "#fde4da" : "#d6eefb", on ? "#b8362f" : full ? "#66748f" : "#23709b"), fontSize: F(10), padding: "5px 8px", opacity: full ? .5 : 1 } }, on ? "📌 Von der Merkliste nehmen" : full ? "📌 Merkliste voll (" + WISH_MAX + ")" : "📌 Auf die Merkliste"));
     })()));
   })), (() => {
     const wCaught = caught.includes("walox");
@@ -11736,16 +11681,16 @@ function MenuScreen({
       style: {
         marginTop: 10,
         padding: 10,
-        borderRadius: 6,
-        background: wCaught ? "#06212a" : "#0a0e16",
-        border: `1px solid ${wCaught ? "#22d3ee" : "#155e75"}`,
+        borderRadius: 13,
+        background: wCaught ? "#e2f1fa" : "#efe6d2",
+        border: `1px solid ${wCaught ? "#187a8c" : "#155e75"}`,
         display: "flex",
         alignItems: "center",
         gap: 12
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        filter: wCaught ? "drop-shadow(0 0 10px #22d3ee)" : "brightness(.3) opacity(.6)"
+        filter: wCaught ? "drop-shadow(0 3px 3px rgba(48,40,92,.22))" : "brightness(.3) opacity(.6)"
       }
     }, /*#__PURE__*/React.createElement(MonSprite, {
       monKey: "walox",
@@ -11756,18 +11701,18 @@ function MenuScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: wCaught ? "#22d3ee" : "#94a3b8",
+        color: wCaught ? "#187a8c" : "#5a6a8c",
         fontSize: F(12)
       }
     }, "★ ", wCaught ? "Walox" : "???", " ", /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#a3b3c7",
-        fontFamily: TXT_FONT, fontSize: F(13)
+        color: "#56647f",
+        fontFamily: TXT_FONT, fontSize: FT(13)
       }
     }, "Legendär")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 3,
         lineHeight: 1.6
       }
@@ -11779,15 +11724,15 @@ function MenuScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(11),
       textAlign: "center",
       marginBottom: 8
     }
   }, "KÖDER-SAMMLUNG — ", baits.length, "/", Object.keys(BAITS).length), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#66748f",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       textAlign: "center",
       marginBottom: 10
     }
@@ -11802,9 +11747,9 @@ function MenuScreen({
         gap: 10,
         marginBottom: 7,
         padding: 8,
-        background: have ? "#041624" : "#0a0e16",
-        border: `1px solid ${have ? b.col + "55" : "#1e293b"}`,
-        borderRadius: 5,
+        background: have ? "#fffaf0" : "#efe6d2",
+        border: `1px solid ${have ? b.col + "55" : "#d9d2c2"}`,
+        borderRadius: 12,
         opacity: have ? 1 : .5
       }
     }, /*#__PURE__*/React.createElement("div", {
@@ -11818,18 +11763,18 @@ function MenuScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: have ? b.col : "#94a3b8",
+        color: have ? b.col : "#5a6a8c",
         fontSize: F(11)
       }
     }, have ? b.name : "???"), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 2
       }
     }, have ? `+${b.bonus}% Fang · von ${b.by}` : `besiege ${b.by}`)), have && /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#4ade80",
+        color: "#2c7a45",
         fontSize: F(13)
       }
     }, "✓"));
@@ -11838,14 +11783,14 @@ function MenuScreen({
     const E = React.createElement;
     let last = "";
     return E("div", { style: { width: "100%", maxWidth: 600 } },
-      E("div", { style: { color: "#fbbf24", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "📔 ABENTEUER-TAGEBUCH"),
-      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, J.length ? "Die letzten " + J.length + " Erlebnisse am See (höchstens " + JOURNAL_MAX + ")." : "Noch leer – fang neue Aquariummon, besiege Arenen und sammle Erfolge, dann füllen sich die Seiten."),
+      E("div", { style: { color: "#96590c", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "📔 ABENTEUER-TAGEBUCH"),
+      E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, J.length ? "Die letzten " + J.length + " Erlebnisse am See (höchstens " + JOURNAL_MAX + ")." : "Noch leer – fang neue Aquariummon, besiege Arenen und sammle Erfolge, dann füllen sich die Seiten."),
       J.map((e, i) => {
         const head = e.d !== last;
         last = e.d;
         return E(React.Fragment, { key: i },
-          head && E("div", { style: { color: "#7dd3fc", fontFamily: TXT_FONT, fontSize: F(13), margin: "8px 0 4px", borderBottom: "1px solid #1e293b", paddingBottom: 3 } }, "📅 ", fmtDay(e.d)),
-          E("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: "4px 6px", color: "#cbd5e1", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.6 } },
+          head && E("div", { style: { color: "#1f6f95", fontFamily: TXT_FONT, fontSize: FT(13), margin: "8px 0 4px", borderBottom: "1px solid #d9d2c2", paddingBottom: 3 } }, "📅 ", fmtDay(e.d)),
+          E("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: "4px 6px", color: "#3f4d6b", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.6 } },
             E("span", { style: { fontSize: 14 } }, e.ico), E("span", null, e.t)));
       }));
   })(), tab === "ach" && (() => {
@@ -11853,58 +11798,58 @@ function MenuScreen({
     const open = achOpen(player);
     const claimed = player.achClaimed || [];
     return React.createElement("div", { style: { width: "100%", maxWidth: 600 } },
-      React.createElement("div", { style: { color: "#fbbf24", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "ERFOLGE — ", got.length, "/", ACHIEVEMENTS.length),
-      React.createElement("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "💰 Jeder Erfolg bringt ", ACH_REWARD, " Perlen.", open.length ? " Offen: " + open.length + " (" + open.length * ACH_REWARD + " Perlen)" : " Alle Belohnungen abgeholt."),
-      (() => { const nx = achNext(player); return nx && React.createElement("div", { style: { color: "#7dd3fc", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🎯 Fast geschafft: ", nx.a.ico, " ", nx.a.name, " (", nx.pr[0], "/", nx.pr[1], ")"); })(),
+      React.createElement("div", { style: { color: "#96590c", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "ERFOLGE — ", got.length, "/", ACHIEVEMENTS.length),
+      React.createElement("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "💰 Jeder Erfolg bringt ", ACH_REWARD, " Perlen.", open.length ? " Offen: " + open.length + " (" + open.length * ACH_REWARD + " Perlen)" : " Alle Belohnungen abgeholt."),
+      (() => { const nx = achNext(player); return nx && React.createElement("div", { style: { color: "#1f6f95", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🎯 Fast geschafft: ", nx.a.ico, " ", nx.a.name, " (", nx.pr[0], "/", nx.pr[1], ")"); })(),
       open.length > 1 && onClaimAch && React.createElement("div", { style: { textAlign: "center", marginBottom: 8 } },
-        React.createElement("button", { onClick: () => onClaimAch(open), style: { ...G("#1f1405", "#fbbf24"), fontSize: F(10), padding: "6px 10px" } }, "💰 Alle abholen (+", open.length * ACH_REWARD, ")")),
+        React.createElement("button", { onClick: () => onClaimAch(open), style: { ...G("#fff0c4", "#96590c"), fontSize: F(10), padding: "6px 10px" } }, "💰 Alle abholen (+", open.length * ACH_REWARD, ")")),
       ACHIEVEMENTS.map(a => {
         const on = got.includes(a.id);
-        return React.createElement("div", { key: a.id, style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 7, padding: 8, background: on ? "#141004" : "#0a0e16", border: `1px solid ${on ? "#fbbf2455" : "#1e293b"}`, borderRadius: 5, opacity: on ? 1 : .55 } },
+        return React.createElement("div", { key: a.id, style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 7, padding: 8, background: on ? "#fff3cf" : "#efe6d2", border: `1px solid ${on ? "#96590c55" : "#d9d2c2"}`, borderRadius: 12, opacity: on ? 1 : .55 } },
           React.createElement("div", { style: { fontSize: 22, filter: on ? "none" : "grayscale(1) opacity(.5)" } }, on ? a.ico : "🔒"),
           React.createElement("div", { style: { flex: 1 } },
-            React.createElement("div", { style: { color: on ? "#fbbf24" : "#94a3b8", fontSize: F(11) } }, a.name),
-            React.createElement("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 2 } }, a.desc),
-            on && onTitle && React.createElement("button", { onClick: () => { AUDIO.sfx("click"); onTitle(player.title === a.id ? "" : a.id); }, title: player.title === a.id ? "Titel ablegen" : "Als Ehrentitel tragen", style: { ...G(player.title === a.id ? "#1f1405" : "#0a0e16", player.title === a.id ? "#fbbf24" : "#a3b3c7"), fontSize: F(10), padding: "3px 6px", marginTop: 4 } }, player.title === a.id ? "🏷️ Dein Titel ✓" : "🏷️ Als Titel tragen"),
+            React.createElement("div", { style: { color: on ? "#96590c" : "#5a6a8c", fontSize: F(11) } }, a.name),
+            React.createElement("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), marginTop: 2 } }, a.desc),
+            on && onTitle && React.createElement("button", { onClick: () => { AUDIO.sfx("click"); onTitle(player.title === a.id ? "" : a.id); }, title: player.title === a.id ? "Titel ablegen" : "Als Ehrentitel tragen", style: { ...G(player.title === a.id ? "#fff0c4" : "#efe6d2", player.title === a.id ? "#96590c" : "#56647f"), fontSize: F(10), padding: "3px 6px", marginTop: 4 } }, player.title === a.id ? "🏷️ Dein Titel ✓" : "🏷️ Als Titel tragen"),
             !on && (() => { const pr = achProgress(player, a.id); return pr && React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5, marginTop: 4 } },
-              React.createElement("div", { style: { flex: 1, height: 4, background: "#1e293b", borderRadius: 2, overflow: "hidden" } },
-                React.createElement("div", { style: { width: (pr[0] / pr[1] * 100) + "%", height: "100%", background: "#38bdf8" } })),
-              React.createElement("span", { style: { color: "#7dd3fc", fontFamily: TXT_FONT, fontSize: F(13) } }, pr[0], "/", pr[1])); })()),
-          on && !claimed.includes(a.id) && onClaimAch ? React.createElement("button", { onClick: () => onClaimAch([a.id]), style: { ...G("#1f1405", "#fbbf24"), fontSize: F(10), padding: "5px 7px" } }, "+", ACH_REWARD, " 💰") : on && React.createElement("span", { style: { color: "#4ade80", fontSize: F(13) } }, "✓"));
+              React.createElement("div", { style: { flex: 1, height: 4, background: "#d9d2c2", borderRadius: 2, overflow: "hidden" } },
+                React.createElement("div", { style: { width: (pr[0] / pr[1] * 100) + "%", height: "100%", background: "#23709b" } })),
+              React.createElement("span", { style: { color: "#1f6f95", fontFamily: TXT_FONT, fontSize: FT(13) } }, pr[0], "/", pr[1])); })()),
+          on && !claimed.includes(a.id) && onClaimAch ? React.createElement("button", { onClick: () => onClaimAch([a.id]), style: { ...G("#fff0c4", "#96590c"), fontSize: F(10), padding: "5px 7px" } }, "+", ACH_REWARD, " 💰") : on && React.createElement("span", { style: { color: "#2c7a45", fontSize: F(13) } }, "✓"));
       }));
   })(), tab === "atlas" && (() => {
     const E = React.createElement;
     return E("div", { style: { width: "100%", maxWidth: 600 } },
-      E("div", { style: { color: "#38bdf8", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "BODENSEE-ATLAS"),
-      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 4 } }, "Orte, Wahrzeichen und die Aquariummon, die dort leben."),
-      E("div", { style: { color: "#86efac", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8 } }, "🧭 Wahrzeichen entdeckt: ", LANDMARK_IDS.filter(id => (player.landmarks || []).includes(id)).length, "/", LANDMARKS_TOTAL, " – geh in den Städten nah heran!"),
-      E("div", { style: { color: "#93c5fd", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weatherNow().ico, " Wetter-Gäste (", weatherNow().name, "): ", weatherGuests().length ? weatherGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : weatherNow().id === "schnee" ? "keine – dafür größere Fänge beim Angeln (+10 %)" : "keine"),
-      E("div", { style: { color: "#fcd34d", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (TIME_ICO[dayPhase().name] || "") + " Tageszeit-Gäste (" + dayPhase().name + "): ", timeGuests().length ? timeGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : "tagsüber keine – abends, nachts und morgens schauen!"),
-      E("div", { style: { color: "#e9d5ff", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (() => { const mp = moonPhase(); return mp.ico + " Mond: " + mp.name + (mp.full ? " – in der Dämmerung und nachts sind alle Tageszeit-Gäste unterwegs!" : " · nächster Vollmond in " + mp.daysToFull + (mp.daysToFull === 1 ? " Tag" : " Tagen") + " (dann nachts alle Tageszeit-Gäste)"); })()),
-      E("div", { style: { color: isWeekend() ? "#f0abfc" : "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weekendText()),
-      E("div", { style: { color: "#7dd3fc", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🔮 Wetterbericht: ", [0, 1, 2, 3].map(i => { const d = new Date(Date.now() + i * 3 * 3600 * 1000); const w = weatherNow(d); return (i === 0 ? "jetzt" : Math.floor(d.getHours() / 3) * 3 + " Uhr") + " " + w.ico + " " + w.name; }).join("  ·  ")),
+      E("div", { style: { color: "#23709b", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "BODENSEE-ATLAS"),
+      E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 4 } }, "Orte, Wahrzeichen und die Aquariummon, die dort leben."),
+      E("div", { style: { color: "#2c7a45", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8 } }, "🧭 Wahrzeichen entdeckt: ", LANDMARK_IDS.filter(id => (player.landmarks || []).includes(id)).length, "/", LANDMARKS_TOTAL, " – geh in den Städten nah heran!"),
+      E("div", { style: { color: "#2f5fae", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weatherNow().ico, " Wetter-Gäste (", weatherNow().name, "): ", weatherGuests().length ? weatherGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : weatherNow().id === "schnee" ? "keine – dafür größere Fänge beim Angeln (+10 %)" : "keine"),
+      E("div", { style: { color: "#96590c", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (TIME_ICO[dayPhase().name] || "") + " Tageszeit-Gäste (" + dayPhase().name + "): ", timeGuests().length ? timeGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : "tagsüber keine – abends, nachts und morgens schauen!"),
+      E("div", { style: { color: "#7040b4", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (() => { const mp = moonPhase(); return mp.ico + " Mond: " + mp.name + (mp.full ? " – in der Dämmerung und nachts sind alle Tageszeit-Gäste unterwegs!" : " · nächster Vollmond in " + mp.daysToFull + (mp.daysToFull === 1 ? " Tag" : " Tagen") + " (dann nachts alle Tageszeit-Gäste)"); })()),
+      E("div", { style: { color: isWeekend() ? "#a8366f" : "#56647f", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weekendText()),
+      E("div", { style: { color: "#1f6f95", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🔮 Wetterbericht: ", [0, 1, 2, 3].map(i => { const d = new Date(Date.now() + i * 3 * 3600 * 1000); const w = weatherNow(d); return (i === 0 ? "jetzt" : Math.floor(d.getHours() / 3) * 3 + " Uhr") + " " + w.ico + " " + w.name; }).join("  ·  ")),
       CITIES.map(c => {
         const marks = cityMarks(c.id).map(m => m.label).filter(Boolean);
         const bk = c.bait ? BAITS[c.bait] : null;
         const won = bk ? baits.includes(c.bait) : false;
-        return E("div", { key: c.id, style: { marginBottom: 8, padding: 8, background: "#041624", border: "1px solid #38bdf855", borderRadius: 5 } },
+        return E("div", { key: c.id, style: { marginBottom: 8, padding: 8, background: "#fffaf0", border: "1px solid #23709b55", borderRadius: 12 } },
           E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
-            E("span", { style: { color: "#38bdf8", fontSize: F(11) } }, "📍 ", c.name,
-              onFerry && ferryOk(player, c) && (here === c.id ? E("span", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginLeft: 6 } }, "(du bist hier)") : E("button", {
+            E("span", { style: { color: "#23709b", fontSize: F(11) } }, "📍 ", c.name,
+              onFerry && ferryOk(player, c) && (here === c.id ? E("span", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), marginLeft: 6 } }, "(du bist hier)") : E("button", {
                 onClick: () => onFerry(c.id),
                 disabled: (player.perlen || 0) < ferryCost(player, c),
                 title: "Mit der Fähre nach " + c.name,
-                style: { ...G("#04121f", "#38bdf8"), fontSize: F(10), padding: "3px 5px", marginLeft: 6, opacity: (player.perlen || 0) < ferryCost(player, c) ? .4 : 1 }
+                style: { ...G("#fffaf0", "#23709b"), fontSize: F(10), padding: "3px 5px", marginLeft: 6, opacity: (player.perlen || 0) < ferryCost(player, c) ? .4 : 1 }
               }, "⛴️ Fähre ", ferryCost(player, c) ? "💰" + ferryCost(player, c) : "gratis")),
               onHome && ferryOk(player, c) && E("button", {
                 onClick: () => { AUDIO.sfx("click"); onHome(player.homeCity === c.id ? "" : c.id); },
                 title: player.homeCity === c.id ? "Heimathafen aufgeben" : "Zum Heimathafen machen",
-                style: { ...G(player.homeCity === c.id ? "#1f1405" : "#04121f", player.homeCity === c.id ? "#fbbf24" : "#94a3b8"), fontSize: F(10), padding: "3px 5px", marginLeft: 4 }
+                style: { ...G(player.homeCity === c.id ? "#fff0c4" : "#fffaf0", player.homeCity === c.id ? "#96590c" : "#5a6a8c"), fontSize: F(10), padding: "3px 5px", marginLeft: 4 }
               }, player.homeCity === c.id ? "🏠 Heimathafen" : "🏠")),
-            bk ? E("span", { style: { color: won ? "#4ade80" : "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13) } }, won ? bk.ico + " " + bk.name + " ✓" + (((player.arenaWins || {})[c.id] || 0) > 0 ? " · 🏟️ " + player.arenaWins[c.id] + " Siege" : "") + (rematchReady(player, c.id) ? " · Revanche-Bonus 💰" + REMATCH_BONUS : "") : "Boss: " + c.boss.name) : E("span", { style: { color: "#f87171", fontFamily: TXT_FONT, fontSize: F(13) } }, "Rivale: " + c.boss.name)),
-          cityMarks(c.id).length > 0 && E("div", { style: { color: "#fbbf24", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 4, lineHeight: 1.8 } }, "🏛️ ", cityMarks(c.id).map(m => ((player.landmarks || []).includes(c.id + ":" + m.kind) ? "✓ " : "❓ ") + ((player.landmarks || []).includes(c.id + ":" + m.kind) ? m.label : "???")).join(" · ")),
-          cityMarks(c.id).filter(m => (player.landmarks || []).includes(c.id + ":" + m.kind) && LANDMARK_FACTS[c.id + ":" + m.kind]).map(m => E("div", { key: m.kind, style: { color: "#a5b4fc", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 4, lineHeight: 1.8 } }, "💡 ", m.label, ": ", LANDMARK_FACTS[c.id + ":" + m.kind])),
-          E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 4, lineHeight: 1.8 } }, "Wild: ", c.wild.map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")));
+            bk ? E("span", { style: { color: won ? "#2c7a45" : "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13) } }, won ? bk.ico + " " + bk.name + " ✓" + (((player.arenaWins || {})[c.id] || 0) > 0 ? " · 🏟️ " + player.arenaWins[c.id] + " Siege" : "") + (rematchReady(player, c.id) ? " · Revanche-Bonus 💰" + REMATCH_BONUS : "") : "Boss: " + c.boss.name) : E("span", { style: { color: "#b8362f", fontFamily: TXT_FONT, fontSize: FT(13) } }, "Rivale: " + c.boss.name)),
+          cityMarks(c.id).length > 0 && E("div", { style: { color: "#96590c", fontFamily: TXT_FONT, fontSize: FT(13), marginTop: 4, lineHeight: 1.8 } }, "🏛️ ", cityMarks(c.id).map(m => ((player.landmarks || []).includes(c.id + ":" + m.kind) ? "✓ " : "❓ ") + ((player.landmarks || []).includes(c.id + ":" + m.kind) ? m.label : "???")).join(" · ")),
+          cityMarks(c.id).filter(m => (player.landmarks || []).includes(c.id + ":" + m.kind) && LANDMARK_FACTS[c.id + ":" + m.kind]).map(m => E("div", { key: m.kind, style: { color: "#5a4ab8", fontFamily: TXT_FONT, fontSize: FT(13), marginTop: 4, lineHeight: 1.8 } }, "💡 ", m.label, ": ", LANDMARK_FACTS[c.id + ":" + m.kind])),
+          E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), marginTop: 4, lineHeight: 1.8 } }, "Wild: ", c.wild.map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")));
       }));
   })(), tab === "opts" && React.createElement(OptionsTab, {
     player, onImport, set, musicOn, sfxOn, vol, onFast, playJuke, jukeNow,
@@ -11936,11 +11881,11 @@ function OptionsTab({ player, onImport, set, musicOn, sfxOn, vol, onFast, playJu
     onClick: () => { fn(); AUDIO.sfx("click"); },
     style: optBtn(on)
   }, lbl);
-  const row = (title, help, ...kids) => E("div", { style: { padding: "10px 0", borderBottom: "1px solid #12304a" } },
-    E("div", { style: { ...TXT(15), fontWeight: 600, color: "#e0f2fe" } }, title),
-    help && E("div", { style: { ...TXT(13), color: "#94a3b8" } }, help),
+  const row = (title, help, ...kids) => E("div", { style: { padding: "10px 0", borderBottom: "1px solid #e2f1fa" } },
+    E("div", { style: { ...TXT(15), fontWeight: 600, color: "#1d2c4d" } }, title),
+    help && E("div", { style: { ...TXT(13), color: "#5a6a8c" } }, help),
     E("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 7 } }, ...kids));
-  const head = t => E("div", { style: { color: "#7dd3fc", fontSize: F(12), marginTop: 14 } }, t);
+  const head = t => E("div", { style: { color: "#1f6f95", fontSize: F(12), marginTop: 14 } }, t);
   const pick = (k, list) => list.map(([v, lbl]) => choice(set[k] === v, lbl, () => SETTINGS.set(k, v)));
   const heard = (player.jukebox || []).length;
   return E("div", { style: { width: "100%", maxWidth: 600 } },
@@ -11951,7 +11896,7 @@ function OptionsTab({ player, onImport, set, musicOn, sfxOn, vol, onFast, playJu
     row("Seite", null, ...pick("padSide", [["left", "Links"], ["right", "Rechts"]])),
     row("Größe", null, ...pick("padSize", [[1, "Normal"], [1.3, "Groß"]])),
     row("Kampftempo", null, choice(!player.battleFast, "Normal", () => onFast(false)), choice(!!player.battleFast, "Schnell", () => onFast(true))),
-    E("div", { style: { ...TXT(13), color: "#a3b8cc", padding: "10px 0" } },
+    E("div", { style: { ...TXT(13), color: "#56647f", padding: "10px 0" } },
       E("div", null, "👆 Touch: Steuerkreuz, oder Finger auf die Karte halten – die Figur läuft dorthin."),
       E("div", null, "⌨️ Tastatur: Pfeile oder WASD laufen und wählen aus, Enter bestätigt, Esc öffnet das Menü und geht zurück."),
       E("div", null, "🎮 Gamepad: Stick oder Steuerkreuz, A bestätigt, B geht zurück, Start öffnet das Menü, LB/RB wechseln den Reiter.")),
@@ -11963,16 +11908,16 @@ function OptionsTab({ player, onImport, set, musicOn, sfxOn, vol, onFast, playJu
       ...JUKEBOX.map(([k, lbl, ok]) => {
         const open = ok(player);
         return E("button", { key: k, disabled: !open || !musicOn, onClick: () => playJuke(k),
-          style: { ...TXT(14), minHeight: 42, padding: "6px 12px", borderRadius: 6, background: jukeNow === k ? "#1e1240" : "#041220", border: "1px solid " + (jukeNow === k ? "#c4b5fd" : "#24425f"), color: jukeNow === k ? "#c4b5fd" : "#a3b8cc", opacity: open && musicOn ? 1 : .5 }
+          style: { ...TXT(14), minHeight: 42, padding: "6px 12px", borderRadius: 13, background: jukeNow === k ? "#eee4fb" : "#fffaf0", border: "1px solid " + (jukeNow === k ? "#5a35a0" : "#d9c49c"), color: jukeNow === k ? "#5a35a0" : "#56647f", opacity: open && musicOn ? 1 : .5 }
         }, open ? (jukeNow === k ? "▶ " : "") + lbl : "🔒 ???");
       })),
     head("SPIELSTAND"),
     E(TransferPanel, { save: { ...player, owX: OW.pos.x, owY: OW.pos.y, owFacing: OW.facing }, onImport }),
     APP.possible() && head("APP"),
     E(InstallInfo),
-    E("div", { style: { ...TXT(13), color: "#a3b3c7", textAlign: "center", marginTop: 14 } }, "AquariumMon ", VERSION_LABEL, " · ",
+    E("div", { style: { ...TXT(13), color: "#56647f", textAlign: "center", marginTop: 14 } }, "AquariumMon ", VERSION_LABEL, " · ",
       // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
-      E("a", { href: "https://maofoso.github.io/aquariummon/datenschutz.html", target: "_blank", rel: "noopener", style: { display: "inline-block", color: "#7dd3fc", padding: 10 } }, "Datenschutz")));
+      E("a", { href: "https://maofoso.github.io/aquariummon/datenschutz.html", target: "_blank", rel: "noopener", style: { display: "inline-block", color: "#1f6f95", padding: 10 } }, "Datenschutz")));
 }
 
 /* ═══════════════════════════════════════════════════ FISHING ═══ */
@@ -12076,38 +12021,26 @@ function FishingScreen({
       }
     }
   }
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      background: "linear-gradient(180deg,#020c18,#041a2e 60%,#031220)",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      padding: "20px",
-      textAlign: "center",
-      gap: "14px"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(15)
     }
   }, "🎣 ANGELN — ", city.name.toUpperCase()), baitBonus > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#a3e635",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#4f7a1c",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "🪝 Köder aktiv: +", Math.round(baitBonus * 0.35), "% Fangzone"), weatherNow().id !== "klar" && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#93c5fd",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#2f5fae",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, weatherNow().ico, " ", weatherNow().name, weatherNow().id === "regen" ? ": Fangzone +6 %, Wetter-Gäste beißen" : weatherNow().id === "nebel" ? ": Wetter-Gäste beißen" : weatherNow().id === "schnee" ? ": Winterfische – Fänge 10 % größer" : ""), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(13),
       textAlign: "center",
       minHeight: "22px"
@@ -12121,10 +12054,10 @@ function FishingScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
-      height: 30,
-      background: "#020c18",
-      border: "1px solid #0e4a7a",
-      borderRadius: 4,
+      height: 40,
+      background: "linear-gradient(#a7e3ea,#3fa3cf 60%,#2b83b8)",
+      border: "2px solid #233a63",
+      borderRadius: 14,
       position: "relative",
       overflow: "hidden"
     }
@@ -12135,35 +12068,35 @@ function FishingScreen({
       bottom: 0,
       left: `${zoneS}%`,
       width: `${zoneE - zoneS}%`,
-      background: "rgba(0,230,118,.22)",
-      borderLeft: "2px solid #00e676",
-      borderRight: "2px solid #00e676"
+      background: "linear-gradient(#c9f59a,#6cc24a)",
+      borderLeft: "2px solid #2c7a45",
+      borderRight: "2px solid #2c7a45"
     }
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: 3,
       bottom: 3,
-      width: 6,
-      marginLeft: -3,
+      width: 12,
+      marginLeft: -6,
       left: `${pos}%`,
-      background: "#fbbf24",
-      borderRadius: 2,
-      boxShadow: "0 0 8px #f59e0b"
+      background: "#fffdf5",
+      border: "2px solid #233a63",
+      borderRadius: 5
     }
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       justifyContent: "space-between",
       marginTop: 3,
-      color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#66748f",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, /*#__PURE__*/React.createElement("span", null, "Treffer:", hits, "/2"), /*#__PURE__*/React.createElement("span", null, "Versuche:", misses, "/3"))), phase === "idle" && /*#__PURE__*/React.createElement("button", {
     onClick: cast,
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80", {
+      ...G("#e4f6d8", "#2c7a45", {
         padding: "12px 24px",
         fontSize: F(13)
       })
@@ -12172,10 +12105,10 @@ function FishingScreen({
     onClick: pull,
     "data-primary": "",
     style: {
-      ...G("#041a10", "#00e676", {
+      ...G("#e4f6d8", "#2c7a45", {
         padding: "12px 24px",
         fontSize: F(13),
-        boxShadow: "0 0 12px #00e67640"
+        boxShadow: "0 0 12px #2c7a4540"
       })
     }
   }, "⚡ JETZT ZIEHEN!"), phase === "result" && caught && /*#__PURE__*/React.createElement("div", {
@@ -12188,7 +12121,7 @@ function FishingScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      filter: `drop-shadow(0 0 20px ${MONS[caught].color})`,
+      filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`,
       animation: "monIdle 1.5s ease-in-out infinite alternate"
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
@@ -12196,25 +12129,25 @@ function FishingScreen({
     size: 110
   })), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#4ade80",
+      color: "#2c7a45",
       fontSize: F(15)
     }
   }, MONS[caught].name, " gefangen!"), (() => {
     const old = records[caught] || 0, isRec = size > old;
     return /*#__PURE__*/React.createElement("div", {
       style: {
-        color: isRec ? "#fbbf24" : "#94a3b8",
+        color: isRec ? "#96590c" : "#5a6a8c",
         fontSize: F(11),
         lineHeight: 1.8
       }
     }, "📏 ", fmtCm(size), isRec ? (old ? " · 🏆 NEUER REKORD! (vorher " + fmtCm(old) + ")" : " · 🏆 Erster Rekord!") : " · Rekord: " + fmtCm(old), misses === 0 ? /*#__PURE__*/React.createElement("div", {
-      style: { color: "#4ade80", fontFamily: TXT_FONT, fontSize: F(13) }
+      style: { color: "#2c7a45", fontFamily: TXT_FONT, fontSize: FT(13) }
     }, "Fehlerfrei gezogen: Größenbonus!") : null);
   })(), /*#__PURE__*/React.createElement("button", {
     onClick: () => onCaught(caught, size, misses === 0),
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80"),
+      ...G("#e4f6d8", "#2c7a45"),
       marginTop: 6
     }
   }, "→ Zum Team")), phase === "result" && !caught && /*#__PURE__*/React.createElement("div", {
@@ -12231,16 +12164,16 @@ function FishingScreen({
   }, "🌊"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setPhase("idle"),
     "data-primary": "",
-    style: G("#041624", "#38bdf8")
+    style: G("#fffaf0", "#23709b")
   }, "↺ Nochmal")), phase === "idle" && React.createElement("div", {
-    style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", lineHeight: 1.9, maxWidth: 420 }
+    style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", lineHeight: 1.9, maxWidth: 420 }
   }, "🎣 Hier beißen gerade: ", [...new Set(fishPoolFor(city))].map(k => caughtKeys.includes(k) ? "✓ " + MONS[k].name : seenKeys.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")), (phase === "idle" || phase === "result") && React.createElement("div", {
-    style: { color: streak > 0 ? "#4ade80" : "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", lineHeight: 1.8 }
+    style: { color: streak > 0 ? "#2c7a45" : "#56647f", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", lineHeight: 1.8 }
   }, "🎯 Fehlerfrei-Serie: ", streak, " · Rekord: ", streakBest, phase === "idle" ? " · nächster fehlerfreier Fang: 💰+" + streakBonus(streak + 1) : ""), phase !== "result" && /*#__PURE__*/React.createElement("button", {
     onClick: onBack,
     "data-back": "",
     style: {
-      ...G("#0a0a14", "#8fa1b8"),
+      ...G("#efe6d2", "#66748f"),
       marginTop: "auto"
     }
   }, "← Zurück"));
@@ -12649,24 +12582,93 @@ function lookPaintLake(c, W, H, name) {
   pad(W * .94, H * .52, 24 * u, false);
   pad(W * .86, H * .56, 15 * u, true);
 }
-function LookBackdrop() {
+/* Tiefer See: Lichtstrahlen, Felsen, Wasserpflanzen */
+function lookPaintDeep(c, W, H) {
+  const u = Math.max(.7, Math.min(W, H) / 420), g = H * .6;
+  c.fillStyle = lookGrad(c, 0, 0, 0, H, "#5fd0e0", "#2c97c4", "#1d63a4", "#183f7c", "#142b5c");
+  c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 7; i++) { const x = W * (i / 6 - .05), w = (18 + lookRnd(i, 81) * 40) * u; lookShape(c, lookGrad(c, 0, 0, 0, H * .62, "rgba(190,250,255,.26)", "rgba(120,220,255,0)"), null, 0, lookPoly([[x, -5], [x + w, -5], [x + w * 1.8 + W * .14, H * .62], [x + W * .1, H * .62]])); }
+  c.globalCompositeOperation = "source-over";
+  // ferne Hügel unter Wasser
+  [["#2a7fb4", .30, 30], ["#23699f", .36, 24], ["#1d5488", .43, 20]].forEach(([col, y, a], n) => lookShape(c, col, null, 0, k => { k.moveTo(-5, H); for (let x = -5; x <= W + 8; x += 8) k.lineTo(x, H * y - (Math.sin(x / (70 * u) + n * 2) * .5 + Math.sin(x / (29 * u) + n)) * a * u * .5); k.lineTo(W + 8, H); k.closePath(); }));
+  const rock = (x, y, r, sd) => {
+    const p = []; for (let i = 0; i <= 8; i++) { const a = Math.PI + i * Math.PI / 8, q = r * (.82 + lookRnd(i, sd) * .3); p.push([x + Math.cos(a) * q * 1.25, y + Math.sin(a) * q]); }
+    lookShape(c, lookGrad(c, x - r, y - r, x + r, y, "#8fb4c8", "#567fa4", "#345480"), "#1d3560", 1.8 * u, lookPoly(p));
+    lookShape(c, "rgba(230,250,255,.35)", null, 0, lookOval(x - r * .4, y - r * .62, r * .34, r * .13, -.4));
+    for (let i = 0; i < 6; i++) lookShape(c, "#6fbf7a", null, 0, lookOval(x + (lookRnd(i, sd, 2) - .5) * r * 1.6, y - r * (.7 + lookRnd(i, sd, 3) * .2), r * .16, r * .08));
+  };
+  rock(W * .06, H * .47, 34 * u, 4); rock(W * .17, H * .485, 20 * u, 9); rock(W * .97, H * .6, 44 * u, 5); rock(W * .84, H * .615, 22 * u, 2);
+  // Grund mit Kieseln und Muscheln
+  lookShape(c, lookGrad(c, 0, g, 0, H, "#b9b48c", "#7f8f86", "#3f5a78"), null, 0, k => { k.moveTo(-5, H); for (let x = -5; x <= W + 8; x += 8) k.lineTo(x, g + 14 * u - Math.sin(x / (60 * u)) * 8 * u); k.lineTo(W + 8, H); k.closePath(); });
+  for (let i = 0; i < 60; i++) { const t = lookRnd(i, 91); lookShape(c, ["#e2d9b4", "#8fa6a8", "#5f7a90", "#f1dcc0"][i % 4], "rgba(29,53,96,.45)", .8 * u, lookOval(lookRnd(i, 92) * W, g + 26 * u + t * (H - g), (2 + lookRnd(i, 93) * 4) * u * (.7 + t), (1.4 + lookRnd(i, 93) * 2.4) * u * (.7 + t))); }
+}
+/* Arena: Ränge mit Publikum, Banner, davor das Wasserbecken */
+function lookPaintArena(c, W, H) {
+  const u = Math.max(.7, Math.min(W, H) / 420), hz = H * .3, line = "#4b3a55";
+  c.fillStyle = lookGrad(c, 0, 0, 0, hz, "#fff0cc", "#ffd9a0", "#f7b98a");
+  c.fillRect(0, 0, W, hz + 4);
+  const rows = 5, rh = hz * .15;
+  for (let r = 0; r < rows; r++) {
+    const y = hz * .3 + r * rh;
+    lookShape(c, lookGrad(c, 0, y, 0, y + rh, ["#c98a6a", "#b87560", "#a96558", "#985850", "#874c4a"][r], "#7a4048"), line, 1 * u, lookBox(-4, y, W + 8, rh + 2, 0));
+    const step = 15 * u;
+    for (let i = -1; i * step < W + step; i++) {
+      const x = i * step + (r & 1) * step / 2 + (lookRnd(i, r) - .5) * 4 * u, q = 4.7 * u, col = ["#e8506a", "#4f86d8", "#ffd257", "#4fae72", "#9a6fd8", "#fff3dc", "#ef8a4a"][Math.floor(lookRnd(i, r, 2) * 7)];
+      lookShape(c, col, line, .9 * u, k => { k.moveTo(x - q * 1.2, y + rh * .3); k.quadraticCurveTo(x, y - rh * .5, x + q * 1.2, y + rh * .3); k.closePath(); });
+      lookShape(c, ["#f8cfa6", "#e2ab7c", "#b97c54", "#ffdfc0"][Math.floor(lookRnd(i, r, 3) * 4)], line, .9 * u, lookOval(x, y - rh * .34, q * .82));
+      lookShape(c, ["#5a3a22", "#2f2a3a", "#c98a3a", "#8a3a2c"][Math.floor(lookRnd(i, r, 4) * 4)], null, 0, k => { k.arc(x, y - rh * .4, q * .84, Math.PI, 0); k.closePath(); });
+    }
+  }
+  for (const f of [.12, .5, .88]) {
+    const x = W * f, w = 20 * u, y0 = -4, y1 = hz * .62, col = f === .5 ? "#3b74cf" : "#d8483c";
+    lookShape(c, lookGrad(c, x - w, 0, x + w, 0, lookMix(col, "#ffffff", .25), col, lookMix(col, "#2a1430", .3)), line, 1.6 * u, lookPoly([[x - w, y0], [x + w, y0], [x + w, y1], [x, y1 - 12 * u], [x - w, y1]]));
+    lookShape(c, "#ffd257", line, 1.2 * u, lookOval(x, hz * .28, 11 * u));
+    lookShape(c, null, "#8a3a2c", 2.6 * u, k => { k.moveTo(x - 5 * u, hz * .28 - 5 * u); k.lineTo(x + 5 * u, hz * .28 + 5 * u); k.moveTo(x + 5 * u, hz * .28 - 5 * u); k.lineTo(x - 5 * u, hz * .28 + 5 * u); });
+  }
+  // Brüstung und Becken
+  lookShape(c, lookGrad(c, 0, hz - 8 * u, 0, hz + 12 * u, "#fff6e4", "#e2cfae", "#b89d86"), line, 1.6 * u, lookBox(-4, hz - 6 * u, W + 8, 18 * u, 0));
+  for (let x = 0; x < W; x += 34 * u) lookShape(c, null, "rgba(75,58,85,.35)", 1 * u, k => { k.moveTo(x, hz - 5 * u); k.lineTo(x, hz + 11 * u); });
+  const y = hz + 13 * u;
+  c.fillStyle = lookGrad(c, 0, y, 0, H, "#a7eef0", "#4fc3dc", "#2b93c4", "#1f6aa8");
+  c.fillRect(0, y, W, H - y);
+  c.strokeStyle = "rgba(255,255,255,.2)";
+  c.lineWidth = 2.2 * u;
+  for (let i = 0; i < 9; i++) { const q = y + Math.pow(i / 9, 1.7) * (H - y); c.beginPath(); c.moveTo(0, q); c.lineTo(W, q); c.stroke(); }
+  for (let i = -10; i <= 10; i++) { c.beginPath(); c.moveTo(W / 2 + i * 34 * u, y); c.lineTo(W / 2 + i * 120 * u, H); c.stroke(); }
+  for (const [x, col] of [[.0, "#e2483e"], [1, "#e2483e"]]) for (let i = 0; i < 12; i++) { const t = i / 12, px = W * x + (x ? -1 : 1) * (6 - t * 2) * u, py = y + Math.pow(t, 1.4) * (H - y); lookShape(c, i % 2 ? "#fff" : col, line, 1 * u, lookOval(px, py, (4 + t * 5) * u)); }
+  c.globalCompositeOperation = "lighter";
+  for (const f of [.22, .78]) lookShape(c, lookGrad(c, 0, 0, 0, H * .7, "rgba(255,240,190,.32)", "rgba(255,240,190,0)"), null, 0, lookPoly([[W * f - 6 * u, 0], [W * f + 6 * u, 0], [W * f + W * .2, H * .7], [W * f - W * .2, H * .7]]));
+  c.globalCompositeOperation = "source-over";
+}
+function LookBackdrop({ scene = "lake" }) {
   const ref = useRef(null);
   useEffect(() => {
     const cv = ref.current, ctx = cv.getContext("2d"), still = document.createElement("canvas"), clock = makeClock();
     let raf, want = "";
     const loop = now => {
       raf = requestAnimationFrame(loop);
-      const fr = clock(now).frame, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr), name = dayPhase().name;
+      const fr = clock(now).frame, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr), name = scene === "night" ? "Nacht" : dayPhase().name, lake = scene === "lake" || scene === "night";
       if (!W || !H) return;
       if (want !== W + "x" + H + name) {
         want = W + "x" + H + name;
         cv.width = still.width = W;
         cv.height = still.height = H;
-        lookPaintLake(still.getContext("2d"), W, H, name);
+        (scene === "deep" ? lookPaintDeep : scene === "arena" ? lookPaintArena : lookPaintLake)(still.getContext("2d"), W, H, name);
       }
       const P = LOOK_SKY[name], hz = H * .235, u = Math.max(.7, Math.min(W, H) / 420);
       ctx.drawImage(still, 0, 0);
+      if (scene === "deep") {
+        ctx.lineCap = "round";
+        for (let i = 0; i < 18; i++) {
+          const left = i < 9, x = left ? W * .015 + i * 9 * u : W - W * .015 - (i - 9) * 10 * u, base = H * (left ? .49 : .635), h = (46 + lookRnd(i, 61) * 74) * u, s = Math.sin(fr * .022 + i * .7) * 13 * u;
+          for (const [col, lw] of [["#17554a", 7], [["#4fae6a", "#7cc95a", "#3f9a7a"][i % 3], 4]]) lookShape(ctx, null, col, lw * u, k => { k.moveTo(x, base); k.bezierCurveTo(x - s * .5, base - h * .35, x + s * .8, base - h * .7, x + s, base - h); });
+        }
+        for (let i = 0; i < 26; i++) { const t = (fr * (.0016 + lookRnd(i, 65) * .002) + lookRnd(i, 66)) % 1, x = lookRnd(i, 67) * W + Math.sin(fr * .03 + i) * 6 * u, r = (2 + lookRnd(i, 68) * 5) * u; lookShape(ctx, "rgba(210,248,255,.22)", "rgba(230,252,255,.8)", 1.1 * u, lookOval(x, H * (1 - t), r)); lookShape(ctx, "rgba(255,255,255,.9)", null, 0, lookOval(x - r * .35, H * (1 - t) - r * .35, r * .22)); }
+        return;
+      }
       // Wolken
+      if (lake) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, W, hz * .62);
@@ -12680,6 +12682,7 @@ function LookBackdrop() {
         ctx.fill();
       }
       ctx.restore();
+      }
       // Wellen: vorne größer und langsamer
       ctx.lineCap = "round";
       for (let i = 0; i < 46; i++) {
@@ -12693,6 +12696,7 @@ function LookBackdrop() {
         ctx.quadraticCurveTo(x, y - (1 + 4 * t) * u, x + l, y);
         ctx.stroke();
       }
+      if (!lake) return;
       // Schilf wiegt sich am Rand
       const reed = (x, base, h, k) => {
         const s = Math.sin(fr * .02 + k) * 5 * u, d = name === "Nacht" || name === "Dämmerung" ? .5 : 0;
@@ -12704,7 +12708,7 @@ function LookBackdrop() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [scene]);
   return React.createElement("canvas", { ref, style: { position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 0, pointerEvents: "none" } });
 }
 /* Wasserringe unter einem Aquariummon */
@@ -12731,6 +12735,34 @@ function LookCard({ mon, extra, right }) {
       E("div", { style: { height: "100%", width: p + "%", borderRadius: 5, transition: "width .35s", background: p > 60 ? "linear-gradient(#a6ec7c,#4fb950)" : p > 30 ? "linear-gradient(#ffe07a,#f0a52e)" : "linear-gradient(#ff9d8a,#dc4438)" } })),
     E("div", { style: { ...TXT(13), color: "#4a5a7c", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0 8px" } }, E("span", { className: "amon-type" }, mon.type), E("span", { style: { whiteSpace: "nowrap" } }, right), E("span", { style: { fontWeight: 600 } }, mon.hp, "/", mon.maxHp)));
 }
+/* ═══ NEUER STIL: SEITEN ═══ Landschaft im Hintergrund, der Inhalt steht auf einer Papierkarte */
+function LookPage({ children, scene, gap = 14, max = 560, ...rest }) {
+  const E = React.createElement;
+  return E("div", { ...rest, style: { width: "100%", height: "100%", position: "relative", isolation: "isolate", overflowY: "auto", overflowX: "hidden", display: "flex", padding: 12 } },
+    E("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" } }, E(LookBackdrop, { scene })),
+    E("div", { className: "lk-page", style: { margin: "auto", width: "fit-content", minWidth: "min(100%, 320px)", maxWidth: max, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap } }, children));
+}
+/* Kräftige Artfarbe so weit abdunkeln, dass sie auf hellem Papier gut lesbar ist */
+const lookInkCache = {};
+function lookInk(c) {
+  if (typeof c !== "string" || !/^#[0-9a-f]{6}$/i.test(c)) return "#1d2c4d";
+  if (lookInkCache[c]) return lookInkCache[c];
+  const lum = h => lookRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+  let o = c.toLowerCase();
+  for (let i = 0; i < 20 && .92 / (lum(o) + .05) < 4.7; i++) o = lookMix(o, "#14203c", .1);
+  return lookInkCache[c] = o;
+}
+const LOOK_PAPER = { background: "linear-gradient(#fffdf5,#f6ecd6)", border: "2px solid #233a63", borderRadius: 18, boxShadow: "0 4px 0 rgba(35,58,99,.55)" };
+const LOOK_FONT = "Fredoka,ui-rounded,system-ui,sans-serif";
+/* ═══ GRUNDREGELN FÜR DIE GANZE APP ═══ */
+const APP_CSS = `@font-face{font-family:Fredoka;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/fonts/fredoka-latin-600-normal.woff2) format('woff2')}${LOOK_CSS}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
+html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #f08a2c;outline-offset:2px}
+.amon-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;max-width:640px}.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-height:600px){.amon-type{display:none}}
+@media (max-width:560px){.amon-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-height:480px) and (min-width:561px){.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(4,minmax(0,1fr))}}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#c9a86a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+.lk-page{padding:18px 20px;background:linear-gradient(rgba(255,253,245,.96),rgba(246,236,214,.96));border:2px solid #233a63;border-radius:20px;box-shadow:0 5px 0 rgba(35,58,99,.55)}
+@media (max-height:420px){.lk-page{padding:10px 16px}}`;
 const BATTLE_BTN = { ...TXT(15), fontWeight: 600, padding: "9px 6px", minHeight: 44 };
 function BattleScreen({
   data,
@@ -12814,7 +12846,7 @@ function BattleScreen({
       side: "e",
       moveName: mv,
       dmg,
-      color: ce.color,
+      color: lookInk(ce.color),
       isBuff: false
     });
     addLog(`${ce.name} → ${mv}: ${dmg} Schaden!`);
@@ -12859,7 +12891,7 @@ function BattleScreen({
         side: "p",
         moveName: mv,
         dmg: 0,
-        color: cp.color,
+        color: lookInk(cp.color),
         isBuff: true
       });
       const k = `${move.buff}Mod`;
@@ -12876,7 +12908,7 @@ function BattleScreen({
       side: "p",
       moveName: mv,
       dmg,
-      color: cp.color,
+      color: lookInk(cp.color),
       isBuff: false
     });
     addLog(`${monLabel(cp)} → ${mv}: ${dmg} Schaden!`);
@@ -13028,7 +13060,7 @@ function BattleScreen({
   useAutoFocus(dis, showItems, showSwitch);
   // Kulisse passend zum Anlass
   const scene = data.walox || data.underwater ? "deep" : data.rival ? "night" : data.isTrainer ? "arena" : "lake";
-  const look = LOOK.on && scene === "lake"; // neuer Stil: bisher nur der Kampf am See
+  const look = LOOK.on;
   const eSize = look ? lookMonSize(2.5, 4) : 0, pSize = look ? lookMonSize(2.4, 4.2) : 0;
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -13043,7 +13075,7 @@ function BattleScreen({
       overflow: "hidden"
     },
     className: "amon-battle"
-  }, /*#__PURE__*/(look ? React.createElement(LookBackdrop) : React.createElement(BattleBackdrop, {
+  }, /*#__PURE__*/(look ? React.createElement(LookBackdrop, { scene }) : React.createElement(BattleBackdrop, {
     scene: scene
   })), /*#__PURE__*/React.createElement("style", null, `
         @keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}
@@ -13054,7 +13086,7 @@ function BattleScreen({
         @keyframes slideInL{from{transform:translateX(-28px);opacity:0}to{transform:translateX(0);opacity:1}}
         @keyframes slashFade{0%{opacity:1;scaleX:.2}100%{opacity:0;scaleX:1}}
         @keyframes buffSpark{0%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.8}100%{transform:scale(1);opacity:0}}
-      ` + (look ? LOOK_CSS : "") + (fast ? `.amon-battle *{animation-duration:.5s!important}` : "")), /*#__PURE__*/React.createElement("div", {
+      ` + (fast ? `.amon-battle *{animation-duration:.5s!important}` : "")), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: "3 1 0",
       minHeight: 0,
@@ -13067,7 +13099,7 @@ function BattleScreen({
       backdropFilter: "blur(1px)",
       zIndex: 1,
       padding: "4px 14px",
-      borderRadius: 4,
+      borderRadius: 11,
       position: "relative",
       overflow: "hidden",
       ...(look ? lookPanel : null)
@@ -13091,7 +13123,7 @@ function BattleScreen({
       height: 5,
       background: `linear-gradient(90deg,transparent,${anim.color},white)`,
       transform: "rotate(-18deg)",
-      borderRadius: 3,
+      borderRadius: 10,
       boxShadow: `0 0 10px ${anim.color}`,
       animation: "slashFade .35s ease-out forwards",
       zIndex: 3
@@ -13116,26 +13148,26 @@ function BattleScreen({
   }, data.isTrainer && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#f87171",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      fontFamily: TXT_FONT, fontSize: FT(13),
       marginBottom: 3
     }
   }, "⚔️ ", data.trainerName), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: em.color,
+      color: lookInk(em.color),
       fontSize: F(13)
     }
   }, em.shiny ? "✨ " : "", em.name, em.level ? ` Lv${em.level}` : ""), /*#__PURE__*/React.createElement("div", {
     className: "amon-type",
     style: {
       color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "[", em.type, "] 🎣", em.catch, "%"), /*#__PURE__*/React.createElement("div", {
     style: {
       width: "min(38vw, 220px)",
       height: 10,
       background: "#0e1a2a",
-      borderRadius: 4,
+      borderRadius: 11,
       margin: "4px 0 2px",
       overflow: "hidden"
     }
@@ -13149,13 +13181,13 @@ function BattleScreen({
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, em.hp, "/", em.maxHp, " HP")), /*#__PURE__*/React.createElement("div", {
     style: {
       transform: bs.shakeE ? "translateX(14px)" : "none",
       transition: "transform .08s",
-      filter: (em.shiny ? SHINY_FILTER : "") + (look ? anim?.side === "p" && anim?.phase === 2 ? " brightness(1.7)" : " brightness(1)" : `drop-shadow(0 0 12px ${em.color}70)`),
+      filter: (em.shiny ? SHINY_FILTER : "") + (look ? anim?.side === "p" && anim?.phase === 2 ? " brightness(1.7)" : " brightness(1)" : `drop-shadow(0 2px 2px rgba(48,40,92,.22))`),
       position: "relative",
       animation: anim?.side === "p" && anim?.phase === 1 && !anim?.isBuff ? "atkBounce .35s ease-out" : "monIdle 2s ease-in-out infinite alternate"
     }
@@ -13170,13 +13202,10 @@ function BattleScreen({
       top: "28%",
       left: "50%",
       transform: "translateX(-50%)",
-      color: anim.color,
-      fontSize: F(13),
-      textShadow: `0 0 12px ${anim.color},0 0 24px ${anim.color}`,
-      background: "rgba(2,12,24,.88)",
-      padding: "5px 12px",
-      border: `1px solid ${anim.color}40`,
-      borderRadius: 3,
+      ...LOOK_PAPER,
+      color: lookInk(anim.color),
+      fontSize: F(15),
+      padding: "7px 16px",
       animation: anim.side === "p" ? "slideInR .25s ease-out" : "slideInL .25s ease-out",
       zIndex: 10,
       whiteSpace: "nowrap"
@@ -13193,7 +13222,7 @@ function BattleScreen({
       backdropFilter: "blur(1px)",
       zIndex: 1,
       padding: "4px 14px",
-      borderRadius: 4,
+      borderRadius: 11,
       position: "relative",
       overflow: "hidden",
       ...(look ? lookPanel : null)
@@ -13217,7 +13246,7 @@ function BattleScreen({
       height: 5,
       background: `linear-gradient(270deg,transparent,${anim.color},white)`,
       transform: "rotate(18deg)",
-      borderRadius: 3,
+      borderRadius: 10,
       boxShadow: `0 0 10px ${anim.color}`,
       animation: "slashFade .35s ease-out forwards",
       zIndex: 3
@@ -13248,7 +13277,7 @@ function BattleScreen({
     style: {
       transform: `${bs.shakeP ? "translateX(-14px)" : "none"} ${anim?.side === "e" && anim?.phase === 1 ? "rotate(2deg)" : ""}`,
       transition: "transform .08s",
-      filter: (pm.shiny ? SHINY_FILTER : "") + (look ? anim?.side === "e" && anim?.phase === 2 ? " brightness(1.7)" : " brightness(1)" : `drop-shadow(0 0 10px ${pm.color}70)`),
+      filter: (pm.shiny ? SHINY_FILTER : "") + (look ? anim?.side === "e" && anim?.phase === 2 ? " brightness(1.7)" : " brightness(1)" : `drop-shadow(0 2px 2px rgba(48,40,92,.22))`),
       position: "relative",
       animation: "monIdle 2.4s ease-in-out infinite alternate"
     }
@@ -13263,21 +13292,21 @@ function BattleScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: pm.color,
+      color: lookInk(pm.color),
       fontSize: F(13)
     }
   }, pm.partner ? "❤️ " : "", pm.shiny ? "✨ " : "", monLabel(pm), pm.level ? ` Lv${pm.level}` : ""), /*#__PURE__*/React.createElement("div", {
     className: "amon-type",
     style: {
       color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "[", pm.type, "]"), /*#__PURE__*/React.createElement("div", {
     style: {
       width: "min(38vw, 220px)",
       height: 10,
       background: "#0e1a2a",
-      borderRadius: 4,
+      borderRadius: 11,
       margin: "4px 0 2px",
       overflow: "hidden"
     }
@@ -13291,7 +13320,7 @@ function BattleScreen({
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, pm.hp, "/", pm.maxHp, " HP")), !look && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -13300,7 +13329,7 @@ function BattleScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      fontFamily: TXT_FONT, fontSize: FT(13),
       marginBottom: 3
     }
   }, "Team"), /*#__PURE__*/React.createElement("div", {
@@ -13312,7 +13341,7 @@ function BattleScreen({
     key: i,
     style: {
       opacity: i === bs.pIdx ? 1 : .28,
-      filter: `drop-shadow(0 0 3px ${m.color})`
+      filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
     monKey: m.key,
@@ -13338,7 +13367,7 @@ function BattleScreen({
     onClick: toggleFast,
     title: fast ? "Kampftempo: schnell (antippen für normal)" : "Kampftempo: normal (antippen für schnell)",
     "aria-label": "Kampftempo umschalten",
-    style: look ? { ...TXT(13), fontWeight: 600, flex: "0 0 auto", alignSelf: "center", background: fast ? "#f7c64f" : "#fffdf5", border: "2px solid #233a63", borderRadius: 10, color: "#1d2c4d", padding: "4px 8px" } : { flex: "0 0 auto", alignSelf: "center", background: fast ? "#1f1405" : "rgba(2,12,24,.85)", border: "1px solid " + (fast ? "#fbbf24" : "#334155"), color: fast ? "#fbbf24" : "#94a3b8", fontFamily: "inherit", fontSize: F(10), padding: "4px 6px", borderRadius: 4, cursor: "pointer" }
+    style: look ? { ...TXT(13), fontWeight: 600, flex: "0 0 auto", alignSelf: "center", background: fast ? "#f7c64f" : "#fffdf5", border: "2px solid #233a63", borderRadius: 10, color: "#1d2c4d", padding: "4px 8px" } : { flex: "0 0 auto", alignSelf: "center", background: fast ? "#1f1405" : "rgba(2,12,24,.85)", border: "1px solid " + (fast ? "#fbbf24" : "#334155"), color: fast ? "#fbbf24" : "#94a3b8", fontFamily: "inherit", fontSize: F(10), padding: "4px 6px", borderRadius: 11, cursor: "pointer" }
   }, fast ? "⏩ 2×" : "▶ 1×")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
@@ -13409,7 +13438,7 @@ function BattleScreen({
     style: {
       position: "absolute",
       inset: 0,
-      background: "rgba(2,12,24,.95)",
+      background: "rgba(255,250,236,.98)",
       zIndex: 30,
       display: "flex",
       flexDirection: "column",
@@ -13422,13 +13451,13 @@ function BattleScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fbbf24",
+      color: "#96590c",
       fontSize: F(13)
     }
   }, "🎒 ITEM EINSETZEN"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#5a6a8c",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "Ein Item kostet einen Zug."), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -13442,7 +13471,7 @@ function BattleScreen({
     key: k,
     onClick: () => useItem(k),
     style: {
-      ...G("#141004", "#fbbf24"),
+      ...G("#fff3cf", "#96590c"),
       display: "flex",
       alignItems: "center",
       gap: 10,
@@ -13458,14 +13487,14 @@ function BattleScreen({
     }
   }, ITEMS[k].name, /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#b5aea9",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#66748f",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, ITEMS[k].desc)), /*#__PURE__*/React.createElement("span", null, "×", bs.items[k])))), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowItems(false),
     "data-back": "",
     style: {
-      ...G("#0a0a14", "#94a3b8"),
+      ...G("#efe6d2", "#5a6a8c"),
       marginTop: 4
     }
   }, "← Zurück")), showSwitch && /*#__PURE__*/React.createElement("div", {
@@ -13473,7 +13502,7 @@ function BattleScreen({
     style: {
       position: "absolute",
       inset: 0,
-      background: "rgba(2,12,24,.94)",
+      background: "rgba(255,250,236,.97)",
       zIndex: 30,
       display: "flex",
       flexDirection: "column",
@@ -13486,13 +13515,13 @@ function BattleScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(13)
     }
   }, "🔄 AQUARIUMMON WECHSELN"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#5a6a8c",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       textAlign: "center",
       marginBottom: 4
     }
@@ -13517,16 +13546,16 @@ function BattleScreen({
         alignItems: "center",
         gap: 10,
         padding: 8,
-        background: active ? "#062040" : canPick ? "#041624" : "#0a0a14",
-        border: `1px solid ${active ? m.color : canPick ? "#1e5a8a" : "#1e293b"}`,
-        borderRadius: 5,
+        background: active ? "#d6eefb" : canPick ? "#fffaf0" : "#efe6d2",
+        border: `1px solid ${active ? m.color : canPick ? "#233a63" : "#d9d2c2"}`,
+        borderRadius: 12,
         cursor: canPick ? "pointer" : "default",
         opacity: fainted ? .4 : 1,
         fontFamily: "inherit"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        filter: `drop-shadow(0 0 4px ${m.color})`
+        filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
       }
     }, /*#__PURE__*/React.createElement(MonSprite, {
       monKey: m.key,
@@ -13538,15 +13567,15 @@ function BattleScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: m.color,
+        color: lookInk(m.color),
         fontSize: F(11)
       }
     }, monLabel(m), active ? " (aktiv)" : fainted ? " (K.O.)" : ""), /*#__PURE__*/React.createElement("div", {
       style: {
         width: 90,
         height: 5,
-        background: "#0e1a2a",
-        borderRadius: 3,
+        background: "#d9d2c2",
+        borderRadius: 10,
         marginTop: 3,
         overflow: "hidden"
       }
@@ -13558,13 +13587,13 @@ function BattleScreen({
       }
     })), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 2
       }
     }, m.hp, "/", m.maxHp, " HP")), canPick && /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#7dd3fc",
+        color: "#1f6f95",
         fontSize: F(12)
       }
     }, "►"));
@@ -13572,7 +13601,7 @@ function BattleScreen({
     onClick: () => setShowSwitch(false),
     "data-back": "",
     style: {
-      ...G("#0a0a14", "#94a3b8"),
+      ...G("#efe6d2", "#5a6a8c"),
       marginTop: 6
     }
   }, "← Abbrechen")));
@@ -13582,33 +13611,23 @@ function BattleScreen({
 function GameOverScreen({
   onBack
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "#020c18",
-      gap: 16
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 16
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#ef4444",
+      color: "#b8362f",
       fontSize: F(26)
     }
   }, "GAME OVER"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#a3b3c7",
+      color: "#56647f",
       fontSize: F(12)
     }
   }, "Deine Aquariummon erschöpft..."), /*#__PURE__*/React.createElement("button", {
     onClick: onBack,
     "data-primary": "",
     style: {
-      ...G("#041624", "#38bdf8"),
+      ...G("#fffaf0", "#23709b"),
       marginTop: 8
     }
   }, "→ Weiter"));
@@ -13616,32 +13635,20 @@ function GameOverScreen({
 function CreditsScreen({
   onRestart
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(#041a2e,#020c18)",
-      gap: 12,
-      padding: 24,
-      textAlign: "center"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 12
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "3rem"
     }
   }, "🏆"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fbbf24",
+      color: "#96590c",
       fontSize: F(18)
     }
   }, "TEAM ANGLER BESIEGT!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(13),
       lineHeight: 2.2
     }
@@ -13656,7 +13663,7 @@ function CreditsScreen({
   }, BASE_KEYS.map((k, i) => /*#__PURE__*/React.createElement("div", {
     key: k,
     style: {
-      filter: `drop-shadow(0 0 8px ${MONS[k].color})`,
+      filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`,
       animation: "monIdle 2s ease-in-out infinite alternate",
       animationDelay: `${i * .3}s`
     }
@@ -13665,7 +13672,7 @@ function CreditsScreen({
     size: 44
   })))), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#22d3ee",
+      color: "#187a8c",
       fontSize: F(12),
       lineHeight: 1.9,
       marginTop: 6,
@@ -13673,15 +13680,15 @@ function CreditsScreen({
     }
   }, "🌊 Doch in der Mitte des Sees regt sich etwas Gewaltiges... Ein legendärer Schatten ist erwacht!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#5a6a8c",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       lineHeight: 1.7
     }
   }, "Vollende das Seebuch und gehe zum Steg in der Seemitte."), /*#__PURE__*/React.createElement("button", {
     onClick: onRestart,
     "data-primary": "",
     style: {
-      ...G("#041624", "#38bdf8"),
+      ...G("#fffaf0", "#23709b"),
       marginTop: 12
     }
   }, "→ Weiter erkunden"));
@@ -13690,24 +13697,11 @@ function LegendScreen({
   onRestart,
   onContinue
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 45%,#06303a,#020c18)",
-      gap: 14,
-      padding: 24,
-      textAlign: "center",
-      position: "relative"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      filter: "drop-shadow(0 0 24px #22d3ee)",
+      filter: "drop-shadow(0 3px 3px rgba(48,40,92,.22))",
       animation: "monIdle 2.4s ease-in-out infinite alternate"
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
@@ -13715,19 +13709,17 @@ function LegendScreen({
     size: 130
   })), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#22d3ee",
-      fontSize: F(22),
-      textShadow: "0 0 24px #0891b2"
+      color: "#187a8c",
+      fontSize: F(22)
     }
   }, "DER BESTE ANGLER"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fde047",
-      fontSize: F(17),
-      textShadow: "0 0 16px #ca8a04"
+      color: "#a5660c",
+      fontSize: F(17)
     }
   }, "🏅 DU BIST DER BESTE ANGLER", /*#__PURE__*/React.createElement("br", null), "AM BODENSEE!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(13),
       lineHeight: 2,
       maxWidth: 420
@@ -13744,45 +13736,32 @@ function LegendScreen({
     onClick: onContinue,
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80")
+      ...G("#e4f6d8", "#2c7a45")
     }
   }, "↩ Weiterspielen"), /*#__PURE__*/React.createElement("button", {
     onClick: onRestart,
     style: {
-      ...G("#041624", "#22d3ee")
+      ...G("#fffaf0", "#187a8c")
     }
   }, "↺ Neues Spiel")));
 }
 function RivalEndScreen({
   onContinue
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 45%,#241033,#020c18)",
-      gap: 14,
-      padding: 24,
-      textAlign: "center"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "3rem"
     }
   }, "🥷"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#c084fc",
-      fontSize: F(20),
-      textShadow: "0 0 20px #7c3aed"
+      color: "#7040b4",
+      fontSize: F(20)
     }
   }, "RIVALE YURI"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#e9d5ff",
+      color: "#7040b4",
       fontSize: F(13),
       lineHeight: 2,
       maxWidth: 440
@@ -13791,7 +13770,7 @@ function RivalEndScreen({
     onClick: onContinue,
     "data-primary": "",
     style: {
-      ...G("#041624", "#c084fc"),
+      ...G("#fffaf0", "#7040b4"),
       marginTop: 10
     }
   }, "↩ Weiterspielen"));
@@ -13799,40 +13778,27 @@ function RivalEndScreen({
 function RivalWinScreen({
   onContinue
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 45%,#0a2a1a,#020c18)",
-      gap: 14,
-      padding: 24,
-      textAlign: "center"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "3rem"
     }
   }, "🏆"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fde047",
-      fontSize: F(20),
-      textShadow: "0 0 22px #ca8a04"
+      color: "#a5660c",
+      fontSize: F(20)
     }
   }, "RIVALE YURI BEZWUNGEN!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#e9d5ff",
+      color: "#7040b4",
       fontSize: F(13),
       lineHeight: 2,
       maxWidth: 440
     }
   }, "Yuri: „Unglaublich... du bist der wahre Champion des Bodensees!\""), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#a3e635",
+      color: "#4f7a1c",
       fontSize: F(13),
       lineHeight: 1.9,
       maxWidth: 440,
@@ -13842,7 +13808,7 @@ function RivalWinScreen({
     onClick: onContinue,
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80"),
+      ...G("#e4f6d8", "#2c7a45"),
       marginTop: 10
     }
   }, "↩ Weiterspielen"));
@@ -13862,43 +13828,29 @@ function EvolveScreen({
     };
   }, []);
   const key = phase < 2 ? fromKey : toKey;
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 45%,#0b1e3a,#020c18)",
-      gap: 16,
-      padding: 24,
-      textAlign: "center",
-      overflow: "hidden"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 16
   }, /*#__PURE__*/React.createElement("style", null, `@keyframes evoFlash{0%{filter:brightness(1)}50%{filter:brightness(6) saturate(0)}100%{filter:brightness(1)}}@keyframes evoSpin{0%{transform:scale(1) rotate(0)}100%{transform:scale(1.08) rotate(360deg)}}`), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#a5b4fc",
+      color: "#5a4ab8",
       fontSize: F(15)
     }
   }, phase < 2 ? "⭐ Entwicklung..." : "✨ Entwicklung abgeschlossen!"), /*#__PURE__*/React.createElement("div", {
     style: {
       animation: phase === 1 ? "evoFlash .5s linear infinite, evoSpin 1s linear infinite" : "monIdle 2s ease-in-out infinite alternate",
-      filter: `drop-shadow(0 0 ${phase < 2 ? 18 : 26}px ${MONS[key].color})`
+      filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
     monKey: key,
     size: 140
   })), phase === 2 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: MONS[toKey].color,
-      fontSize: F(17),
-      textShadow: `0 0 14px ${MONS[toKey].color}`
+      color: lookInk(MONS[toKey].color),
+      fontSize: F(17)
     }
   }, MONS[fromKey].name, " → ", MONS[toKey].name, "!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(11),
       lineHeight: 1.8
     }
@@ -13906,7 +13858,7 @@ function EvolveScreen({
     onClick: onDone,
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80"),
+      ...G("#e4f6d8", "#2c7a45"),
       marginTop: 6
     }
   }, "Weiter")));
@@ -13923,27 +13875,15 @@ function ParoleScreen({
       setVal("");
     }
   }
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 55%,#062040,#020c18)",
-      gap: 14,
-      padding: 22,
-      textAlign: "center"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "clamp(40px,8vw,64px)"
     }
   }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(13),
       lineHeight: 1.9,
       maxWidth: 400
@@ -13955,10 +13895,10 @@ function ParoleScreen({
     placeholder: "Parole...",
     autoFocus: true,
     style: {
-      background: "#041624",
-      border: "2px solid #1e5a8a",
-      color: "#e0f2fe",
-      fontFamily: "'Press Start 2P',monospace",
+      background: "#fffaf0",
+      border: "2px solid #233a63",
+      color: "#1d2c4d",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: 16,
       padding: "10px 16px",
       outline: "none",
@@ -13969,8 +13909,8 @@ function ParoleScreen({
     }
   }), err && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#f87171",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#b8362f",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, err), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -13980,11 +13920,11 @@ function ParoleScreen({
   }, /*#__PURE__*/React.createElement("button", {
     onClick: go,
     "data-primary": "",
-    style: G("#041a0c", "#4ade80")
+    style: G("#e4f6d8", "#2c7a45")
   }, "▶ Bestätigen"), /*#__PURE__*/React.createElement("button", {
     onClick: onCancel,
     "data-back": "",
-    style: G("#0a0a14", "#94a3b8")
+    style: G("#efe6d2", "#5a6a8c")
   }, "← Zurück")));
 }
 
@@ -14021,7 +13961,7 @@ function TransitionOverlay({
       cells.push(/*#__PURE__*/React.createElement("div", {
         key: r + "-" + c,
         style: {
-          background: "#041427",
+          background: "#e2f1fa",
           animation: `${ph === 0 ? "tileIn" : "tileOut"} .26s ease-in-out ${delay}ms both`
         }
       }));
@@ -14045,7 +13985,7 @@ function TransitionOverlay({
       inset: 0,
       zIndex: 500,
       pointerEvents: "none",
-      background: "#020c18",
+      background: "#f6edd8",
       animation: `${ph === 0 ? "fadeCover" : "fadeReveal"} .3s ease-in-out both`
     }
   }, /*#__PURE__*/React.createElement("style", null, `@keyframes fadeCover{from{opacity:0}to{opacity:1}}
@@ -15325,16 +15265,11 @@ function AquariumMon() {
       overflow: "hidden",
       // Karten füllen den ganzen Bildschirm, alles andere bleibt neben Kamera-Aussparung und Gestenleiste
       padding: ["overworld", "city", "underwater"].includes(scr) ? 0 : `${safe("top", 0)} ${safe("right", 0)} ${safe("bottom", 0)} ${safe("left", 0)}`,
-      fontFamily: "'Press Start 2P',monospace",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       lineHeight: 1.4,
-      background: "#020c18"
+      background: "#f6edd8"
     }
-  }, /*#__PURE__*/React.createElement("style", null, `@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
-html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde047;outline-offset:2px}
-.amon-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;max-width:640px}.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (max-height:600px){.amon-type{display:none}}
-@media (max-width:560px){.amon-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-height:480px) and (min-width:561px){.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(4,minmax(0,1fr))}}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0e4a7a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}`), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
+  }, /*#__PURE__*/React.createElement("style", null, APP_CSS), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
     onNewGame: startNew,
     onLoad: loadGame,
     onImport: importSave,

@@ -882,7 +882,7 @@ function Underwater3D({
     fontFamily: "inherit",
     minHeight: 40,
     padding: "6px 10px",
-    borderRadius: 6
+    borderRadius: 13
   };
   const turnBtn = { ...small, fontSize: 22, width: 52, height: 52, padding: 0 };
   const on = {

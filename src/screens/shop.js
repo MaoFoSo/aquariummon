@@ -14,7 +14,7 @@ function ShopScreen({
     style: {
       position: "fixed",
       inset: 0,
-      background: "rgba(2,12,24,.96)",
+      background: "#fffaec",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
@@ -25,19 +25,19 @@ function ShopScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(15),
       marginTop: 6
     }
   }, "⚓ SEESTATION"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#4ade80",
+      color: "#2c7a45",
       fontSize: F(11),
       textAlign: "center"
     }
   }, "Dein Team ist vollständig geheilt!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fbbf24",
+      color: "#96590c",
       fontSize: F(13),
       marginTop: 4
     }
@@ -48,11 +48,11 @@ function ShopScreen({
         width: "100%",
         maxWidth: 600,
         padding: 7,
-        background: "#1f1405",
-        border: "1px solid #f59e0b88",
-        borderRadius: 5,
-        color: "#fbbf24",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        background: "#fff0c4",
+        border: "1px solid #d08a1c88",
+        borderRadius: 12,
+        color: "#96590c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         lineHeight: 1.8,
         textAlign: "center"
       }
@@ -78,9 +78,9 @@ function ShopScreen({
         alignItems: "center",
         gap: 10,
         padding: 9,
-        background: deal ? "#1a1306" : "#0a1420",
-        border: "1px solid " + (deal ? "#f59e0b" : "#1e3a5a"),
-        borderRadius: 5
+        background: deal ? "#fff0c4" : "#fffaf0",
+        border: "1px solid " + (deal ? "#d08a1c" : "#d9c49c"),
+        borderRadius: 12
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
@@ -92,24 +92,24 @@ function ShopScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#e0f2fe",
+        color: "#1d2c4d",
         fontSize: F(11)
       }
     }, it.name, " ", /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#94a3b8"
+        color: "#5a6a8c"
       }
     }, "(hast ", have, ")")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#a3b3c7",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#56647f",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 2
       }
     }, it.desc)), /*#__PURE__*/React.createElement("button", {
       onClick: () => onBuy(k),
       disabled: !can,
       style: {
-        ...G(can ? "#041a0c" : "#0a0a14", can ? "#4ade80" : "#8fa1b8"),
+        ...G(can ? "#e4f6d8" : "#efe6d2", can ? "#2c7a45" : "#66748f"),
         fontSize: F(10),
         padding: "6px 8px",
         opacity: can ? 1 : .5
@@ -121,6 +121,6 @@ function ShopScreen({
       onClose();
     },
     "data-back": "",
-    style: { ...G("#041624", "#38bdf8"), position: "sticky", bottom: 0, width: "100%", maxWidth: 600, flex: "0 0 auto", marginTop: 6, boxShadow: "0 0 0 12px rgb(2,12,24)" }
+    style: { ...G("#fffaf0", "#23709b"), position: "sticky", bottom: 0, width: "100%", maxWidth: 600, flex: "0 0 auto", marginTop: 6, boxShadow: "0 3px 0 #23709b, 0 0 0 14px #fffaec" }
   }, "← Zurück in die Stadt"));
 }

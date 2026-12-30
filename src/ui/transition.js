@@ -32,7 +32,7 @@ function TransitionOverlay({
       cells.push(/*#__PURE__*/React.createElement("div", {
         key: r + "-" + c,
         style: {
-          background: "#041427",
+          background: "#e2f1fa",
           animation: `${ph === 0 ? "tileIn" : "tileOut"} .26s ease-in-out ${delay}ms both`
         }
       }));
@@ -56,7 +56,7 @@ function TransitionOverlay({
       inset: 0,
       zIndex: 500,
       pointerEvents: "none",
-      background: "#020c18",
+      background: "#f6edd8",
       animation: `${ph === 0 ? "fadeCover" : "fadeReveal"} .3s ease-in-out both`
     }
   }, /*#__PURE__*/React.createElement("style", null, `@keyframes fadeCover{from{opacity:0}to{opacity:1}}

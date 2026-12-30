@@ -40,13 +40,14 @@ function DialogueScreen({
       height: "100%",
       display: "flex",
       flexDirection: "column",
-      background: "linear-gradient(180deg,#020c18,#041624)",
+      position: "relative",
+      isolation: "isolate",
       cursor: "pointer",
       padding: "16px",
       justifyContent: "flex-end",
       userSelect: "none"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, React.createElement("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, zIndex: -1 } }, React.createElement(LookBackdrop)), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
       display: "flex",
@@ -57,18 +58,26 @@ function DialogueScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "clamp(50px,10vw,90px)",
-      filter: "drop-shadow(0 0 15px #0284c7)"
+      ...LOOK_PAPER,
+      borderRadius: "50%",
+      width: "1.9em",
+      height: "1.9em",
+      display: "grid",
+      placeItems: "center",
+      lineHeight: 1,
+      fontSize: "clamp(56px,11vw,96px)"
     }
   }, ico), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#8fa8c4",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#1d2c4d",
+      background: "rgba(255,250,236,.85)",
+      borderRadius: 999,
+      padding: "2px 10px",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "[", state.idx + 1, "/", state.events.length, "]")), /*#__PURE__*/React.createElement("div", {
     style: {
-      border: "1px solid #1e5a8a",
-      background: "rgba(2,12,24,.97)",
+      ...LOOK_PAPER,
       padding: "16px 20px",
       maxWidth: "680px",
       margin: "0 auto",
@@ -76,15 +85,15 @@ function DialogueScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(13),
       marginBottom: "10px"
     }
   }, spkRaw === "PLAYER" ? playerGender === "f" ? "👧" : "👦" : ico, " ", spk), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#e0f2fe",
+      color: "#1d2c4d",
       fontFamily: TXT_FONT,
-      fontSize: F(18),
+      fontSize: FT(18),
       lineHeight: 1.55,
       minHeight: "5em"
     }
@@ -96,7 +105,7 @@ function DialogueScreen({
     style: {
       textAlign: "right",
       fontSize: F(11),
-      color: "#38bdf8",
+      color: "#23709b",
       marginTop: "8px",
       opacity: done ? 1 : 0
     }

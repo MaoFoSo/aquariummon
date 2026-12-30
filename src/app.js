@@ -1272,16 +1272,11 @@ function AquariumMon() {
       overflow: "hidden",
       // Karten füllen den ganzen Bildschirm, alles andere bleibt neben Kamera-Aussparung und Gestenleiste
       padding: ["overworld", "city", "underwater"].includes(scr) ? 0 : `${safe("top", 0)} ${safe("right", 0)} ${safe("bottom", 0)} ${safe("left", 0)}`,
-      fontFamily: "'Press Start 2P',monospace",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       lineHeight: 1.4,
-      background: "#020c18"
+      background: "#f6edd8"
     }
-  }, /*#__PURE__*/React.createElement("style", null, `@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
-html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde047;outline-offset:2px}
-.amon-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;max-width:640px}.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (max-height:600px){.amon-type{display:none}}
-@media (max-width:560px){.amon-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-height:480px) and (min-width:561px){.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(4,minmax(0,1fr))}}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0e4a7a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}`), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
+  }, /*#__PURE__*/React.createElement("style", null, APP_CSS), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
     onNewGame: startNew,
     onLoad: loadGame,
     onImport: importSave,

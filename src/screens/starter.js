@@ -7,28 +7,17 @@ function StarterScreen({
   const starters = ["karpfi", "barschi", "forellius"];
   const [sel, setSel] = useState(null);
   useAutoFocus();
-  return /*#__PURE__*/React.createElement("div", {
+  return /*#__PURE__*/React.createElement(LookPage, {
     "data-scroll": "",
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      background: "radial-gradient(ellipse at 50% 60%,#062040,#020c18)",
-      padding: 14,
-      gap: 12,
-      overflowY: "auto"
-    }
+    gap: 12
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "clamp(40px,8vw,70px)",
-      filter: "drop-shadow(0 0 15px #0284c7)"
+      filter: "drop-shadow(0 3px 3px rgba(48,40,92,.22))"
     }
   }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(13),
       textAlign: "center",
       lineHeight: 1.9,
@@ -51,9 +40,9 @@ function StarterScreen({
         setSel(k);
       },
       style: {
-        background: on ? "#062040" : "#041624",
-        border: `2px solid ${on ? mon.color : "#1e3a5a"}`,
-        borderRadius: 8,
+        background: on ? "#d6eefb" : "#fffaf0",
+        border: `2px solid ${on ? mon.color : "#d9c49c"}`,
+        borderRadius: 15,
         padding: "10px 8px",
         width: F(112),
         cursor: "pointer",
@@ -66,20 +55,20 @@ function StarterScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        filter: `drop-shadow(0 0 8px ${mon.color})`
+        filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
       }
     }, /*#__PURE__*/React.createElement(MonSprite, {
       monKey: k,
       size: 56
     })), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: mon.color,
+        color: lookInk(mon.color),
         fontSize: F(12)
       }
     }, mon.name), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#a3b3c7",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#56647f",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         lineHeight: 1.5,
         textAlign: "center"
       }
@@ -94,10 +83,10 @@ function StarterScreen({
     disabled: !sel,
     "data-primary": "",
     style: {
-      background: "#062040",
-      border: `2px solid ${sel ? "#4ade80" : "#1e3a5a"}`,
-      color: sel ? "#4ade80" : "#8fa1b8",
-      fontFamily: "'Press Start 2P',monospace",
+      background: "#d6eefb",
+      border: `2px solid ${sel ? "#2c7a45" : "#d9c49c"}`,
+      color: sel ? "#2c7a45" : "#66748f",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: F(13),
       padding: "12px 26px",
       cursor: sel ? "pointer" : "default",

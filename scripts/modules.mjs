@@ -66,6 +66,8 @@ export const MODULES = [
   "battle/rules.js",
   "battle/backdrop.js",
   "look/battle.js",
+  "look/page.js",
+  "look/css.js",
   "screens/battle.js",
   "screens/endings.js",
   "ui/transition.js",

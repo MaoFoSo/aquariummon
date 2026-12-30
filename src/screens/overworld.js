@@ -12,7 +12,7 @@ function MiniMap({ dotRef, walox }) {
     }
   }, [walox]);
   return React.createElement("div", {
-    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "1px solid #1e5a8a", borderRadius: 4, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
+    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "1px solid #1e5a8a", borderRadius: 11, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
   }, React.createElement("canvas", { ref, width: MAP_W, height: MAP_H, style: { display: "block", width: "100%", imageRendering: "pixelated" } }),
     React.createElement("div", { ref: dotRef, style: { position: "absolute", width: 6, height: 6, margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#f87171", border: "1px solid #fff" } }));
 }
