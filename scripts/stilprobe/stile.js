@@ -31,13 +31,16 @@ const ST_POST = {
     vec3 h=vec3(0.);for(int i=0;i<12;i++){float a=float(i)*2.4,r=2.+float(i)*1.6;h+=max(T(uv+vec2(cos(a),sin(a))*r*px)-.72,0.);}c+=h/12.*.7;c=mix(vec3(L(c)),c,1.22);c=mix(c,c*c*(3.-2.*c),.3);vec2 e=uv-.5;c*=1.-smoothstep(.3,.85,length(e))*.5;`,
   schwab: `c=T(uv);c=mix(vec3(L(c)),c,1.16);c=mix(c,c*vec3(1.07,1.0,.86)+vec3(.02,.01,0.),.8);vec2 e=uv-.5;c*=1.-smoothstep(.35,.9,length(e))*.32;`
 };
+function stPostMat(body, flat) {
+  return new D3.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, d: { value: null }, px: { value: new D3.Vector2() }, nf: { value: new D3.Vector2(.1, 400) }, focus: { value: 7 }, time: { value: 0 }, hero: { value: new D3.Vector2() } }, vertexShader: "varying vec2 uv_;void main(){uv_=uv;gl_Position=vec4(position.xy,0.,1.);}",
+    fragmentShader: `varying vec2 uv_;uniform sampler2D t,d;uniform vec2 px,nf,hero;uniform float focus,time;${ST_NOISE}\nvec3 T(vec2 u){return texture2D(t,clamp(u,.001,.999)).rgb;}float L(vec3 c){return dot(c,vec3(.3,.59,.11));}float Z(vec2 u){return ${flat ? "10." : "nf.x*nf.y/(nf.y-(nf.y-nf.x)*texture2D(d,clamp(u,.001,.999)).x)"};}
+    void main(){vec2 uv=uv_;vec3 c;${body}gl_FragColor=vec4(c,1.);}` });
+}
 function stRender(r, scene, cam, focus) {
   if (!D3S) return r.render(scene, cam);
   const v = r.getDrawingBufferSize(new D3.Vector2()); let P = r.stPost;
   if (!P || P.id !== D3S.id) {
-    const m = new D3.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, d: { value: null }, px: { value: new D3.Vector2() }, nf: { value: new D3.Vector2(cam.near, cam.far) }, focus: { value: 7 }, time: { value: 0 } }, vertexShader: "varying vec2 uv_;void main(){uv_=uv;gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: `varying vec2 uv_;uniform sampler2D t,d;uniform vec2 px,nf;uniform float focus,time;${ST_NOISE}\nvec3 T(vec2 u){return texture2D(t,clamp(u,.001,.999)).rgb;}float L(vec3 c){return dot(c,vec3(.3,.59,.11));}float Z(vec2 u){return nf.x*nf.y/(nf.y-(nf.y-nf.x)*texture2D(d,clamp(u,.001,.999)).x);}
-      void main(){vec2 uv=uv_;vec3 c;${ST_POST[D3S.post]}gl_FragColor=vec4(c,1.);}` });
+    const m = stPostMat(ST_POST[D3S.post]); m.uniforms.nf.value.set(cam.near, cam.far);
     P = r.stPost = { id: D3S.id, m, scene: new D3.Scene(), cam: new D3.Camera(), w: 0 }; const q = new D3.Mesh(new D3.PlaneGeometry(2, 2), m); q.frustumCulled = false; P.scene.add(q);
   }
   // Kanten glätten: größer rechnen als anzeigen, aber höchstens gut zwei Millionen Bildpunkte
@@ -187,35 +190,36 @@ function StRain({ blinds }) {
 const StOver = ({ kampf }) => D3S && D3S.id === "noir" ? React.createElement(StRain, { blinds: kampf }) : null;
 const StBattle3D = () => React.createElement(React.Fragment, null, React.createElement(Battle3D), React.createElement(StOver, { kampf: true }));
 /* ── Aquariummon je Stil umfärben oder verkleiden ── */
-const ST_IRIS = new Set(["#ffb01c", "#ff4a2e", "#22e0a0", "#a83200", "#8a0f1f", "#0a4a3c"]);
+const ST_IRIS = new Set(["#ffc94d", "#ffb52e", "#a86a3a", "#a65a1c", "#a1460f", "#4a2614", "#ffb01c", "#ff4a2e", "#22e0a0", "#a83200", "#8a0f1f", "#0a4a3c"]);
 const stArt = (base, fn, post) => Object.fromEntries(["karpfi", "hechtus", "eisvogi"].map(k => [k, i => { const s = base[k](i).replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (m, h) => fn((h.length === 3 ? "#" + [...h].map(c => c + c).join("") : m).toLowerCase(), k)); return post ? post(s, i, k) : s; }]));
 const stHat = (x, y, a, s) => `<g transform="translate(${x},${y}) rotate(${a}) scale(${s})" stroke="#1c1a22" stroke-width="2" stroke-linejoin="round"><path d="M10,-10 C16,-24 25,-27 29,-24 C24,-20 18,-14 14,-8 Z" fill="#fdf6e6"/><path d="M-13,1 C-12,-16 -7,-18 0,-15 C7,-18 12,-16 13,1 Z" fill="#2f5a34"/><path d="M-13,-1 L13,-1 L13,-6 L-12.6,-6 Z" fill="#d8342c"/><path d="M-24,1 C-12,-4 12,-4 24,1 C14,6 -14,6 -24,1 Z" fill="#3b7042"/></g>`;
 const stBrezel = (x, y, s, a) => `<g transform="translate(${x},${y}) rotate(${a}) scale(${s})" fill="none" stroke-linecap="round"><path d="M-9,8 C-20,-2 -14,-13 -4,-8 C2,-4 4,4 9,9 M9,8 C20,-2 14,-13 4,-8 C-2,-4 -4,4 -9,9" stroke="#4a2614" stroke-width="7.4"/><path d="M-9,8 C-20,-2 -14,-13 -4,-8 C2,-4 4,4 9,9 M9,8 C20,-2 14,-13 4,-8 C-2,-4 -4,4 -9,9" stroke="#c4702c" stroke-width="4.4"/><path d="M-12,-5 l1,1 M12,-5 l-1,1 M-2,-3 l1,1 M4,-4 l1,1" stroke="#fff" stroke-width="1.8"/></g>`;
 const stTuch = (x, y, a, s) => `<g transform="translate(${x},${y}) rotate(${a}) scale(${s})" stroke="#1c1a22" stroke-width="2" stroke-linejoin="round"><path d="M-13,-4 Q0,4 13,-4 L3,14 Z" fill="#d8342c"/><g fill="#fff" stroke="none"><circle cx="-5" cy="1" r="1.4"/><circle cx="4" cy="1.6" r="1.4"/><circle cx="1" cy="7" r="1.4"/></g></g>`;
 const ST_ART = {
-  natur: () => stArt(PROBE.base.MonArt, (c, k) => stLum(c) < .3 ? lookMix(c, "#4a3a24", .55) : lookMix(stSat(c, .68), k === "hechtus" ? "#8a8a3a" : "#b59a62", .2), s => s.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${(w * .55).toFixed(2)}"`)),
-  duester: () => stArt(ANIME_ART, c => ST_IRIS.has(c) ? lookMix(c, "#ff5a1a", stLum(c) > .3 ? .5 : 0) : c === "#ffffff" ? "#8f86b0" : stLum(c) < .14 ? "#05040c" : lookMix(stSat(c, .5), "#120c26", .6)),
-  noir: () => stArt(ANIME_ART, c => ST_IRIS.has(c) ? (stLum(c) > .3 ? "#ff2438" : "#8a0010") : stLum(c) < .14 ? "#08080a" : stGrey(Math.pow(stLum(c), 1.5) * 1.02)),
-  comic: () => stArt(ANIME_ART, c => { const l = stLum(c); return l < .24 ? "#000000" : l > .66 || ST_IRIS.has(c) ? "#ffffff" : l > .42 ? "#d1d1d2" : "#8f8f90"; }, (s, i) => `<defs><pattern id="${i}d1" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><circle cx="1.7" cy="1.7" r=".8" fill="#000"/></pattern><pattern id="${i}d2" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><circle cx="1.7" cy="1.7" r="1.42" fill="#000"/></pattern></defs>` + s.replace(/fill="#d1d1d2"/g, `fill="url(#${i}d1)"`).replace(/fill="#8f8f90"/g, `fill="url(#${i}d2)"`)),
-  schwab: () => stArt(PROBE.base.MonArt, c => c, (s, i, k) => s + (k === "karpfi" ? stHat(33, 21, -24, .86) + stBrezel(72, 82, .8, 12) : k === "hechtus" ? stHat(41, 32, -20, .7) + stTuch(48, 66, -6, .8) : stHat(43, 13, -10, .8) + stTuch(46, 56, 4, .85)))
+  natur: A => stArt(A, (c, k) => stLum(c) < .3 ? lookMix(c, "#4a3a24", .55) : lookMix(stSat(c, .68), k === "hechtus" ? "#8a8a3a" : "#b59a62", .2), s => s.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${(w * .55).toFixed(2)}"`)),
+  duester: A => stArt(A, c => ST_IRIS.has(c) ? lookMix(c, "#ff5a1a", stLum(c) > .3 ? .5 : 0) : c === "#ffffff" ? "#8f86b0" : stLum(c) < .14 ? "#05040c" : lookMix(stSat(c, .5), "#120c26", .6)),
+  noir: A => stArt(A, c => ST_IRIS.has(c) ? (stLum(c) > .3 ? "#ff2438" : "#8a0010") : stLum(c) < .14 ? "#08080a" : stGrey(Math.pow(stLum(c), 1.5) * 1.02)),
+  comic: A => stArt(A, c => { const l = stLum(c); return l < .24 ? "#000000" : l > .66 || ST_IRIS.has(c) ? "#ffffff" : l > .42 ? "#d1d1d2" : "#8f8f90"; }, (s, i) => `<defs><pattern id="${i}d1" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><circle cx="1.7" cy="1.7" r=".8" fill="#000"/></pattern><pattern id="${i}d2" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><circle cx="1.7" cy="1.7" r="1.42" fill="#000"/></pattern></defs>` + s.replace(/fill="#d1d1d2"/g, `fill="url(#${i}d1)"`).replace(/fill="#8f8f90"/g, `fill="url(#${i}d2)"`)),
+  schwab: A => stArt(A, c => c, (s, i, k) => s + (k === "karpfi" ? stHat(33, 21, -24, .86) + stBrezel(72, 82, .8, 12) : k === "hechtus" ? stHat(41, 32, -20, .7) + stTuch(48, 66, -6, .8) : stHat(43, 13, -10, .8) + stTuch(46, 56, 4, .85)))
 };
 /* Pixelbilder: einmal klein gezeichnet und dann groß gezeigt */
 const stPixCache = {};
 function StPixelMon({ monKey, size, flip }) {
-  const [src, setSrc] = useState(stPixCache[monKey] || "");
-  useEffect(() => { if (stPixCache[monKey]) { setSrc(stPixCache[monKey]); return; } let on = true; const im = new Image(), W = 52, H = 42; im.onload = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(im, 0, 0, W, H); const d = x.getImageData(0, 0, W, H), q = d.data; for (let i = 0; i < q.length; i += 4) { q[i + 3] = q[i + 3] > 120 ? 255 : 0; for (let j = 0; j < 3; j++) q[i + j] = Math.min(255, Math.round(q[i + j] / 30) * 30); } x.putImageData(d, 0, 0); stPixCache[monKey] = c.toDataURL(); on && setSrc(stPixCache[monKey]); };
-    im.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -4 126 102" width="520" height="420">${PROBE.base.MonArt[monKey]("px" + monKey).replace(/<ellipse class="lk-eye"[^>]*>/g, "")}</svg>`); return () => { on = false; }; }, [monKey]);
+  const id = PROBE.mon + monKey, [src, setSrc] = useState(stPixCache[id] || "");
+  useEffect(() => { if (stPixCache[id]) { setSrc(stPixCache[id]); return; } let on = true; const im = new Image(), W = 52, H = 42; im.onload = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(im, 0, 0, W, H); const d = x.getImageData(0, 0, W, H), q = d.data; for (let i = 0; i < q.length; i += 4) { q[i + 3] = q[i + 3] > 120 ? 255 : 0; for (let j = 0; j < 3; j++) q[i + j] = Math.min(255, Math.round(q[i + j] / 30) * 30); } x.putImageData(d, 0, 0); stPixCache[id] = c.toDataURL(); on && setSrc(stPixCache[id]); };
+    im.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${PROBE.mon === "anime" ? "-16 -18 150 121.4" : "-3 -4 126 102"}" width="520" height="420">${MON_ART[monKey]("px" + monKey).replace(/<ellipse class="lk-eye"[^>]*>/g, "").replace(/<g class="an-aura">.*?<\/g>/s, "")}</svg>`); return () => { on = false; }; }, [id]);
   return React.createElement("div", { style: { width: size, height: size * .81, transform: flip ? "scaleX(-1)" : "none" } }, src && React.createElement("img", { src, alt: "", width: size, height: size * .81, style: { imageRendering: "pixelated", display: "block" } }));
 }
 /* ── Die Stile ── */
 const stDay = (tag, abend, nacht) => n => n === "Tag" ? tag : n === "Abendrot" ? abend : nacht;
-const ST_RED = new Set(["#c8433c", "#e8506a", "#ff6b6b", "#e2562c", "#ef6a4e", "#3b7042"]);
+const ST_RED = new Set(["#c8433c", "#e8506a", "#ff6b6b", "#ef6a4e", "#3b7042"]);
+const ST_IRIS3 = new Set(["#ffb83a", "#ff9a2e", "#7a4320"]);
 const ST3D = {
   natur: { id: "natur", post: "natur", noLine: true, leaf: true, ridge: true, tone: c => lookMix(stSat(c, .82), "#8a9a55", .12), hero: { coat: "#6f8a4a", coatD: "#4d6635", band: "#8a5a36" },
     light: stDay({ s: .52, a: .56, sky: ["#6aa8cf", "#bfe0e2", "#f6efd6"], fog: "#dbe6d2", water: "#4f9a9a", cover: .56 }, { fog: "#eac09a", water: "#8a8a8a", cover: .55, cloud: "#ffd9b8" }, { fog: "#3a5566", water: "#24506a", cover: .4, cloud: "#6a86a8" }) },
-  duester: { id: "duester", post: "duester", noLine: true, ridge: true, tone: c => lookMix(stSat(c, .6), "#3a3448", .42), hero: { coat: "#3a3350", coatD: "#231e36", hood: "#3a3350", lantern: true }, far: [7, 46],
+  duester: { id: "duester", post: "duester", noLine: true, ridge: true, tone: c => ST_IRIS3.has(c) ? "#ff8a2a" : lookMix(stSat(c, .6), "#3a3448", .42), hero: { coat: "#3a3350", coatD: "#231e36", hood: "#3a3350", lantern: true }, far: [7, 46],
     light: stDay({ sky: ["#3f4654", "#6b7280", "#8f949c"], sun: "#dbe4f2", s: .62, amb: "#b4bfd6", low: "#5a5468", a: .72, fog: "#7b828e", water: "#33414f", cloud: "#6f7682", cover: .78, glow: .75 }, { sky: ["#1c1226", "#5a1f2c", "#a8402c"], sun: "#ff7a4a", s: .5, amb: "#7a5a78", low: "#2a1c2c", a: .46, fog: "#5a2c34", water: "#3a2434", cloud: "#4a2030", cover: .66, glow: .95 }, { sky: ["#06080f", "#141c2c", "#2a3a4a"], sun: "#9ab8e0", s: .3, amb: "#54688a", low: "#1a1828", a: .5, fog: "#25323f", water: "#14222e", cloud: "#2f3c4c", cover: .62, glow: 1 }) },
-  noir: { id: "noir", post: "noir", noLine: true, ridge: true, tone: c => ST_RED.has(c) ? "#d8141e" : stGrey(stLum(c) * .92), hero: { coat: "#b9b9b9", coatD: "#7d7d7d", hat: "#2c2c2c", hatD: "#1c1c1c", band: "#c8433c", fedora: true },
+  noir: { id: "noir", post: "noir", noLine: true, ridge: true, tone: c => ST_IRIS3.has(c) ? "#ff2438" : ST_RED.has(c) ? "#d8141e" : stGrey(stLum(c) * .92), hero: { coat: "#b9b9b9", coatD: "#7d7d7d", hat: "#2c2c2c", hatD: "#1c1c1c", band: "#c8433c", fedora: true },
     light: stDay({ sky: ["#5a5a5a", "#a2a2a2", "#d6d6d6"], sun: "#ffffff", s: .6, amb: "#c4c4c4", low: "#3c3c3c", a: .34, fog: "#b2b2b2", water: "#a2a2a2", cloud: "#dcdcdc", cover: .66, dir: [-13, 9, 6] }, { sky: ["#1f1f1f", "#6a6a6a", "#c2c2c2"], sun: "#ffffff", s: .9, amb: "#969696", low: "#222222", a: .24, fog: "#848484", water: "#858585", cloud: "#8a8a8a", cover: .6, glow: .8, dir: [-16, 6, 4] }, { sky: ["#050505", "#161616", "#3a3a3a"], sun: "#ffffff", s: .3, amb: "#8a8a8a", low: "#141414", a: .26, fog: "#303030", water: "#707070", cloud: "#3c3c3c", cover: .55, glow: 1, lamp: "#ffffff" }) },
   comic: { id: "comic", post: "comic", noLine: true, tone: c => stGrey(Math.min(1, .16 + stLum(c) * 1.02)), hero: { coat: "#ffffff", coatD: "#bdbdbd", hat: "#ffffff", hatD: "#e6e6e6", band: "#1c1c1c" }, plain: true,
     light: stDay({ sky: ["#9c9c9c", "#f2f2f2", "#ffffff"], sun: "#ffffff", s: .72, amb: "#ffffff", low: "#9a9a9a", a: .55, fog: "#ffffff", water: "#a2a2a2" }, { sky: ["#4a4a4a", "#8c8c8c", "#ffffff"], sun: "#ffffff", s: .72, amb: "#dedede", low: "#5a5a5a", a: .46, fog: "#dcdcdc", water: "#9a9a9a", glow: .4, lamp: "#ffffff" }, { sky: ["#000000", "#1c1c1c", "#6a6a6a"], sun: "#ffffff", s: .3, amb: "#c2c2c2", low: "#2a2a2a", a: .44, fog: "#5c5c5c", water: "#3a3a3a", glow: 1, lamp: "#ffffff" }) },
@@ -241,3 +245,9 @@ const ST_CSS = Object.entries(ST_UI).map(([k, u]) => `.pb-${k} .lk-btn{${u.css}}
 const ST_DIALEKT = [[/^(.*?)Wilder (\S+) erscheint!$/, "$1Obacht! Do kommt a wilder $2!"], [/Schwanzflosse/g, "Schwanzflossa"], [/Blasenwerfen/g, "Blosa macha"], [/Schuppenschild/g, "Schuppaschild"], [/Tauchstoß/g, "Dauchstoß"], [/Schaden/g, "Schada"], [/^Wechseln$|Wechseln$/, "Wechsla"], [/Items$/, "Veschper"], [/Fangen$/, "Fanga"], [/^Räuber$/, "Räuberle"], [/^Wasser$/, "Wässerle"], [/^Luft$/, "Lüftle"], [/besiegt!/g, "isch hee!"], [/Kamera drehen/, "rondum gucka"], [/Ziehen oder/, "Zieha oder"], [/Seestation/, "Seestatio"], [/📍 KONSTANZ/, "📍 KOSCHDANZ"]];
 const stCreate = React.createElement;
 React.createElement = (t, p, ...c) => D3S && D3S.id === "schwab" ? stCreate(t, p, ...c.map(x => typeof x === "string" ? ST_DIALEKT.reduce((s, [a, b]) => s.replace(a, b), x) : x)) : stCreate(t, p, ...c);
+/* 3D-Figur in einem eigenen kleinen Bild, für gemalte Welten */
+const St3DMon = ({ monKey, size, flip }) => {
+  const E = React.createElement;
+  if (size < 60 || size >= 400) return E("img", { src: d3Shot(monKey), alt: "", width: size, height: size * .8, style: { transform: flip ? "scaleX(-1)" : "none", imageRendering: D3S && D3S.id === "pixel" ? "pixelated" : "auto" } });
+  return PROBE.dim === "3d" ? E("div", { "data-l3": monKey, "data-l3s": size, "data-l3f": flip ? "1" : "0", style: { width: size, height: size * .8 } }) : E(Mon3DView, { key: monKey + (flip ? 1 : 0), monKey, size, still: true, flip });
+};

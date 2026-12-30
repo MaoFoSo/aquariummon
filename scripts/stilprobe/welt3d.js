@@ -32,8 +32,10 @@ class D3Batch {
   }
 }
 const d3Box = new D3.BoxGeometry(1, 1, 1), d3Ball = new D3.SphereGeometry(1, 28, 20), d3Rock = new D3.IcosahedronGeometry(1, 1), d3Bit = new D3.IcosahedronGeometry(1, 0), d3Cyl = new D3.CylinderGeometry(1, 1, 1, 14), d3Cone = new D3.ConeGeometry(1, 1, 14);
+let d3Lines = false; // Umrisse auch in Stilen, deren Welt keine hat
+const d3MonLined = k => { d3Lines = !!D3S && !D3S.real && D3S.id !== "natur"; const m = d3Mon(k); d3Lines = false; return m; };
 const d3Outline = (mesh, w, col = "#1a1c40") => {
-  if (D3S && D3S.noLine) return mesh;
+  if (D3S && D3S.noLine && !d3Lines) return mesh; if (d3Lines && D3S.id === "comic") { w *= 1.7; col = "#000000"; }
   // Umriss entlang gemittelter Normalen, sonst reißt er an Kanten auf
   const G = mesh.geometry, P = G.attributes.position.array, N = G.attributes.normal.array, sum = {}, out = new Float32Array(P.length), id = i => Math.round(P[i] * 2000) + "," + Math.round(P[i + 1] * 2000) + "," + Math.round(P[i + 2] * 2000);
   for (let i = 0; i < P.length; i += 3) { const q = sum[id(i)] || (sum[id(i)] = [0, 0, 0]); for (let k = 0; k < 3; k++) q[k] += N[i + k]; }
@@ -87,6 +89,10 @@ function d3Mon(key, gold) {
     piece(b => b.add(new D3.CylinderGeometry(.04, .05, 1.05, 9), "#a8683f", .06, -.375, 0, [0, 0, Math.PI / 2 - .04]).add(d3Ball, "#7cc95a", .5, -.3, .02, [0, 0, .7], [.09, .045, .03]));
     eye(-.17, .22, .155, .062, "#7a4320");
   }
+  if (D3S && D3S.id === "schwab" && !gold) { // Hut mit Feder
+    const [hx, hy, hs, hr] = { karpfi: [-.2, .27, 1, .42], hechtus: [-.16, .175, .72, .24], eisvogi: [-.12, .37, .92, .12] }[key], h = new D3.Group(), b = new D3Batch(true);
+    b.add(new D3.CylinderGeometry(.2, .21, .02, 22), "#3b7042", 0, 0, 0).add(new D3.CylinderGeometry(.09, .125, .13, 18), "#2f5a34", 0, .07, 0).add(new D3.CylinderGeometry(.122, .13, .035, 18), "#d8342c", 0, .028, 0).add(d3Ball, "#fdf6e6", .09, .14, .09, [0, 0, -.5], [.022, .13, .012]); h.add(d3Outline(b.mesh(mat()), .014)); h.position.set(hx, hy, 0); h.scale.setScalar(hs); h.rotation.z = hr; G.add(h);
+  }
   G.children.forEach(o => { o.position.x += dx; });
   G.userData.tick = t => parts.forEach(([n, g]) => { if (n === "tail") g.rotation.y = Math.sin(t * 5) * (key === "eisvogi" ? .12 : .42); else if (n.startsWith("wing")) g.rotation.x = +n.slice(4) * -(Math.max(0, Math.sin(t * 2.2)) * .5); else if (n.startsWith("fin")) g.rotation.z = Math.sin(t * 4 + 1) * .3; });
   return G;
@@ -126,7 +132,7 @@ function d3Water(w, h, L, seg = 60) { const g = new D3.PlaneGeometry(w, h, seg, 
 function d3Boat() { const b = new D3Batch(), hull = d3Flat([[-1, .32], [1, .32], [.8, -.1, .4, -.14], [-.5, -.14], [-.85, -.08, -1, .32]], .5); b.add(hull, "#ffffff", 0, 0, 0, [0, 0, 0], [1, 1, 1]).add(d3Box, "#2f86a8", 0, .27, 0, [0, 0, 0], [1.9, .07, .62]).add(d3Box, "#d9a566", 0, .33, 0, [0, 0, 0], [1.5, .03, .4]).add(d3Cyl, "#8a5a36", .05, 1.35, 0, [0, 0, 0], [.03, 2.1, .03]).add(d3Flat([[0, 0], [.85, 0], [.8, .9, 0, 1.75]], .03), "#fffdf5", .12, .5, 0).add(d3Flat([[0, 0], [-.7, 0], [-.6, .8, 0, 1.55]], .03), "#ef6a4e", 0, .5, 0); return b.mesh(); }
 
 /* Pflaster und Wiese auf den Stil abstimmen */
-function stGround(cv) { const x = cv.getContext("2d"), W = cv.width, H = cv.height, f = (m, c) => { x.globalCompositeOperation = m; x.fillStyle = c; x.fillRect(0, 0, W, H); }; if (["noir", "comic"].includes(D3S.id)) f("saturation", "#808080"); if (D3S.id === "duester") { f("saturation", "rgba(128,128,128,.55)"); f("multiply", "#6f6a86"); } if (D3S.id === "foto") { f("saturation", "rgba(128,128,128,.35)"); f("multiply", "#b9b2a4"); } if (D3S.id === "natur") { x.globalCompositeOperation = "multiply"; for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(${120 + lookRnd(i, 1) * 50},${150 + lookRnd(i, 2) * 40},90,.3)`; x.beginPath(); x.ellipse(lookRnd(i, 3) * W, lookRnd(i, 4) * H, 14 + lookRnd(i, 5) * 50, 10 + lookRnd(i, 6) * 30, i, 0, 7); x.fill(); } } if (D3S.id === "comic") { x.globalCompositeOperation = "lighter"; x.fillStyle = "#2c2c2c"; x.fillRect(0, 0, W, H); } x.globalCompositeOperation = "source-over"; }
+function stGround(cv) { const x = cv.getContext("2d"), W = cv.width, H = cv.height, f = (m, c) => { x.globalCompositeOperation = m; x.fillStyle = c; x.fillRect(0, 0, W, H); }; if (["noir", "comic"].includes(D3S.id)) f("saturation", "#808080"); if (D3S.id === "duester") { f("saturation", "rgba(128,128,128,.55)"); f("multiply", "#6f6a86"); } if (D3S.id === "foto") { f("saturation", "rgba(128,128,128,.35)"); f("multiply", "#b9b2a4"); } if (D3S.id === "natur") { x.globalCompositeOperation = "multiply"; for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(${120 + lookRnd(i, 1) * 50},${150 + lookRnd(i, 2) * 40},90,.3)`; x.beginPath(); x.ellipse(lookRnd(i, 3) * W, lookRnd(i, 4) * H, 14 + lookRnd(i, 5) * 50, 10 + lookRnd(i, 6) * 30, i, 0, 7); x.fill(); } } if (D3S.id === "comic" && PROBE.dim === "3d") { x.globalCompositeOperation = "lighter"; x.fillStyle = "#2c2c2c"; x.fillRect(0, 0, W, H); } x.globalCompositeOperation = "source-over"; }
 const stGroundMat = tex => { const m = stStd({ map: tex, roughness: .88 }); m.bumpMap = tex; m.bumpScale = .035; return m; };
 
 /* ── Konstanz ── */
@@ -205,22 +211,22 @@ function d3City(scene, L) {
 }
 const d3Free = r => { r.stPost && r.stPost.rt.dispose(); r.dispose(); r.forceContextLoss(); };
 const d3Renderer = (cv, alpha) => { const r = new D3.WebGLRenderer({ canvas: cv, antialias: true, alpha: !!alpha }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = D3.PCFSoftShadowMap; return r; };
-function City3D({ player, anime, onArena, onFish, onExit, onSeestern, onMenu }) {
+function City3D({ player, anime, oben, onArena, onFish, onExit, onSeestern, onMenu }) {
   const ref = useRef(null), [msg, setMsg] = useState("");
   useWalker();
   useEffect(() => {
     const cv = ref.current, map = cityMap("konstanz"), L = d3Light(), scene = new D3.Scene(), r = d3Renderer(cv), cam = new D3.PerspectiveCamera(46, 1, .1, 400); scene.fog = new D3.Fog(L.fog, 38, 190);
-    const { sun, dome } = d3Sky(scene, L); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 70 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .03;
-    const tick = d3City(scene, L), hero = D3S && D3S.sprite ? stSprite(L) : d3Hero(anime); scene.add(hero); stEnv(r, scene, L); if (D3S && D3S.ridge) scene.fog.far = 300; if (D3S && D3S.far) { scene.fog.near = D3S.far[0]; scene.fog.far = D3S.far[1]; } if (D3S && D3S.lin) scene.fog.color.convertSRGBToLinear(); hero.traverse(o => { o.receiveShadow = false; }); sun.position.set(KW / 2 + L.dir[0] * 1.6, L.dir[1] * 1.6, KH / 2 + L.dir[2] * 1.6); sun.target.position.set(KW / 2, 0, KH / 2);
-    let pos = { ...cityEntryPos("konstanz").pos }, yaw = 0, want = 0, pitch = .36, raf, dead = false, last = "", drag = null, W = 0, H = 0; const clock = makeClock(), key = {}; hero.rotation.y = 0;
+    if (oben) { L.s *= 1.5; L.a *= 2.2; } const { sun, dome } = d3Sky(scene, L); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 70 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .03;
+    const tick = d3City(scene, L), hero = D3S && D3S.sprite ? stSprite(L) : d3Hero(anime); scene.add(hero); stEnv(r, scene, L); if (D3S && D3S.ridge) scene.fog.far = 300; if (oben) { cam.near = 20; scene.fog.near = 300; scene.fog.far = 900; } if (D3S && D3S.far) { scene.fog.near = D3S.far[0]; scene.fog.far = D3S.far[1]; } if (D3S && D3S.lin) scene.fog.color.convertSRGBToLinear(); hero.traverse(o => { o.receiveShadow = false; }); sun.position.set(KW / 2 + L.dir[0] * 1.6, L.dir[1] * 1.6, KH / 2 + L.dir[2] * 1.6); sun.target.position.set(KW / 2, 0, KH / 2);
+    let pos = { ...cityEntryPos("konstanz").pos }, yaw = 0, want = 0, pitch = oben ? .92 : .36, raf, dead = false, last = "", drag = null, W = 0, H = 0; const clock = makeClock(), key = {}; hero.rotation.y = 0;
     const free = (x, y) => { const t = map[Math.floor(y / KTS)]?.[Math.floor(x / KTS)]; return t !== undefined && !SOLID.has(t); };
-    const kd = e => { key[e.key.toLowerCase()] = e.type === "keydown"; }, pd = e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); }, pm = e => { if (!drag || drag.id !== e.pointerId) return; yaw -= (e.clientX - drag.x) * .007; pitch = Math.max(.12, Math.min(1.05, pitch + (e.clientY - drag.y) * .004)); drag.x = e.clientX; drag.y = e.clientY; }, pu = () => { drag = null; };
+    const kd = e => { key[e.key.toLowerCase()] = e.type === "keydown"; }, pd = e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); }, pm = e => { if (!drag || drag.id !== e.pointerId || oben) return; yaw -= (e.clientX - drag.x) * .007; pitch = Math.max(.12, Math.min(1.05, pitch + (e.clientY - drag.y) * .004)); drag.x = e.clientX; drag.y = e.clientY; }, pu = () => { drag = null; };
     window.addEventListener("keydown", kd); window.addEventListener("keyup", kd); cv.addEventListener("pointerdown", pd); cv.addEventListener("pointermove", pm); cv.addEventListener("pointerup", pu); cv.addEventListener("pointercancel", pu);
     const look = new D3.Vector3(pos.x / KTS, .8, pos.y / KTS);
     const loop = now => {
       if (dead) return; raf = requestAnimationFrame(loop);
-      const { f, frame } = clock(now), t = frame / 60; if (cv.clientWidth !== W || cv.clientHeight !== H) { W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return; r.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < H ? 58 : 46; cam.updateProjectionMatrix(); }
-      if (key.q) yaw += .035 * f; if (key.e) yaw -= .035 * f;
+      const { f, frame } = clock(now), t = frame / 60; if (cv.clientWidth !== W || cv.clientHeight !== H) { W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return; r.setSize(W, H, false); cam.aspect = W / H; cam.fov = oben ? 10 : W < H ? 58 : 46; cam.updateProjectionMatrix(); }
+      if (key.q && !oben) yaw += .035 * f; if (key.e && !oben) yaw -= .035 * f;
       const d = INPUT.move(), l = Math.hypot(d.x, d.y), mv = l > .1;
       if (mv) {
         const c = Math.cos(yaw), s = Math.sin(yaw), dir = { x: d.x * c + d.y * s, y: -d.x * s + d.y * c }, n = walkStep(pos, dir, 2.2 * f * (anime ? 1.25 : 1), free); if (n) pos = n;
@@ -229,14 +235,14 @@ function City3D({ player, anime, onArena, onFish, onExit, onSeestern, onMenu }) 
         if (id !== last) { last = id; const act = { [K_ARENA]: onArena, [K_PIER]: onFish, [K_EXIT]: onExit, [K_SEESTERN]: onSeestern }[T]; if (act) { act(); return; } if (T === K_CENTER) { setMsg("⚓ Deine Aquariummon sind vollständig erholt!"); setTimeout(() => dead || setMsg(""), 2200); } }
       }
       let q = (want - hero.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI; hero.rotation.y += q * Math.min(1, .2 * f); const X = pos.x / KTS, Z = pos.y / KTS; hero.position.set(X, map[Math.floor(Z)][Math.floor(X)] === K_DECK || map[Math.floor(Z)][Math.floor(X)] === K_PIER ? .07 : 0, Z); hero.userData.yaw = yaw; hero.userData.tick(t, mv); tick(t);
-      look.lerp(new D3.Vector3(X, W < H ? 1.1 : 1.35, Z), Math.min(1, .14 * f)); const R = W < H ? 8.4 : 6.6; cam.position.set(look.x + Math.sin(yaw) * Math.cos(pitch) * R, look.y + Math.sin(pitch) * R, look.z + Math.cos(yaw) * Math.cos(pitch) * R); cam.lookAt(look);
+      look.lerp(new D3.Vector3(X, W < H ? 1.1 : 1.35, Z), Math.min(1, .14 * f)); const R = oben ? (W < H ? 62 : 50) : W < H ? 8.4 : 6.6; cam.position.set(look.x + Math.sin(yaw) * Math.cos(pitch) * R, look.y + Math.sin(pitch) * R, look.z + Math.cos(yaw) * Math.cos(pitch) * R); cam.lookAt(look);
       dome.position.copy(cam.position); d3See.value.set(X, .7, Z); cv.dataset.pos = Math.round(pos.x) + "," + Math.round(pos.y); stRender(r, scene, cam, R);
     };
     raf = requestAnimationFrame(loop);
     return () => { dead = true; cancelAnimationFrame(raf); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", kd); d3Free(r); };
   }, [anime]);
   return React.createElement("div", { style: { width: "100%", height: "100%", position: "relative", overflow: "hidden" } }, React.createElement("canvas", { ref, "data-welt": "", style: { width: "100%", height: "100%", display: "block", touchAction: "none" } }), anime && React.createElement(PetalLayer), React.createElement(StOver),
-    React.createElement(HudBox, { title: "📍 KONSTANZ", team: player.team, sky: true }), React.createElement(MenuButton, { onMenu }), React.createElement(MapMessage, { msg }), React.createElement(TouchPad), React.createElement(MapHints, { lines: ["Ziehen oder Q/E: Kamera drehen", "⚔ Arena · ⚓ Seestation"] }));
+    React.createElement(HudBox, { title: "📍 KONSTANZ", team: player.team, sky: true }), React.createElement(MenuButton, { onMenu }), React.createElement(MapMessage, { msg }), React.createElement(TouchPad), React.createElement(MapHints, { lines: [oben ? "Fester Blick von oben" : "Ziehen oder Q/E: Kamera drehen", "⚔ Arena · ⚓ Seestation"] }));
 }
 function PetalLayer() {
   const ref = useRef(null);
@@ -279,11 +285,11 @@ const stTone = (r, s) => { if (!D3S || !D3S.lin) return; r.outputEncoding = D3.s
 const d3Shots = {};
 function d3Shot(key) {
   const id = D3S ? D3S.id : ""; if (d3Shots[id + key]) return d3Shots[id + key];
-  const cv = document.createElement("canvas"), r = new D3.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new D3.Scene(), c = new D3.PerspectiveCamera(24, 1.25, .1, 20); r.setSize(300, 240, false); stTone(r, s); c.position.set(0, .35, 3); c.lookAt(0, 0, 0); s.add(new D3.HemisphereLight("#e4f1ff", "#8a9a8a", .52)); const l = new D3.DirectionalLight("#fff1d0", .62); l.position.set(-3, 4, 4); s.add(l); 
-  for (const k of ["karpfi", "hechtus", "eisvogi"]) { s.remove(...s.children.filter(o => o.type === "Group")); const q = d3Mon(k); q.rotation.y = .45; s.add(q); r.render(s, c); d3Shots[id + k] = cv.toDataURL(); } d3Free(r); return d3Shots[id + key];
+  const cv = document.createElement("canvas"), r = new D3.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new D3.Scene(), c = new D3.PerspectiveCamera(24, 1.25, .1, 20); const px = D3S && D3S.id === "pixel"; r.setSize(px ? 60 : 700, px ? 48 : 560, false); stTone(r, s); c.position.set(0, .35, 3); c.lookAt(0, 0, 0); s.add(new D3.HemisphereLight("#e4f1ff", "#8a9a8a", .52)); const l = new D3.DirectionalLight("#fff1d0", .62); l.position.set(-3, 4, 4); s.add(l); 
+  for (const k of ["karpfi", "hechtus", "eisvogi"]) { s.remove(...s.children.filter(o => o.type === "Group")); const q = d3MonLined(k); q.rotation.y = .45; s.add(q); r.render(s, c); d3Shots[id + k] = cv.toDataURL(); } d3Free(r); return d3Shots[id + key];
 }
-function Mon3DView({ monKey, size }) {
+function Mon3DView({ monKey, size, still, flip }) {
   const ref = useRef(null);
-  useEffect(() => { const cv = ref.current, r = d3Renderer(cv, true), s = new D3.Scene(), c = new D3.PerspectiveCamera(24, 1.25, .1, 20); r.setSize(size, size * .8, false); stTone(r, s); c.position.set(0, .4, 3); c.lookAt(0, 0, 0); s.add(new D3.HemisphereLight("#e4f1ff", "#8a9a8a", .52)); const l = new D3.DirectionalLight("#fff1d0", .62); l.position.set(-3, 4, 4); s.add(l); const m = d3Mon(monKey); s.add(m); let raf, a = 0, dr = null; const f = n => { raf = requestAnimationFrame(f); if (dr === null) a += .008; m.rotation.y = a; m.userData.tick(n / 1000); r.render(s, c); }; raf = requestAnimationFrame(f); cv.onpointerdown = e => { dr = e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (dr !== null) { a += (e.clientX - dr) * .012; dr = e.clientX; } }; cv.onpointerup = cv.onpointercancel = () => { dr = null; }; return () => { cancelAnimationFrame(raf); d3Free(r); }; }, []);
-  return React.createElement("canvas", { ref, "data-welt": "", style: { width: size, height: size * .8, touchAction: "pan-y", cursor: "grab" } });
+  useEffect(() => { const cv = ref.current, r = d3Renderer(cv, true), s = new D3.Scene(), c = new D3.PerspectiveCamera(24, 1.25, .1, 20); const px = D3S && D3S.id === "pixel"; if (px) r.setPixelRatio(46 / size); r.setSize(size, size * .8, false); stTone(r, s); c.position.set(0, .4, 3); c.lookAt(0, 0, 0); s.add(new D3.HemisphereLight("#e4f1ff", "#8a9a8a", .52)); const l = new D3.DirectionalLight("#fff1d0", .62); l.position.set(-3, 4, 4); s.add(l); const m = d3MonLined(monKey); s.add(m); let raf, a = still ? (flip ? Math.PI + .45 : .45) : 0, dr = null; const f = n => { raf = requestAnimationFrame(f); if (dr === null && !still) a += .008; m.rotation.y = a + (still ? Math.sin(n / 1250) * .08 : 0); m.userData.tick(n / 1000); r.render(s, c); }; raf = requestAnimationFrame(f); if (!still) cv.onpointerdown = e => { dr = e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (dr !== null) { a += (e.clientX - dr) * .012; dr = e.clientX; } }; cv.onpointerup = cv.onpointercancel = () => { dr = null; }; return () => { cancelAnimationFrame(raf); d3Free(r); }; }, []);
+  return React.createElement("canvas", { ref, "data-welt": "", style: { width: size, height: size * .8, touchAction: "pan-y", cursor: still ? "inherit" : "grab", imageRendering: D3S && D3S.id === "pixel" ? "pixelated" : "auto" } });
 }
