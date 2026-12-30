@@ -18,8 +18,9 @@
 :root{--bg:#020c18;color-scheme:dark;padding:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 #root{width:100%;height:100%}
-*{-webkit-tap-highlight-color:transparent}
-button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Langes Drücken gehört zum Spielen: nur Eingabefelder haben ein Textmenü */
+*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
 #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);color:#f87171;font:13px monospace;padding:24px;text-align:center}
 </style>
 <div id="root"></div>

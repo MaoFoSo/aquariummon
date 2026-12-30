@@ -224,6 +224,16 @@ const INPUT = {
       this.lastEl = null;
       this.setMode(e.pointerType === "mouse" ? "mouse" : "touch");
     }, true);
+    // Langes Drücken darf kein Menü zum Markieren, Kopieren oder Einfügen öffnen (außer in Eingabefeldern)
+    const field = e => e.target.closest && e.target.closest("input,textarea");
+    const block = e => { if (!field(e)) e.preventDefault(); };
+    document.addEventListener("selectstart", block);
+    document.addEventListener("contextmenu", e => { if (e.pointerType !== "mouse") block(e); });
+    // Karten und Steuerkreuz: iPhones fragen sonst trotzdem nach
+    document.addEventListener("touchstart", e => {
+      const el = e.target;
+      if (e.cancelable && el.closest && (el.closest("[data-pad]") || el.tagName === "CANVAS" && el.style.touchAction === "none")) e.preventDefault();
+    }, { passive: false });
     window.addEventListener("gamepadconnected", () => this.startPolling());
     this.startPolling();
   }
