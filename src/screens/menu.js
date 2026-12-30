@@ -422,7 +422,7 @@ function MenuScreen({
       textAlign: "center",
       padding: 12
     }
-  }, "Keine Items. Im Center kannst du einkaufen."), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).map(k => {
+  }, "Keine Items. In der Seestation kannst du einkaufen."), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).map(k => {
     const it = ITEMS[k],
       n = player.items[k];
     const targets = it.heal ? player.team.map((m, i) => ({

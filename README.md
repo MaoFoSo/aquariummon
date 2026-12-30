@@ -1,6 +1,6 @@
 # 🐟 AquariumMon – Bodensee-Abenteuer
 
-Ein Browser-RPG rund um den Bodensee (auf Deutsch): Aquariummon fangen, angeln, tauchen, Arena-Bosse besiegen – von Konstanz bis Bregenz. Eine einzige HTML-Datei, kein Build nötig.
+Ein Browser-RPG rund um den Bodensee (auf Deutsch): Aquariummon fangen, angeln, tauchen, Arena-Bosse besiegen – von Konstanz bis Bregenz. Gespielt wird eine einzige HTML-Datei, entwickelt wird in kleinen Modulen unter `src/`.
 
 | | |
 |---|---|
@@ -19,8 +19,8 @@ feature/v17-2026-11-19  ──PR──▶  main  ──▶  GitHub Pages (sofort
 ```
 
 1. Neuer Branch `feature/vN-JJJJ-MM-TT` von `main`.
-2. Feature in `index.html` einbauen, `GAME_VERSION` und den CHANGELOG-Kommentar im Skript hochzählen, Abschnitt in `CHANGELOG.md` ergänzen.
-3. `node scripts/check.mjs` (Syntax + Versionsnummern) und `node scripts/archive.mjs` (spielbare Kopie unter `versions/vN/`, Übersicht neu).
+2. Feature in `src/` einbauen, `GAME_VERSION` in `src/core/version.js` hochzählen, Zeile in `src/changelog.txt` und Abschnitt in `CHANGELOG.md` ergänzen.
+3. `node scripts/build.mjs` (baut `index.html`), `node --test tests/*.test.mjs`, `node tests/browser.mjs`, `node scripts/check.mjs` (Syntax + Versionsnummern) und `node scripts/archive.mjs` (spielbare Kopie unter `versions/vN/`, Übersicht neu).
 4. Pull Request mit Beschreibung des Features → nach grüner Prüfung in `main` gemergt.
 5. GitHub Actions legt Tag `vN` und ein Release mit `aquariummon_vN_JJJJ-MM-TT.html` an.
 
@@ -46,11 +46,23 @@ Danach `node scripts/archive.mjs` ausführen (baut die Übersicht neu) und commi
 ## Projektaufbau
 
 ```
-index.html               das Spiel (neueste Version)
+index.html               das Spiel (neueste Version) – wird gebaut, NICHT von Hand ändern
+src/data/                Aquariummon, Attacken, Städte, Items, Dialoge, Musik
+src/features/            Tagesgeschenk, Seebuch, Sparbuch, Minispiele …
+src/battle/              Kampfregeln und Kampfkulisse
+src/world/               Karten, Gelände, Wetter, Tageszeit, Spielfigur
+src/screens/             je Bildschirm eine Datei
+src/ui/                  Aquariummon-Grafiken und Übergänge
+src/core/                Version, Ton, Spielstand
+src/app.js               verbindet alles
+tests/                   Regeltests und Browser-Abläufe
+datenschutz.html         Datenschutzhinweis
 vendor/                  Schrift, React, three.js (lokal, damit keine fremden Server geladen werden)
 vendor/licenses/         Lizenzen dieser Bibliotheken (MIT bzw. SIL OFL)
 versions/vN/index.html   spielbare Archivkopien, versions/index.html = Übersicht
 CHANGELOG.md             alle Features pro Version
+scripts/modules.mjs      Reihenfolge der Module
+scripts/build.mjs        baut index.html aus src/ (ohne weitere Werkzeuge)
 scripts/check.mjs        Prüfung vor jeder Veröffentlichung
 scripts/archive.mjs      Archivkopie + Übersicht erzeugen
 ```
@@ -59,4 +71,4 @@ scripts/archive.mjs      Archivkopie + Übersicht erzeugen
 
 Das Spiel lädt nichts von fremden Servern: Schrift (Press Start 2P, SIL Open Font License), React 18 (MIT), three.js r128 (MIT) und für v0 Babel Standalone (MIT) liegen unter `vendor/`, die Lizenztexte unter `vendor/licenses/`. Der Spielstand wird nur im eigenen Browser gespeichert (localStorage). `scripts/check.mjs` und der Browser-Test schlagen fehl, sobald eine externe Ressource auftaucht.
 
-AquariumMon ist ein privates, nicht-kommerzielles Fan-Projekt. Orte und Wahrzeichen sind dem echten Bodensee nachempfunden; Figuren, Namen und Grafiken sind eigene Erfindungen.
+AquariumMon ist ein privates, nicht-kommerzielles Spiel und steht in keiner Verbindung zu anderen Spielen oder Marken. Orte und die meisten Wahrzeichen sind dem echten Bodensee nachempfunden; Figuren, Namen und Grafiken sind eigene Erfindungen. Näheres zum Datenschutz steht in [datenschutz.html](datenschutz.html).

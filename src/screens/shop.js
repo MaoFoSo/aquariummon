@@ -26,7 +26,7 @@ function ShopScreen({
       fontSize: "clamp(8px,1.6vw,13px)",
       marginTop: 6
     }
-  }, "✚ AQUARIUMMON-CENTER"), /*#__PURE__*/React.createElement("div", {
+  }, "⚓ SEESTATION"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#4ade80",
       fontSize: "clamp(5px,1vw,8px)"

@@ -134,7 +134,7 @@ function AquariumMon() {
     setTimeout(() => showToast(`🎁 Tagesgeschenk! Tag ${streak} in Folge: 💰+${r.perlen}${extra}`, 4200), 0);
     setTimeout(() => showToast("📜 Neuer Tagesauftrag: Fange " + MONS[questTarget(today)].name + "! (Menü → 🎒)", 4200), 4500);
     if (isWeekend()) setTimeout(() => showToast(weekendText(), 4200), 13500);
-    setTimeout(() => { const dk = dealKey(today); showToast("🏷️ Angebot des Tages im Aquariummon-Center: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰", 4200); }, 9000);
+    setTimeout(() => { const dk = dealKey(today); showToast("🏷️ Angebot des Tages in der Seestation: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰", 4200); }, 9000);
   }, [player, scr]);
 
   // Spielzeit-Uhr (v60): jede Minute bei sichtbarem Spiel zählen
@@ -354,89 +354,10 @@ function AquariumMon() {
       };
       OW.facing = s.owFacing || "left";
     }
-    // backfill new fields for old saves (Box, Level/XP)
-    const fix = m => ({
-      level: 1,
-      xp: 0,
-      ...m,
-      maxHp: m.maxHp || scaleStat(MONS[m.key]?.maxHp || 40, m.level || 1)
-    });
-    const merged = {
-      seen: s.caught ? [...s.caught] : [],
-      baits: [],
-      waloxUnlocked: false,
-      waloxDefeated: false,
-      box: [],
-      musicOn: true,
-      sfxOn: true,
-      items: {
-        heiltrank: 3
-      },
-      perlen: 100,
-      chests: [],
-      achSeen: [],
-      landmarks: [],
-      dailyLast: "",
-      dailyStreak: 0,
-      dexRewards: [],
-      questDone: "",
-      questCount: 0,
-      shinyCount: 0,
-      catchTotal: 0,
-      catchLog: {},
-      fishRecords: {},
-      dealDay: "",
-      dealBought: 0,
-      dealCount: 0,
-      achClaimed: [],
-      weekendShiny: 0,
-      playDays: 0,
-      advent: [],
-      quizDay: "",
-      quizPick: -1,
-      quizCount: 0,
-      moonCatch: 0,
-      bottles: [],
-      skipDay: "",
-      skipThrows: 0,
-      skipBest: 0,
-      treeDay: "",
-      treeCities: [],
-      wheelDay: "",
-      wheelCount: 0,
-      journal: [],
-      wishList: [],
-      wishDone: 0,
-      bank: 0,
-      bankDay: "",
-      bankInterest: 0,
-      bankBest: 0,
-      shellDay: "",
-      shellPicks: [],
-      shellTotal: 0,
-      arenaWins: {},
-      rematchDay: {},
-      rematchCount: 0,
-      planDay: "",
-      planCount: 0,
-      title: "",
-      picnicCount: 0,
-      fishStreak: 0,
-      fishStreakBest: 0,
-      nyYear: 0,
-      homeCity: "",
-      playMinutes: 0,
-      ...s
-    };
-    merged.items = {
-      ...(merged.items || {})
-    };
-    if ((merged.baits || []).includes("insekt")) merged.items.tauchmaske = 1; // Tauchmaske für bestehende Stände
+    const merged = migrateSave(s);
     AUDIO.setMusic(merged.musicOn !== false);
     AUDIO.setSfx(merged.sfxOn !== false);
     AUDIO.setVolume(merged.volume || 1);
-    merged.team = (merged.team || []).map(fix);
-    merged.box = (merged.box || []).map(fix);
     setPlayer(merged);
     go("overworld");
   }

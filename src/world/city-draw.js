@@ -69,9 +69,14 @@ function drawCityTile(ctx, t, px, py, S, fr, gx = 0, gy = 0) {
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(px + 1, py + S * .28, S - 2, 2);
     const pulse = .55 + Math.sin(fr * .06) * .3;
-    ctx.fillStyle = `rgba(239,68,68,${pulse})`;
-    ctx.fillRect(px + S * .42, py + S * .4, S * .16, S * .45);
-    ctx.fillRect(px + S * .28, py + S * .53, S * .44, S * .16);
+    // Anker als Zeichen der Seestation (bewusst kein rotes Kreuz: geschütztes Zeichen)
+    ctx.fillStyle = `rgba(3,105,161,${pulse + .15})`;
+    ctx.fillRect(px + S * .41, py + S * .36, S * .18, S * .1);
+    ctx.fillRect(px + S * .46, py + S * .46, S * .08, S * .42);
+    ctx.fillRect(px + S * .34, py + S * .5, S * .32, S * .07);
+    ctx.fillRect(px + S * .28, py + S * .8, S * .44, S * .08);
+    ctx.fillRect(px + S * .22, py + S * .68, S * .08, S * .14);
+    ctx.fillRect(px + S * .7, py + S * .68, S * .08, S * .14);
   } else if (t === K_EXIT) {
     drawTile(ctx, T_PATH, px, py, S, fr, gx, gy);
     ctx.fillStyle = "rgba(253,224,71,.25)";
@@ -222,30 +227,31 @@ function drawLandmark(ctx, kind, x, y, w, h, fr) {
     ctx.fillStyle = "#e5e7eb";
     ctx.fillRect(x + W * .44, y + H * .7, W * .12, H * .3);
   } else if (kind === "imperia") {
-    // Imperia-Statue auf dem Sockel
+    // Karpfi-Brunnen (eigene Erfindung): goldener Fisch auf einem Becken, der Wasser speit
     ctx.fillStyle = "#57534e";
-    ctx.fillRect(x + W * .2, y + H * .7, W * .6, H * .3);
-    const rot = Math.sin(fr * .012) * 2;
-    ctx.save();
-    ctx.translate(cx, y + H * .7);
-    ctx.rotate(rot * Math.PI / 180);
-    ctx.fillStyle = "#d6d3d1";
-    ctx.beginPath();
-    ctx.moveTo(-W * .16, 0);
-    ctx.lineTo(-W * .07, -H * .42);
-    ctx.lineTo(W * .07, -H * .42);
-    ctx.lineTo(W * .16, 0);
-    ctx.fill();
-    ctx.fillStyle = "#e7e5e4";
-    ctx.beginPath();
-    ctx.arc(0, -H * .5, W * .1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#fbbf24";
-    ctx.fillRect(-W * .2, -H * .4, W * .12, H * .08);
-    ctx.fillRect(W * .08, -H * .4, W * .12, H * .08);
-    ctx.restore();
+    ctx.fillRect(x + W * .1, y + H * .74, W * .8, H * .26);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(x + W * .16, y + H * .72, W * .68, H * .08);
     ctx.fillStyle = "#a8a29e";
-    ctx.fillRect(x + W * .28, y + H * .66, W * .44, H * .06);
+    ctx.fillRect(x + W * .42, y + H * .46, W * .16, H * .28);
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.ellipse(cx, y + H * .32, W * .24, H * .16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + W * .3, y + H * .32);
+    ctx.lineTo(x + W * .08, y + H * .16);
+    ctx.lineTo(x + W * .08, y + H * .48);
+    ctx.fill();
+    ctx.fillStyle = "#b45309";
+    ctx.fillRect(x + W * .42, y + H * .13, W * .16, H * .06);
+    ctx.fillStyle = "#1c1917";
+    ctx.fillRect(x + W * .6, y + H * .25, W * .06, H * .06);
+    ctx.fillStyle = "#bae6fd";
+    for (let i = 0; i < 4; i++) {
+      const t = (fr * .02 + i / 4) % 1;
+      ctx.fillRect(x + W * (.74 + t * .1), y + H * (.32 + t * t * .4), W * .05, H * .06);
+    }
   } else if (kind === "zeppelin") {
     // Luftschiff-Museum mit Luftschiff
     ctx.fillStyle = "#57534e";

@@ -24,7 +24,7 @@ const SOLID = new Set([T_TREE, T_HOUSE, T_WATER, K_WALL, K_LAND, K_ROCK]);
 
 /* ═══ STADTPLÄNE (an echten Grundrissen orientiert) ═══ */
 const CITY_PLANS = {
-  // KONSTANZ — Hafen im Osten, Imperia auf der Mole, Münster & Konzil in der Altstadt
+  // KONSTANZ — Hafen im Osten, Karpfi-Brunnen auf der Mole, Münster & Konzil in der Altstadt
   konstanz: {
     plan: ["####################", "#..,,,,,,,,,,,,,,~~#", "#.LLL,,,,,,,,,LL,~~#", "#.LLL,,,,,,,,,LL,~~#", "#..A.,,,,,,,,,,,,b~#", "#,,,,,,,,,,,,,,,,bL#", "#,,,,,,,,,,,,,,,,bP#", "#,HH,,,,,,,,,HHH,~~#", "#,HH,,,,,,,,,HHH,~~#", "#,,C,,,,,,,,,,S,,~~#", "#,,,,,,,,,,,,,,,,,~#", "#.ff,,,,,,,,,,,ff,.#", "#.....,,,,,,,,.....#", "#.........X........#", "####################"],
     marks: [{
@@ -46,8 +46,8 @@ const CITY_PLANS = {
       y: 5,
       w: 1,
       h: 1,
-      kind: "imperia",
-      label: "Imperia"
+      kind: "imperia", // alte interne ID, steht so in Spielständen – nicht umbenennen
+      label: "Karpfi-Brunnen"
     }],
     lamps: [[6, 5], [13, 5], [6, 10], [13, 10]]
   },
@@ -172,7 +172,7 @@ const LANDMARKS_TOTAL = LANDMARK_IDS.length;
 const LANDMARK_FACTS = {
   "konstanz:muenster": "Das Konstanzer Münster prägt die Altstadt seit dem Mittelalter – sein neugotischer Turmhelm stammt aus dem 19. Jahrhundert.",
   "konstanz:konzil": "Im Konzilgebäude am Hafen soll 1417 der Papst gewählt worden sein – zur Zeit des Konstanzer Konzils (1414–1418).",
-  "konstanz:imperia": "Die Imperia ist rund 9 Meter hoch und dreht sich langsam um die eigene Achse – seit 1993 grüßt sie im Hafen.",
+  "konstanz:imperia": "Den Karpfi-Brunnen gibt es nur im Spiel. Echt ist aber: In Konstanz fließt der Rhein aus dem Obersee weiter in den Untersee.",
   "ueberling:muenster": "Das Münster St. Nikolaus ist eine spätgotische Kirche – berühmt für ihren riesigen Holzaltar.",
   "fhafen:zeppelin": "Das Luftschiff-Museum erzählt die Geschichte der großen Luftschiffe, die einst in Friedrichshafen gebaut wurden.",
   "fhafen:moleturm": "Der Moleturm wacht über die Hafeneinfahrt von Friedrichshafen und zeigt Schiffen den Weg.",

@@ -10,6 +10,14 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## In Arbeit für 2.0 (noch nicht veröffentlicht)
+
+- Der Quelltext liegt jetzt in Modulen unter `src/`; `index.html` wird daraus gebaut.
+- Automatische Tests für Kampf, Angeln, Spielstand und Tagesfunktionen.
+- Das Aquariummon-Center heißt jetzt **Seestation** und trägt einen Anker statt eines roten Kreuzes.
+- Im Hafen von Konstanz steht jetzt der **Karpfi-Brunnen**, eine eigene Erfindung. Bereits entdeckte Wahrzeichen bleiben entdeckt.
+- Neuer Datenschutzhinweis, erreichbar vom Titelbild.
+
 ## v60 · 2026-12-30 · Spielzeit-Uhr
 
 Das Spiel zählt jetzt deine **Spielzeit** minutengenau, aber nur, solange es sichtbar ist. Nach jeder Stunde am Stück erinnert ein freundlicher **Pausen-Hinweis** daran, kurz durchzuatmen. Neuer Erfolg **„Seeveteran“** für 10 Stunden.

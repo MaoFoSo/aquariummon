@@ -145,13 +145,13 @@ function CityInterior({
               }
             } else if (tile === K_CENTER && !lockRef.current) {
               lockRef.current = true;
-              showMsg("✚ Deine Aquariummon sind vollständig erholt!", 2400);
+              showMsg("⚓ Deine Aquariummon sind vollständig erholt!", 2400);
               onCenter();
               setTimeout(() => lockRef.current = false, 1200);
             } else if (tile === K_PIER && !lockRef.current) {
               if ((liveRef.current.rods || 0) <= 0) {
                 AUDIO.sfx("deny");
-                showMsg("🎣 Keine Angelwürfe mehr! Im Center auffüllen (✚).", 3000);
+                showMsg("🎣 Keine Angelwürfe mehr! In der Seestation auffüllen (⚓).", 3000);
               } else if (liveRef.current.team.length >= 3 && (liveRef.current.box?.length || 0) >= BOX_MAX) {
                 AUDIO.sfx("deny");
                 showMsg("🐟 Box voll! Lass erst ein Aquariummon frei (Menü → Box).", 3000);
@@ -206,7 +206,7 @@ function CityInterior({
         if (t2 !== K_ARENA && t2 !== K_CENTER && t2 !== K_SEESTERN) continue;
         const lx = tx2 * KTS - camX + KTS / 2,
           ly = ty2 * KTS - camY - 3;
-        const txt = t2 === K_ARENA ? beaten ? "ARENA ✓" : "ARENA" : t2 === K_CENTER ? "CENTER" : "Prof. Seestern";
+        const txt = t2 === K_ARENA ? beaten ? "ARENA ✓" : "ARENA" : t2 === K_CENTER ? "SEESTATION" : "Prof. Seestern";
         const col = t2 === K_ARENA ? beaten ? "#4ade80" : "#f87171" : t2 === K_CENTER ? "#7dd3fc" : "#c4b5fd";
         const tw = ctx.measureText(txt).width;
         ctx.fillStyle = "rgba(2,12,24,.72)";
@@ -370,5 +370,5 @@ function CityInterior({
       textAlign: "right",
       lineHeight: 1.8
     }
-  }, "⚔ Arena · ✚ Center", /*#__PURE__*/React.createElement("br", null), "🎣 Steg = Angeln", /*#__PURE__*/React.createElement("br", null), "▼ Süden = Ausgang"));
+  }, "⚔ Arena · ⚓ Seestation", /*#__PURE__*/React.createElement("br", null), "🎣 Steg = Angeln", /*#__PURE__*/React.createElement("br", null), "▼ Süden = Ausgang"));
 }

@@ -11,7 +11,7 @@ function planItems(p) {
     ["❓", "Seequiz beantworten", p.quizDay === t, "🎒-Tab"],
     ["🪨", "Steine flitschen (3 Würfe)", skipLeft(p) <= 0, "🎒-Tab"],
     ["🐚", "Muschelsuche (3 Grabungen)", shellPicks(p).length >= SHELL_DIGS, "🎒-Tab"],
-    ["🎡", "Glücksrad drehen", !wheelFree(p), "Aquariummon-Center"]
+    ["🎡", "Glücksrad drehen", !wheelFree(p), "Seestation"]
   ];
   const extra = [["📜", "Tagesauftrag: " + MONS[questTarget(t)].name + " fangen", p.questDone === t, "Fundort im Seebuch"]];
   const st = adventState();
