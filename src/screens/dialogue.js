@@ -65,7 +65,7 @@ function DialogueScreen({
       display: "grid",
       placeItems: "center",
       lineHeight: 1,
-      fontSize: "clamp(56px,11vw,96px)"
+      fontSize: "clamp(48px,min(11vw,14vh),96px)"
     }
   }, ico), /*#__PURE__*/React.createElement("div", {
     style: {

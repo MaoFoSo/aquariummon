@@ -45,8 +45,8 @@ function CharacterScreen({
   }, "CHARAKTER ERSTELLEN"), /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
     style: {
-      width: 150,
-      height: 150,
+      width: "min(150px, 32vh)",
+      height: "min(150px, 32vh)",
       border: "2px solid #233a63",
       borderRadius: 18
     }
