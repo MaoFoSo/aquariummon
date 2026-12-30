@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Spielt die wichtigsten Abläufe in einem echten Browser durch:
-// neues Spiel, alter Spielstand, Kampf, Angeln, Tastatur, Gamepad und Touch. Alle laufen gleichzeitig.
+// neues Spiel, alter Spielstand, Kampf, Angeln, Tastatur, Gamepad und Touch. Alle bis auf 3D laufen gleichzeitig.
 // Aufruf: node tests/browser.mjs [ordner-für-screenshots]
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -298,24 +298,21 @@ const flows = {
     await box.fill("AQM1");
     assert.deepEqual(await box.evaluate((e) => [getComputedStyle(e).userSelect, e.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true })), e.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType: "touch" }))]), ["text", true, true]);
   }, { phone: true }),
-  async "Stilprobe: Stadt, Kampf und Aquariummon in beiden Stilen"(page) {
-    execFileSync(process.execPath, [join(root, "scripts/stilprobe.mjs"), join(root, ".stilprobe")]);
-    try {
-      await page.goto(pathToFileURL(join(root, ".stilprobe/index.html")).href);
-      for (const stil of ["Neu", "Bisher"]) {
-        await page.getByRole("button", { name: stil }).click();
-        await page.getByRole("button", { name: "Stadt" }).click();
-        for (const zeit of ["Tag", "Abend", "Nacht"]) { await page.getByRole("button", { name: zeit }).click(); await page.waitForTimeout(150); }
-        assert.ok(await page.evaluate(() => new Set(document.querySelector("canvas").getContext("2d").getImageData(200, 200, 60, 60).data).size) > 20, "Stadt leer: " + stil);
-        await page.getByRole("button", { name: "Kampf" }).click();
-        await page.getByRole("button", { name: /Schwanzflosse/ }).click();
-        await page.getByText(/→ Schwanzflosse: \d+ Schaden/).first().waitFor();
-        await page.getByText(/^Hechtus → /).first().waitFor(); // der Gegner lebt noch und schlägt zurück
-        await page.getByRole("button", { name: "Aquariummon" }).click();
-        await page.getByText("Eisvogi").waitFor();
-      }
-    } finally { rmSync(join(root, ".stilprobe"), { recursive: true, force: true }); }
-  },
+  "Stilprobe: gemalte Stile": (page) => stilprobe(page, ".stilprobe", ["Bilderbuch", "Anime", "Bisher"], async (stil) => {
+    for (const zeit of ["Tag", "Abend", "Nacht"]) { await page.getByRole("button", { name: zeit, exact: true }).click(); await page.waitForTimeout(150); }
+    assert.ok(await page.evaluate(() => new Set(document.querySelector("canvas").getContext("2d").getImageData(200, 200, 60, 60).data).size) > 20, "Stadt leer: " + stil);
+  }),
+  "Stilprobe: 3D-Stile": (page) => stilprobe(page, ".stilprobe-3d", ["3D-Welt", "3D+Anime"], async (stil) => {
+    const welt = page.locator("canvas[data-pos]"), pos = async () => (await welt.getAttribute("data-pos")).split(",").map(Number);
+    await welt.waitFor();
+    const go = async (key) => { const a = await pos(); await page.keyboard.down(key); await page.waitForFunction(([x, y]) => { const p = document.querySelector("canvas[data-pos]").dataset.pos.split(",").map(Number); return Math.hypot(p[0] - x, p[1] - y) > 20; }, a); await page.keyboard.up(key); const b = await pos(); return [b[0] - a[0], b[1] - a[1]]; };
+    const up = await go("ArrowUp");
+    assert.ok(up[1] < -15 && Math.abs(up[0]) < 5, stil + ": nach Norden " + up);
+    const r = await welt.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * .3; // Vierteldrehung: "hoch" führt jetzt nach Westen
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - Math.PI / 2 / .007, y, { steps: 4 }); await page.mouse.up();
+    const west = await go("ArrowUp");
+    assert.ok(west[0] < -15 && Math.abs(west[1]) < 5, stil + ": nach dem Drehen " + west);
+  }),
   "Handy: Steuerkreuz, Drehen, nichts ragt hinaus": Object.assign(async (page) => {
     await page.goto(bench);
     await page.evaluate(() => { T.INPUT.init(); T.show(T.CityInterior, { city: T.CITIES[0], player: { team: [T.mkMon("karpfi")], landmarks: [], items: {}, gender: "w" }, beaten: false,
@@ -352,10 +349,29 @@ const flows = {
   },
 };
 
+/* Baut die Stilprobe und geht je Stil durch Stadt, Kampf und Aquariummon */
+async function stilprobe(page, dir, stile, stadt) {
+  dir = join(root, dir);
+  execFileSync(process.execPath, [join(root, "scripts/stilprobe.mjs"), dir]);
+  try {
+    await page.goto(pathToFileURL(join(dir, "index.html")).href);
+    for (const stil of stile) {
+      await page.getByRole("button", { name: "Stadt", exact: true }).click();
+      await page.getByRole("button", { name: stil, exact: true }).click();
+      await stadt(stil);
+      await page.getByRole("button", { name: "Kampf", exact: true }).click();
+      await page.getByRole("button", { name: /Schwanzflosse/ }).click();
+      await page.getByText(/→ Schwanzflosse: \d+ Schaden/).first().waitFor();
+      await page.getByText(/^Hechtus → /).first().waitFor(); // der Gegner lebt noch und schlägt zurück
+      await page.getByRole("button", { name: "Aquariummon", exact: true }).click();
+      await page.getByText("Eisvogi").waitFor();
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 const browser = await chromium.launch();
 let failed = 0;
 try {
-  await Promise.all(Object.entries(flows).map(async ([name, flow], i) => {
+  const run = async ([name, flow], i) => {
     const page = await (await browser.newContext(flow.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 900, height: 600 } })).newPage();
     page.setDefaultTimeout(15000);
     const errors = [], external = [];
@@ -373,7 +389,11 @@ try {
       console.error("✗ " + name + "\n  " + e.message + (errors.length ? "\n  JS-Fehler: " + errors.join("; ") : ""));
     }
     if (shots) await page.screenshot({ path: join(shots, `ablauf-${i}.png`) }).catch(() => {});
-  }));
+  };
+  // 3D ohne Grafikkarte belegt den ganzen Rechner: läuft danach allein, sonst verpassen die anderen ihre Tastendrücke
+  const list = Object.entries(flows), last = ([name]) => name.includes("3D");
+  await Promise.all(list.map((f, i) => last(f) || run(f, i)));
+  for (const f of list.filter(last)) await run(f, list.indexOf(f));
 } finally {
   await browser.close();
   rmSync(benchFile, { force: true });

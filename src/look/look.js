@@ -5,6 +5,7 @@
    Solange LOOK.on false ist, zeichnet das Spiel wie bisher. */
 const LOOK = {
   on: false,
+  fx: null, // eigene Angriffseffekte im Kampf (nur in Stilproben)
   hour: null // feste Stunde zum Ausprobieren, sonst zählt die echte Uhrzeit
 };
 /* Licht je Tageszeit: mul färbt das ganze Bild, glow ist die Stärke von Fenstern und Laternen */

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Baut die Stilprobe für Etappe 4 als eigene Seite: Konstanz, ein Kampf und drei Aquariummon,
-// umschaltbar zwischen bisherigem und neuem Stil. Gehört nicht zum veröffentlichten Spiel.
+// umschaltbar zwischen mehreren Stilen (scripts/stilprobe/). Gehört nicht zum veröffentlichten Spiel.
 // Aufruf: node scripts/stilprobe.mjs <zielordner>
 import { readFileSync, writeFileSync, mkdirSync, cpSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -13,5 +13,5 @@ const html = readFileSync(join(root, "index.html"), "utf8").replace(/<!-- App --
 if (html.split(mount).length !== 2) throw new Error("Startzeile der App nicht gefunden");
 mkdirSync(out, { recursive: true });
 cpSync(join(root, "vendor"), join(out, "vendor"), { recursive: true, filter: (f) => !f.includes("babel") });
-writeFileSync(join(out, "index.html"), html.replace(mount, () => readFileSync(join(root, "scripts/stilprobe-seite.js"), "utf8")));
+writeFileSync(join(out, "index.html"), html.replace(mount, () => ["anime.js", "welt3d.js", "seite.js"].map((f) => readFileSync(join(root, "scripts/stilprobe", f), "utf8")).join("\n")));
 console.log("✓ Stilprobe in " + out);

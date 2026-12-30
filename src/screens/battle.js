@@ -349,7 +349,7 @@ function BattleScreen({
       pointerEvents: "none",
       zIndex: 2
     }
-  }), anim?.side === "p" && anim?.phase === 1 && !anim?.isBuff && /*#__PURE__*/React.createElement("div", {
+  }), !(look && LOOK.fx) && anim?.side === "p" && anim?.phase === 1 && !anim?.isBuff && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "30%",
@@ -363,7 +363,7 @@ function BattleScreen({
       animation: "slashFade .35s ease-out forwards",
       zIndex: 3
     }
-  }), anim?.side === "p" && anim?.phase === 2 && anim?.dmg > 0 && /*#__PURE__*/React.createElement("div", {
+  }), !(look && LOOK.fx) && anim?.side === "p" && anim?.phase === 2 && anim?.dmg > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "10%",
@@ -431,7 +431,7 @@ function BattleScreen({
     size: look ? eSize : Math.min(190, Math.max(56, typeof window !== "undefined" ? Math.min(window.innerWidth / 5, window.innerHeight / 5) : 80)),
     flip: !look, // im neuen Stil sehen sich beide an
     idle: !(anim?.side === "p" && anim?.phase === 1)
-  }))), anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
+  }))), look && LOOK.fx && React.createElement(LOOK.fx, { anim, pm, em }), !(look && LOOK.fx) && anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "28%",
@@ -475,7 +475,7 @@ function BattleScreen({
       pointerEvents: "none",
       zIndex: 2
     }
-  }), anim?.side === "e" && anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
+  }), !(look && LOOK.fx) && anim?.side === "e" && anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "25%",
@@ -489,7 +489,7 @@ function BattleScreen({
       animation: "slashFade .35s ease-out forwards",
       zIndex: 3
     }
-  }), anim?.side === "e" && anim?.phase === 2 && anim?.dmg > 0 && /*#__PURE__*/React.createElement("div", {
+  }), !(look && LOOK.fx) && anim?.side === "e" && anim?.phase === 2 && anim?.dmg > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "8%",
