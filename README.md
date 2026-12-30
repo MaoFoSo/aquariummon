@@ -17,7 +17,7 @@ Ein Browser-RPG rund um den Bodensee (auf Deutsch): Aquariummon fangen, angeln, 
 
 ## Neuer Grafikstil (in Arbeit)
 
-`src/look/` enthält den neuen Stil. Er ist im Spiel ausgeschaltet (`LOOK.on`), bis alle Bildschirme umgestellt sind. `node scripts/stilprobe.mjs <ordner>` baut eine Probeseite mit einer Stadt, einem Kampf und drei Aquariummon. Dort lassen sich mehrere Stile vergleichen: bisher, Bilderbuch, Anime, 3D-Welt und 3D mit Anime (`scripts/stilprobe/`).
+`src/look/` enthält den neuen Stil. Er ist im Spiel ausgeschaltet (`LOOK.on`), bis alle Bildschirme umgestellt sind. `node scripts/stilprobe.mjs <ordner>` baut eine Probeseite mit einer Stadt, einem Kampf und drei Aquariummon. Dort lassen sich mehrere Stile vergleichen: bisher, Bilderbuch, Anime, 3D-Welt, 3D mit Anime, Naturverbunden, Düster, Noir, Schwarzweiß-Comic, Fotorealistisch, Pixel in 3D und Schwäbischer Bodensee (`scripts/stilprobe/`).
 
 ## Wie die tägliche Weiterentwicklung abläuft
 

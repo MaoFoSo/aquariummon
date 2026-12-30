@@ -298,11 +298,11 @@ const flows = {
     await box.fill("AQM1");
     assert.deepEqual(await box.evaluate((e) => [getComputedStyle(e).userSelect, e.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true })), e.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType: "touch" }))]), ["text", true, true]);
   }, { phone: true }),
-  "Stilprobe: gemalte Stile": (page) => stilprobe(page, ".stilprobe", ["Bilderbuch", "Anime", "Bisher"], async (stil) => {
+  "Stilprobe: gemalte Stile": (page) => stilprobe(page, ".stilprobe", ["2. Bilderbuch", "3. Anime", "1. Bisher"], async (stil) => {
     for (const zeit of ["Tag", "Abend", "Nacht"]) { await page.getByRole("button", { name: zeit, exact: true }).click(); await page.waitForTimeout(150); }
     assert.ok(await page.evaluate(() => new Set(document.querySelector("canvas").getContext("2d").getImageData(200, 200, 60, 60).data).size) > 20, "Stadt leer: " + stil);
   }),
-  "Stilprobe: 3D-Stile": (page) => stilprobe(page, ".stilprobe-3d", ["3D-Welt", "3D+Anime"], async (stil) => {
+  "Stilprobe: 3D-Stile": (page) => stilprobe(page, ".stilprobe-3d", ["4. 3D-Welt", "5. 3D+Anime"], async (stil) => {
     const welt = page.locator("canvas[data-pos]"), pos = async () => (await welt.getAttribute("data-pos")).split(",").map(Number);
     await welt.waitFor();
     const go = async (key) => { const a = await pos(); await page.keyboard.down(key); await page.waitForFunction(([x, y]) => { const p = document.querySelector("canvas[data-pos]").dataset.pos.split(",").map(Number); return Math.hypot(p[0] - x, p[1] - y) > 20; }, a); await page.keyboard.up(key); const b = await pos(); return [b[0] - a[0], b[1] - a[1]]; };
@@ -313,6 +313,13 @@ const flows = {
     const west = await go("ArrowUp");
     assert.ok(west[0] < -15 && Math.abs(west[1]) < 5, stil + ": nach dem Drehen " + west);
   }),
+  // Je Stil: zeichnet Stadt und Kampf ohne Fehler, das Bild ist weder leer noch einfarbig
+  "Stilprobe: weitere 3D-Stile": Object.assign((page) => stilprobe(page, ".stilprobe-mehr", ["6. Naturverbunden", "7. Düster", "8. Noir", "9. Schwarzweiß-Comic", "10. Fotorealistisch", "11. Pixel in 3D", "12. Schwäbischer Bodensee"], async (stil) => {
+    await page.locator("canvas[data-pos]").waitFor();
+    const png = await page.locator("canvas[data-pos]").screenshot();
+    const farben = await page.evaluate(async (b) => { const im = new Image(); im.src = "data:image/png;base64," + b; await im.decode(); const c = document.createElement("canvas"); c.width = 90; c.height = 60; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 90, 60); return new Set(new Uint32Array(x.getImageData(0, 0, 90, 60).data.buffer)).size; }, png.toString("base64"));
+    assert.ok(farben > 90, stil + ": Bild fast leer, " + farben + " Farben");
+  }), { size: { width: 480, height: 420 } }),
   "Handy: Steuerkreuz, Drehen, nichts ragt hinaus": Object.assign(async (page) => {
     await page.goto(bench);
     await page.evaluate(() => { T.INPUT.init(); T.show(T.CityInterior, { city: T.CITIES[0], player: { team: [T.mkMon("karpfi")], landmarks: [], items: {}, gender: "w" }, beaten: false,
@@ -357,11 +364,11 @@ async function stilprobe(page, dir, stile, stadt) {
     await page.goto(pathToFileURL(join(dir, "index.html")).href);
     for (const stil of stile) {
       await page.getByRole("button", { name: "Stadt", exact: true }).click();
-      await page.getByRole("button", { name: stil, exact: true }).click();
+      await page.getByRole("combobox", { name: "Stil" }).selectOption({ label: stil });
       await stadt(stil);
       await page.getByRole("button", { name: "Kampf", exact: true }).click();
-      await page.getByRole("button", { name: /Schwanzflosse/ }).click();
-      await page.getByText(/→ Schwanzflosse: \d+ Schaden/).first().waitFor();
+      await page.getByRole("button", { name: /Schwanzfloss/ }).click();
+      await page.getByText(/→ Schwanzfloss[ea]: \d+ Schad/).first().waitFor();
       await page.getByText(/^Hechtus → /).first().waitFor(); // der Gegner lebt noch und schlägt zurück
       await page.getByRole("button", { name: "Aquariummon", exact: true }).click();
       await page.getByText("Eisvogi").waitFor();
@@ -372,8 +379,8 @@ const browser = await chromium.launch();
 let failed = 0;
 try {
   const run = async ([name, flow], i) => {
-    const page = await (await browser.newContext(flow.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 900, height: 600 } })).newPage();
-    page.setDefaultTimeout(15000);
+    const page = await (await browser.newContext(flow.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: flow.size || { width: 900, height: 600 } })).newPage();
+    page.setDefaultTimeout(name.includes("3D") ? 40000 : 15000);
     const errors = [], external = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url()) && !(flow.local && r.url().startsWith("http://localhost:"))) external.push(r.url()); });

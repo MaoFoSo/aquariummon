@@ -119,8 +119,10 @@ function anPetals(ctx, W, H, fr, u, col) {
 }
 /* ── Angriffe: Nahaufnahme, Geschwindigkeitslinien, Treffer ── */
 const AN_WORD = ["WUMMS!", "ZACK!", "KRACH!", "PLATSCH!"];
+const FXC = { anime: { bg: k => k === "karpfi" ? "#1550d8" : k === "hechtus" ? "#0b8f5a" : "#e4501a", words: AN_WORD, hit: ["#0c0820", "#ffd23e", "#ffffff"], num: "#ff2e55", sub: "#ffd23e" } };
+FXC.now = FXC.anime;
 function AnimeFx({ anim, pm, em }) {
-  const E = React.createElement, [cut, setCut] = useState(null), n = useRef(0);
+  const E = React.createElement, F = FXC.now, [cut, setCut] = useState(null), n = useRef(0);
   useEffect(() => {
     if (!anim || anim.phase !== 1) return;
     const me = anim.side === "p";
@@ -131,13 +133,13 @@ function AnimeFx({ anim, pm, em }) {
   const me = cut && cut.me, w = window.innerWidth, big = Math.max(560, w * .85), h = Math.min(190, window.innerHeight * .24);
   const hit = anim && anim.phase === 2 && anim.dmg > 0, onE = anim && anim.side === "p";
   return E("div", { style: { position: "absolute", inset: 0, zIndex: 20, pointerEvents: "none", overflow: "hidden" } },
-    cut && E("div", { key: cut.id, style: { position: "absolute", left: "-6%", right: "-6%", top: "33%", height: h, overflow: "hidden", transform: "rotate(-5deg)", borderTop: "5px solid #fff", borderBottom: "5px solid #fff", boxShadow: "0 0 0 4px #0c0820", background: cut.mon.key === "karpfi" ? "#1550d8" : cut.mon.key === "hechtus" ? "#0b8f5a" : "#e4501a", animation: `anCut${me ? "L" : "R"} 1.05s cubic-bezier(.1,.9,.2,1) both` } },
+    cut && E("div", { key: cut.id, style: { position: "absolute", left: "-6%", right: "-6%", top: "33%", height: h, overflow: "hidden", transform: "rotate(-5deg)", borderTop: "5px solid #fff", borderBottom: "5px solid #fff", boxShadow: "0 0 0 4px #0c0820", background: F.bg(cut.mon.key), animation: `anCut${me ? "L" : "R"} 1.05s cubic-bezier(.1,.9,.2,1) both` } },
       E("div", { style: { position: "absolute", inset: "0 -200px", background: "repeating-linear-gradient(90deg,transparent 0 60px,rgba(255,255,255,.4) 60px 150px,transparent 150px 210px),repeating-linear-gradient(0deg,transparent 0 9px,rgba(255,255,255,.28) 9px 11px,transparent 11px 23px)", maskImage: "repeating-linear-gradient(0deg,#000 0 4px,transparent 4px 13px)", WebkitMaskImage: "repeating-linear-gradient(0deg,#000 0 4px,transparent 4px 13px)", animation: `anRush .3s linear infinite ${me ? "" : "reverse"}` } }),
       E("div", { style: { position: "absolute", top: h / 2 - big * .8 * .43, [me ? "right" : "left"]: big * (me ? -.02 : -.1) } }, E(LookMon, { monKey: cut.mon.key, size: big, flip: me })),
       E("div", { style: { ...anType, position: "absolute", [me ? "left" : "right"]: "9%", bottom: 6, fontSize: Math.min(58, w * .088), animation: "anName .35s .12s cubic-bezier(.1,1.6,.4,1) both" } }, cut.name + "!")),
     hit && E("div", { key: "h" + n.current, style: { position: "absolute", [onE ? "right" : "left"]: "4%", top: onE ? "4%" : "36%", width: "min(46vw,330px)", height: "min(46vw,330px)" } },
-      E("svg", { viewBox: "0 0 200 200", style: { position: "absolute", inset: 0, overflow: "visible", animation: "anHit .6s cubic-bezier(.1,1.5,.4,1) both" } }, E("path", { d: anStar(100, 100, 118, 58, 13, 5), fill: "#0c0820" }), E("path", { d: anStar(100, 100, 106, 54, 13, 5), fill: "#ffd23e" }), E("path", { d: anStar(100, 100, 74, 40, 11, 7), fill: "#fff" })),
-      E("div", { style: { ...anType, position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#ff2e55", fontSize: "min(13vw,84px)", animation: "anHit .6s cubic-bezier(.1,1.5,.4,1) both" } }, anim.dmg, E("div", { style: { fontSize: "min(6vw,36px)", color: "#ffd23e" } }, AN_WORD[anim.dmg % 4]))));
+      E("svg", { viewBox: "0 0 200 200", style: { position: "absolute", inset: 0, overflow: "visible", animation: "anHit .6s cubic-bezier(.1,1.5,.4,1) both" } }, E("path", { d: anStar(100, 100, 118, 58, 13, 5), fill: F.hit[0] }), E("path", { d: anStar(100, 100, 106, 54, 13, 5), fill: F.hit[1] }), E("path", { d: anStar(100, 100, 74, 40, 11, 7), fill: F.hit[2] })),
+      E("div", { style: { ...anType, position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: F.num, WebkitTextStroke: "7px " + (F.numStroke || "#0c0820"), fontSize: "min(13vw,84px)", animation: "anHit .6s cubic-bezier(.1,1.5,.4,1) both" } }, anim.dmg, E("div", { style: { fontSize: F.words[anim.dmg % 4].length > 9 ? "min(4.6vw,28px)" : "min(6vw,36px)", color: F.sub, WebkitTextStroke: "7px #0c0820" } }, F.words[anim.dmg % 4]))));
 }
 const anType = { fontFamily: "Impact,'Arial Black',system-ui,sans-serif", fontWeight: 900, fontStyle: "italic", lineHeight: 1, color: "#fff", whiteSpace: "nowrap", WebkitTextStroke: "7px #0c0820", paintOrder: "stroke fill", textTransform: "uppercase" };
 const ANIME_CSS = `
