@@ -45,6 +45,8 @@ export const MODULES = [
   "look/player.js",
   "ui/text.js",
   "look/mons.js",
+  "look/mons-fische.js",
+  "look/mons-tiere.js",
   "ui/mon-sprite.js",
   "ui/hud.js",
   "ui/transfer-panel.js",
