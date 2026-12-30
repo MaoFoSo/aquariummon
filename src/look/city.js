@@ -9,12 +9,14 @@ const LOOK_ROOFS = ["#c8553d", "#b8483a", "#d06a43", "#a94b45"];
 
 /* Kachel, wie sie gemalt wird: Der Baumrand weicht am See dem Wasser und am Ausgang dem Weg */
 function lookTile(map, x, y) {
+  const out = x < 0 || y < 0 || x >= KW || y >= KH;
   x = Math.max(0, Math.min(KW - 1, x));
   y = Math.max(0, Math.min(KH - 1, y));
   const at = (a, b) => (map[b] || [])[a], t = map[y][x];
   // Ausgang am Ende eines Stegs: Der Steg läuft aus dem Bild hinaus
   const quay = (a, b) => at(a, b) === K_EXIT && [at(a, b - 1), at(a - 1, b), at(a + 1, b)].includes(K_DECK);
   if (quay(x, y) || t === T_TREE && quay(x, y - 1)) return K_DECK;
+  if (out && (t === K_WALL || t === K_ROCK)) return T_TREE;
   if (t !== T_TREE) return t;
   const near = [at(x, y - 1), at(x, y + 1), at(x - 1, y), at(x + 1, y)];
   if (near.includes(K_EXIT)) return T_PATH;

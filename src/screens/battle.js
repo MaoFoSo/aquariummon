@@ -295,7 +295,7 @@ function BattleScreen({
   useAutoFocus(dis, showItems, showSwitch);
   // Kulisse passend zum Anlass
   const scene = data.walox || data.underwater ? "deep" : data.rival ? "night" : data.isTrainer ? "arena" : "lake";
-  const look = LOOK.on && scene === "lake"; // neuer Stil: bisher nur der Kampf am See
+  const look = LOOK.on;
   const eSize = look ? lookMonSize(2.5, 4) : 0, pSize = look ? lookMonSize(2.4, 4.2) : 0;
   return /*#__PURE__*/React.createElement("div", {
     style: {

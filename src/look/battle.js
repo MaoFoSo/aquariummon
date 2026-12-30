@@ -68,24 +68,93 @@ function lookPaintLake(c, W, H, name) {
   pad(W * .94, H * .52, 24 * u, false);
   pad(W * .86, H * .56, 15 * u, true);
 }
-function LookBackdrop() {
+/* Tiefer See: Lichtstrahlen, Felsen, Wasserpflanzen */
+function lookPaintDeep(c, W, H) {
+  const u = Math.max(.7, Math.min(W, H) / 420), g = H * .6;
+  c.fillStyle = lookGrad(c, 0, 0, 0, H, "#5fd0e0", "#2c97c4", "#1d63a4", "#183f7c", "#142b5c");
+  c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 7; i++) { const x = W * (i / 6 - .05), w = (18 + lookRnd(i, 81) * 40) * u; lookShape(c, lookGrad(c, 0, 0, 0, H * .62, "rgba(190,250,255,.26)", "rgba(120,220,255,0)"), null, 0, lookPoly([[x, -5], [x + w, -5], [x + w * 1.8 + W * .14, H * .62], [x + W * .1, H * .62]])); }
+  c.globalCompositeOperation = "source-over";
+  // ferne Hügel unter Wasser
+  [["#2a7fb4", .30, 30], ["#23699f", .36, 24], ["#1d5488", .43, 20]].forEach(([col, y, a], n) => lookShape(c, col, null, 0, k => { k.moveTo(-5, H); for (let x = -5; x <= W + 8; x += 8) k.lineTo(x, H * y - (Math.sin(x / (70 * u) + n * 2) * .5 + Math.sin(x / (29 * u) + n)) * a * u * .5); k.lineTo(W + 8, H); k.closePath(); }));
+  const rock = (x, y, r, sd) => {
+    const p = []; for (let i = 0; i <= 8; i++) { const a = Math.PI + i * Math.PI / 8, q = r * (.82 + lookRnd(i, sd) * .3); p.push([x + Math.cos(a) * q * 1.25, y + Math.sin(a) * q]); }
+    lookShape(c, lookGrad(c, x - r, y - r, x + r, y, "#8fb4c8", "#567fa4", "#345480"), "#1d3560", 1.8 * u, lookPoly(p));
+    lookShape(c, "rgba(230,250,255,.35)", null, 0, lookOval(x - r * .4, y - r * .62, r * .34, r * .13, -.4));
+    for (let i = 0; i < 6; i++) lookShape(c, "#6fbf7a", null, 0, lookOval(x + (lookRnd(i, sd, 2) - .5) * r * 1.6, y - r * (.7 + lookRnd(i, sd, 3) * .2), r * .16, r * .08));
+  };
+  rock(W * .06, H * .47, 34 * u, 4); rock(W * .17, H * .485, 20 * u, 9); rock(W * .97, H * .6, 44 * u, 5); rock(W * .84, H * .615, 22 * u, 2);
+  // Grund mit Kieseln und Muscheln
+  lookShape(c, lookGrad(c, 0, g, 0, H, "#b9b48c", "#7f8f86", "#3f5a78"), null, 0, k => { k.moveTo(-5, H); for (let x = -5; x <= W + 8; x += 8) k.lineTo(x, g + 14 * u - Math.sin(x / (60 * u)) * 8 * u); k.lineTo(W + 8, H); k.closePath(); });
+  for (let i = 0; i < 60; i++) { const t = lookRnd(i, 91); lookShape(c, ["#e2d9b4", "#8fa6a8", "#5f7a90", "#f1dcc0"][i % 4], "rgba(29,53,96,.45)", .8 * u, lookOval(lookRnd(i, 92) * W, g + 26 * u + t * (H - g), (2 + lookRnd(i, 93) * 4) * u * (.7 + t), (1.4 + lookRnd(i, 93) * 2.4) * u * (.7 + t))); }
+}
+/* Arena: Ränge mit Publikum, Banner, davor das Wasserbecken */
+function lookPaintArena(c, W, H) {
+  const u = Math.max(.7, Math.min(W, H) / 420), hz = H * .3, line = "#4b3a55";
+  c.fillStyle = lookGrad(c, 0, 0, 0, hz, "#fff0cc", "#ffd9a0", "#f7b98a");
+  c.fillRect(0, 0, W, hz + 4);
+  const rows = 5, rh = hz * .15;
+  for (let r = 0; r < rows; r++) {
+    const y = hz * .3 + r * rh;
+    lookShape(c, lookGrad(c, 0, y, 0, y + rh, ["#c98a6a", "#b87560", "#a96558", "#985850", "#874c4a"][r], "#7a4048"), line, 1 * u, lookBox(-4, y, W + 8, rh + 2, 0));
+    const step = 15 * u;
+    for (let i = -1; i * step < W + step; i++) {
+      const x = i * step + (r & 1) * step / 2 + (lookRnd(i, r) - .5) * 4 * u, q = 4.7 * u, col = ["#e8506a", "#4f86d8", "#ffd257", "#4fae72", "#9a6fd8", "#fff3dc", "#ef8a4a"][Math.floor(lookRnd(i, r, 2) * 7)];
+      lookShape(c, col, line, .9 * u, k => { k.moveTo(x - q * 1.2, y + rh * .3); k.quadraticCurveTo(x, y - rh * .5, x + q * 1.2, y + rh * .3); k.closePath(); });
+      lookShape(c, ["#f8cfa6", "#e2ab7c", "#b97c54", "#ffdfc0"][Math.floor(lookRnd(i, r, 3) * 4)], line, .9 * u, lookOval(x, y - rh * .34, q * .82));
+      lookShape(c, ["#5a3a22", "#2f2a3a", "#c98a3a", "#8a3a2c"][Math.floor(lookRnd(i, r, 4) * 4)], null, 0, k => { k.arc(x, y - rh * .4, q * .84, Math.PI, 0); k.closePath(); });
+    }
+  }
+  for (const f of [.12, .5, .88]) {
+    const x = W * f, w = 20 * u, y0 = -4, y1 = hz * .62, col = f === .5 ? "#3b74cf" : "#d8483c";
+    lookShape(c, lookGrad(c, x - w, 0, x + w, 0, lookMix(col, "#ffffff", .25), col, lookMix(col, "#2a1430", .3)), line, 1.6 * u, lookPoly([[x - w, y0], [x + w, y0], [x + w, y1], [x, y1 - 12 * u], [x - w, y1]]));
+    lookShape(c, "#ffd257", line, 1.2 * u, lookOval(x, hz * .28, 11 * u));
+    lookShape(c, null, "#8a3a2c", 2.6 * u, k => { k.moveTo(x - 5 * u, hz * .28 - 5 * u); k.lineTo(x + 5 * u, hz * .28 + 5 * u); k.moveTo(x + 5 * u, hz * .28 - 5 * u); k.lineTo(x - 5 * u, hz * .28 + 5 * u); });
+  }
+  // Brüstung und Becken
+  lookShape(c, lookGrad(c, 0, hz - 8 * u, 0, hz + 12 * u, "#fff6e4", "#e2cfae", "#b89d86"), line, 1.6 * u, lookBox(-4, hz - 6 * u, W + 8, 18 * u, 0));
+  for (let x = 0; x < W; x += 34 * u) lookShape(c, null, "rgba(75,58,85,.35)", 1 * u, k => { k.moveTo(x, hz - 5 * u); k.lineTo(x, hz + 11 * u); });
+  const y = hz + 13 * u;
+  c.fillStyle = lookGrad(c, 0, y, 0, H, "#a7eef0", "#4fc3dc", "#2b93c4", "#1f6aa8");
+  c.fillRect(0, y, W, H - y);
+  c.strokeStyle = "rgba(255,255,255,.2)";
+  c.lineWidth = 2.2 * u;
+  for (let i = 0; i < 9; i++) { const q = y + Math.pow(i / 9, 1.7) * (H - y); c.beginPath(); c.moveTo(0, q); c.lineTo(W, q); c.stroke(); }
+  for (let i = -10; i <= 10; i++) { c.beginPath(); c.moveTo(W / 2 + i * 34 * u, y); c.lineTo(W / 2 + i * 120 * u, H); c.stroke(); }
+  for (const [x, col] of [[.0, "#e2483e"], [1, "#e2483e"]]) for (let i = 0; i < 12; i++) { const t = i / 12, px = W * x + (x ? -1 : 1) * (6 - t * 2) * u, py = y + Math.pow(t, 1.4) * (H - y); lookShape(c, i % 2 ? "#fff" : col, line, 1 * u, lookOval(px, py, (4 + t * 5) * u)); }
+  c.globalCompositeOperation = "lighter";
+  for (const f of [.22, .78]) lookShape(c, lookGrad(c, 0, 0, 0, H * .7, "rgba(255,240,190,.32)", "rgba(255,240,190,0)"), null, 0, lookPoly([[W * f - 6 * u, 0], [W * f + 6 * u, 0], [W * f + W * .2, H * .7], [W * f - W * .2, H * .7]]));
+  c.globalCompositeOperation = "source-over";
+}
+function LookBackdrop({ scene = "lake" }) {
   const ref = useRef(null);
   useEffect(() => {
     const cv = ref.current, ctx = cv.getContext("2d"), still = document.createElement("canvas"), clock = makeClock();
     let raf, want = "";
     const loop = now => {
       raf = requestAnimationFrame(loop);
-      const fr = clock(now).frame, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr), name = dayPhase().name;
+      const fr = clock(now).frame, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr), name = scene === "night" ? "Nacht" : dayPhase().name, lake = scene === "lake" || scene === "night";
       if (!W || !H) return;
       if (want !== W + "x" + H + name) {
         want = W + "x" + H + name;
         cv.width = still.width = W;
         cv.height = still.height = H;
-        lookPaintLake(still.getContext("2d"), W, H, name);
+        (scene === "deep" ? lookPaintDeep : scene === "arena" ? lookPaintArena : lookPaintLake)(still.getContext("2d"), W, H, name);
       }
       const P = LOOK_SKY[name], hz = H * .235, u = Math.max(.7, Math.min(W, H) / 420);
       ctx.drawImage(still, 0, 0);
+      if (scene === "deep") {
+        ctx.lineCap = "round";
+        for (let i = 0; i < 18; i++) {
+          const left = i < 9, x = left ? W * .015 + i * 9 * u : W - W * .015 - (i - 9) * 10 * u, base = H * (left ? .49 : .635), h = (46 + lookRnd(i, 61) * 74) * u, s = Math.sin(fr * .022 + i * .7) * 13 * u;
+          for (const [col, lw] of [["#17554a", 7], [["#4fae6a", "#7cc95a", "#3f9a7a"][i % 3], 4]]) lookShape(ctx, null, col, lw * u, k => { k.moveTo(x, base); k.bezierCurveTo(x - s * .5, base - h * .35, x + s * .8, base - h * .7, x + s, base - h); });
+        }
+        for (let i = 0; i < 26; i++) { const t = (fr * (.0016 + lookRnd(i, 65) * .002) + lookRnd(i, 66)) % 1, x = lookRnd(i, 67) * W + Math.sin(fr * .03 + i) * 6 * u, r = (2 + lookRnd(i, 68) * 5) * u; lookShape(ctx, "rgba(210,248,255,.22)", "rgba(230,252,255,.8)", 1.1 * u, lookOval(x, H * (1 - t), r)); lookShape(ctx, "rgba(255,255,255,.9)", null, 0, lookOval(x - r * .35, H * (1 - t) - r * .35, r * .22)); }
+        return;
+      }
       // Wolken
+      if (lake) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, W, hz * .62);
@@ -99,6 +168,7 @@ function LookBackdrop() {
         ctx.fill();
       }
       ctx.restore();
+      }
       // Wellen: vorne größer und langsamer
       ctx.lineCap = "round";
       for (let i = 0; i < 46; i++) {
@@ -112,6 +182,7 @@ function LookBackdrop() {
         ctx.quadraticCurveTo(x, y - (1 + 4 * t) * u, x + l, y);
         ctx.stroke();
       }
+      if (!lake) return;
       // Schilf wiegt sich am Rand
       const reed = (x, base, h, k) => {
         const s = Math.sin(fr * .02 + k) * 5 * u, d = name === "Nacht" || name === "Dämmerung" ? .5 : 0;
@@ -123,7 +194,7 @@ function LookBackdrop() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [scene]);
   return React.createElement("canvas", { ref, style: { position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 0, pointerEvents: "none" } });
 }
 /* Wasserringe unter einem Aquariummon */
