@@ -31,13 +31,13 @@ function quizCard(p, onQuiz) {
   const E = React.createElement, t = todayStr(), qz = quizFor(t);
   const done = p.quizDay === t, pick = done ? p.quizPick : -1, ok = done && pick === qz.ans;
   return E("div", { style: { padding: 8, marginBottom: 8, background: done ? (ok ? "#06210f" : "#1a0d10") : "#0b1830", border: "1px solid " + (done ? (ok ? "#4ade8088" : "#f8717166") : "#38bdf866"), borderRadius: 5 } },
-    E("div", { style: { color: "#7dd3fc", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
-    E("div", { style: { color: "#e0f2fe", fontSize: "clamp(4px,.7vw,7px)", lineHeight: 1.8, marginBottom: 6 } }, qz.q),
+    E("div", { style: { color: "#7dd3fc", fontSize: F(11), marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
+    E("div", { style: { color: "#e0f2fe", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } }, qz.q),
     E("div", { style: { display: "flex", flexWrap: "wrap", gap: 5 } }, qz.opts.map((o, i) => {
       const col = !done ? "#38bdf8" : i === qz.ans ? "#4ade80" : i === pick ? "#f87171" : "#334155";
-      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#06210f" : "#020c18", col), fontSize: "clamp(4px,.8vw,7px)", padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
+      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#06210f" : "#020c18", col), fontSize: F(10), padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
     })),
-    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 6, lineHeight: 1.8 } },
+    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 6, lineHeight: 1.8 } },
       done ? (ok ? "Richtig! 💰" + QUIZ_REWARD + " gutgeschrieben. Morgen gibt es eine neue Frage." : "Leider falsch – richtig ist „" + qz.opts[qz.ans] + "“. Morgen gibt es eine neue Frage.") : "Ein Versuch pro Tag. Tipp: 📖 Seebuch und 🗺️ Atlas helfen!",
       E("br", null), "Richtige Antworten: " + (p.quizCount || 0)));
 }

@@ -4,6 +4,8 @@
 // beim Laden kommt. Neue Dateien hier eintragen, sonst meldet der Build einen Fehler.
 export const MODULES = [
   "core/version.js",
+  "core/settings.js",
+  "core/input.js",
   "core/audio.js",
   "data/music.js",
   "data/mons.js",
@@ -35,7 +37,10 @@ export const MODULES = [
   "world/player-draw.js",
   "world/sky.js",
   "world/lake-draw.js",
+  "world/view.js",
+  "ui/text.js",
   "ui/mon-sprite.js",
+  "ui/hud.js",
   "screens/character.js",
   "screens/starter.js",
   "screens/title.js",

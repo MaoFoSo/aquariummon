@@ -508,14 +508,21 @@ function buildUW3D() {
     tex.wrapS = THREE.RepeatWrapping;
     const img = new Image();
     img.onload = () => {
-      tex.image = img;
+      // Über eine Zeichenfläche laden: SVG direkt als Textur bleibt in manchen Browsern schwarz
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 168;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      tex.image = c;
       tex.needsUpdate = true;
+      spr.visible = true;
     };
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG[key]());
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({
       map: tex,
       transparent: true
     }));
+    spr.visible = false;
     spr.scale.set(1.9, 1.25, 1);
     spr.center.set(.5, .1);
     scene.add(spr);
@@ -645,16 +652,10 @@ function buildUW3D() {
     const dt = Math.min(clock.getDelta(), .05),
       t = clock.elapsedTime;
     frame++;
-    const k = ctl.keys,
-      live = ctl.live.current;
-    let ix = (k.right ? 1 : 0) - (k.left ? 1 : 0),
-      iz = (k.down ? 1 : 0) - (k.up ? 1 : 0);
+    const live = ctl.live.current,
+      { x: ix, y: iz } = INPUT.move();
     const moving = !locked && !!(ix || iz);
     if (moving) {
-      if (ix && iz) {
-        ix *= .707;
-        iz *= .707;
-      }
       const sp = 4.2 * dt,
         fx = -Math.sin(yaw),
         fz = -Math.cos(yaw),
@@ -839,12 +840,7 @@ function Underwater3D({
   onChest
 }) {
   const hostRef = useRef(null);
-  const keysRef = useRef({
-    up: 0,
-    down: 0,
-    left: 0,
-    right: 0
-  });
+  useWalker();
   const liveRef = useRef(player);
   liveRef.current = player;
   const [msg, setMsg] = useState("");
@@ -861,43 +857,13 @@ function Underwater3D({
   useEffect(() => {
     const E = getUW3D();
     E.mount(hostRef.current, {
-      keys: keysRef.current,
       live: liveRef,
       say: (t, ms) => sayRef.current(t, ms),
       onWild,
       onExit,
       onChest
     });
-    const KM = {
-      ArrowUp: "up",
-      w: "up",
-      W: "up",
-      ArrowDown: "down",
-      s: "down",
-      S: "down",
-      ArrowLeft: "left",
-      a: "left",
-      A: "left",
-      ArrowRight: "right",
-      d: "right",
-      D: "right"
-    };
-    const dn = e => {
-      if (KM[e.key]) {
-        keysRef.current[KM[e.key]] = 1;
-        e.preventDefault();
-      }
-      if (e.key === "q" || e.key === "Q") E.turn(1);
-      if (e.key === "e" || e.key === "E") E.turn(-1);
-    };
-    const up = e => {
-      if (KM[e.key]) keysRef.current[KM[e.key]] = 0;
-    };
-    window.addEventListener("keydown", dn);
-    window.addEventListener("keyup", up);
     return () => {
-      window.removeEventListener("keydown", dn);
-      window.removeEventListener("keyup", up);
       E.unmount();
       clearTimeout(msgTRef.current);
     };
@@ -908,62 +874,23 @@ function Underwater3D({
       pixel
     });
   }, [shadows, pixel]);
-  const K = k => v => {
-    keysRef.current[k] = v ? 1 : 0;
-  };
-  const dBtn = (k, lbl) => /*#__PURE__*/React.createElement("button", {
-    onTouchStart: e => {
-      e.preventDefault();
-      e.stopPropagation();
-      K(k)(true);
-    },
-    onTouchEnd: e => {
-      e.preventDefault();
-      K(k)(false);
-    },
-    onMouseDown: e => {
-      e.stopPropagation();
-      K(k)(true);
-    },
-    onMouseUp: () => K(k)(false),
-    onMouseLeave: () => K(k)(false),
-    style: {
-      width: 46,
-      height: 46,
-      background: "rgba(2,20,36,.8)",
-      border: "1px solid #0e7490",
-      color: "#67e8f9",
-      fontSize: 20,
-      borderRadius: 8,
-      cursor: "pointer",
-      userSelect: "none",
-      WebkitUserSelect: "none",
-      WebkitTouchCallout: "none",
-      WebkitTapHighlightColor: "transparent",
-      touchAction: "none",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center"
-    }
-  }, lbl);
   const small = {
-    background: "rgba(2,20,36,.85)",
+    background: HUD_TONES.water.bg,
     border: "1px solid #0e7490",
     color: "#67e8f9",
-    fontSize: "clamp(5px,1vw,7px)",
+    fontSize: F(10),
     fontFamily: "inherit",
-    padding: "6px 8px",
-    cursor: "pointer",
-    borderRadius: 4,
-    WebkitTouchCallout: "none",
-    userSelect: "none"
+    minHeight: 40,
+    padding: "6px 10px",
+    borderRadius: 6
   };
+  const turnBtn = { ...small, fontSize: 22, width: 52, height: 52, padding: 0 };
   const on = {
     background: "#06303f",
     color: "#fde047",
     borderColor: "#a16207"
   };
-  const found = (player.chests || []).length;
+  const side = useSettings().padSide === "right" ? "left" : "right";
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
@@ -978,147 +905,39 @@ function Underwater3D({
       position: "absolute",
       inset: 0
     }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      left: 8,
-      background: "rgba(2,20,36,.85)",
-      border: "1px solid #0e7490",
-      padding: "5px 8px",
-      borderRadius: 4,
-      display: "flex",
-      gap: 4,
-      alignItems: "center",
-      pointerEvents: "none"
-    }
-  }, player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      filter: `drop-shadow(0 0 3px ${m.color})`,
-      opacity: m.hp > 0 ? 1 : .35
-    }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
-    monKey: m.key,
-    size: 20
-  }))), /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#67e8f9",
-      fontSize: "clamp(5px,.9vw,7px)",
-      marginLeft: 4
-    }
-  }, "🎁 ", found, "/", UW_CHESTS.length)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "calc(env(safe-area-inset-top, 0px) + 42px)",
-      left: "50%",
-      transform: "translateX(-50%)",
-      pointerEvents: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#a5f3fc",
-      fontSize: "clamp(9px,2vw,15px)",
-      letterSpacing: "3px",
-      textShadow: "0 2px 0 #082f49, 0 0 14px #06b6d4"
-    }
-  }, "UNTERWASSERWELT")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      right: 8,
-      display: "flex",
-      flexDirection: "column",
-      gap: 5,
-      alignItems: "flex-end"
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: onMenu,
-    style: small
-  }, "📋 MENÜ"), /*#__PURE__*/React.createElement("button", {
+  }), React.createElement(HudBox, {
+    title: "UNTERWASSERWELT",
+    titleCol: "#a5f3fc",
+    team: player.team,
+    extra: "🎁 " + (player.chests || []).length + "/" + UW_CHESTS.length,
+    tone: "water"
+  }), React.createElement(MenuButton, { onMenu, tone: "water" }), React.createElement("div", {
+    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end", zIndex: 5 }
+  }, React.createElement("button", {
     onClick: () => setPixel(v => !v),
     "aria-pressed": pixel,
-    style: {
-      ...small,
-      ...(pixel ? on : {})
-    }
-  }, "Pixel-Look"), /*#__PURE__*/React.createElement("button", {
+    style: { ...small, ...(pixel ? on : {}) }
+  }, "Pixel-Look"), React.createElement("button", {
     onClick: () => setShadows(v => !v),
     "aria-pressed": shadows,
-    style: {
-      ...small,
-      ...(shadows ? on : {})
-    }
-  }, "Schatten")), msg && /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "38%",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(2,20,36,.93)",
-      border: "1px solid #0e7490",
-      padding: "8px 16px",
-      color: "#e0f2fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
-      whiteSpace: "nowrap",
-      borderRadius: 4,
-      pointerEvents: "none"
-    }
-  }, msg), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
-      left: 16,
-      display: "grid",
-      gridTemplateColumns: "46px 46px 46px",
-      gridTemplateRows: "46px 46px 46px",
-      gap: 3,
-      touchAction: "none",
-      WebkitUserSelect: "none",
-      userSelect: "none",
-      WebkitTouchCallout: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", null), dBtn("up", "↑"), /*#__PURE__*/React.createElement("div", null), dBtn("left", "←"), /*#__PURE__*/React.createElement("div", null), dBtn("right", "→"), /*#__PURE__*/React.createElement("div", null), dBtn("down", "↓"), /*#__PURE__*/React.createElement("div", null)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      right: 16,
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 22px)",
-      display: "flex",
-      gap: 6
-    }
-  }, /*#__PURE__*/React.createElement("button", {
+    style: { ...small, ...(shadows ? on : {}) }
+  }, "Schatten")), React.createElement(MapMessage, { msg, tone: "water" }), React.createElement(TouchPad, { tone: "water" }), React.createElement("div", {
+    style: { position: "absolute", [side]: safe(side, 14), bottom: safe("bottom", 14), display: "flex", gap: 8, zIndex: 5 }
+  }, React.createElement("button", {
     "aria-label": "Kamera nach links drehen",
+    "data-lb": "",
     onClick: () => getUW3D().turn(1),
-    style: {
-      ...small,
-      fontSize: 18,
-      width: 46,
-      height: 46,
-      padding: 0
-    }
-  }, "⟲"), /*#__PURE__*/React.createElement("button", {
+    style: turnBtn
+  }, "⟲"), React.createElement("button", {
     "aria-label": "Kamera nach rechts drehen",
+    "data-rb": "",
     onClick: () => getUW3D().turn(-1),
-    style: {
-      ...small,
-      fontSize: 18,
-      width: 46,
-      height: 46,
-      padding: 0
-    }
-  }, "⟳")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      right: 16,
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 78px)",
-      color: "#2a7892",
-      fontSize: "clamp(4px,.7vw,6px)",
-      textAlign: "right",
-      lineHeight: 1.9,
-      pointerEvents: "none"
-    }
-  }, "Wischen dreht die Kamera", /*#__PURE__*/React.createElement("br", null), "🌿 Seegras = Begegnung · ▲ Licht = Auftauchen"));
+    style: turnBtn
+  }, "⟳")), React.createElement(MapHints, {
+    lines: ["Wischen dreht die Kamera", "🌿 Seegras: Begegnung", "▲ Licht: Auftauchen"],
+    tone: "water",
+    bottom: 74
+  }));
 }
 
 // Automatische Wahl: 3D wenn möglich, sonst die bewährte 2D-Unterwasserwelt

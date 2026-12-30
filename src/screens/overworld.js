@@ -1,4 +1,21 @@
 
+/* Minikarte unter dem Menüknopf, die Karte selbst wird nur einmal gezeichnet */
+function MiniMap({ dotRef, walox }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const ctx = ref.current.getContext("2d");
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+      const t = THE_MAP[y][x];
+      ctx.fillStyle = t === T_WATER ? "#0e4a7a" : t === T_TREE ? "#0d2008" : t >= 5 && t <= 9 || t === T_RAVENS ? "#fbbf24" : t === T_HOUSE ? "#374151" : t === T_PATH ? "#92400e" : t === T_SAND ? "#ca8a04" : t === T_OWPIER ? "#78350f" : t === T_WALOX ? walox ? "#7dd3fc" : "#22d3ee" : t === T_DIVE ? "#f87171" : "#166534";
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }, [walox]);
+  return React.createElement("div", {
+    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "1px solid #1e5a8a", borderRadius: 4, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
+  }, React.createElement("canvas", { ref, width: MAP_W, height: MAP_H, style: { display: "block", width: "100%", imageRendering: "pixelated" } }),
+    React.createElement("div", { ref: dotRef, style: { position: "absolute", width: 6, height: 6, margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#f87171", border: "1px solid #fff" } }));
+}
+
 /* ═══════════════════════════════════════════════════ OVERWORLD ═══ */
 function OverworldScreen({
   player,
@@ -15,89 +32,42 @@ function OverworldScreen({
     ...OW.pos
   });
   const facingRef = useRef(OW.facing);
-  const keysRef = useRef({});
+  useWalker();
   const stepRef = useRef(0);
   const lastTRef = useRef({
     x: Math.floor(OW.pos.x / TS),
     y: Math.floor(OW.pos.y / TS)
   });
   const rafRef = useRef(null);
-  const [, redraw] = useState(0);
+  const dotRef = useRef(null);
   const [msg, setMsg] = useState("");
   const msgTRef = useRef(null);
   const genderRef = useRef(player.gender);
   const liveRef = useRef(player);
   liveRef.current = player;
-  function showMsg(txt) {
+  function showMsg(txt, ms = 2200) {
     setMsg(txt);
     clearTimeout(msgTRef.current);
-    msgTRef.current = setTimeout(() => setMsg(""), 2200);
+    msgTRef.current = setTimeout(() => setMsg(""), ms);
   }
-  useEffect(() => {
-    const dn = e => {
-      keysRef.current[e.key] = true;
-      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key) && e.preventDefault();
-    };
-    const up = e => {
-      keysRef.current[e.key] = false;
-    };
-    window.addEventListener("keydown", dn);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", dn);
-      window.removeEventListener("keyup", up);
-    };
-  }, []);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    let frame = 0;
+    const view = makeView(canvas), ctx = view.ctx, clock = makeClock();
     const SPEED = 2.4;
-    const loop = () => {
-      frame++;
-      const k = keysRef.current;
-      let dx = 0,
-        dy = 0;
-      if (k["ArrowLeft"] || k["a"] || k["A"]) {
-        dx = -SPEED;
-        facingRef.current = "left";
-      }
-      if (k["ArrowRight"] || k["d"] || k["D"]) {
-        dx = SPEED;
-        facingRef.current = "right";
-      }
-      if (k["ArrowUp"] || k["w"] || k["W"]) {
-        dy = -SPEED;
-        facingRef.current = "up";
-      }
-      if (k["ArrowDown"] || k["s"] || k["S"]) {
-        dy = SPEED;
-        facingRef.current = "down";
-      }
-      if (dx && dy) {
-        dx *= .707;
-        dy *= .707;
-      }
-      const moving = !!(dx || dy);
+    const loop = now => {
+      const { f, frame } = clock(now);
+      const dir = INPUT.move();
+      facingRef.current = facingOf(dir, facingRef.current);
+      const moving = !!(dir.x || dir.y);
       if (moving) {
-        const nx = posRef.current.x + dx,
-          ny = posRef.current.y + dy;
-        const corners = [[nx - 9, ny - 5], [nx + 9, ny - 5], [nx - 9, ny + 9], [nx + 9, ny + 9]];
-        const ok = corners.every(([cx, cy]) => {
-          const tx = Math.floor(cx / TS),
-            ty = Math.floor(cy / TS);
-          const t2 = THE_MAP[ty]?.[tx];
+        const next = walkStep(posRef.current, dir, SPEED * f, (cx, cy) => {
+          const t2 = THE_MAP[Math.floor(cy / TS)]?.[Math.floor(cx / TS)];
           return t2 !== undefined && t2 !== T_TREE && t2 !== T_WATER && t2 !== T_HOUSE;
         });
-        if (ok) {
-          posRef.current = {
-            x: nx,
-            y: ny
-          };
+        if (next) {
+          const { x: nx, y: ny } = next;
+          posRef.current = next;
           OW.pos = {
             ...posRef.current
           };
@@ -191,12 +161,11 @@ function OverworldScreen({
           }
         }
       }
-      const W = canvas.width,
-        H = canvas.height;
+      view.begin((MAP_W - 1) * TS, (MAP_H - 1) * TS);
+      const { W, H } = view;
       ctx.fillStyle = "#020c18";
       ctx.fillRect(0, 0, W, H);
-      const camX = Math.max(0, Math.min(posRef.current.x - W / 2, (MAP_W - 1) * TS - W));
-      const camY = Math.max(0, Math.min(posRef.current.y - H / 2, (MAP_H - 1) * TS - H));
+      const [camX, camY] = view.cam(posRef.current);
       const sx = Math.floor(camX / TS),
         sy = Math.floor(camY / TS),
         ex = Math.ceil((camX + W) / TS) + 1,
@@ -216,15 +185,15 @@ function OverworldScreen({
           ly = c.y * TS - camY - 8;
         if (lx < -60 || lx > W + 60 || ly < -30 || ly > H + 30) return;
         const nm = c.name + (beaten ? " ✓" : "");
-        ctx.font = "bold 10px monospace";
+        ctx.font = "bold 13px monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
         const tw = ctx.measureText(nm).width;
         ctx.fillStyle = "rgba(2,12,24,.8)";
-        ctx.fillRect(lx - tw / 2 - 5, ly - 12, tw + 10, 14);
+        ctx.fillRect(lx - tw / 2 - 5, ly - 15, tw + 10, 17);
         ctx.strokeStyle = beaten ? "rgba(0,230,118,.6)" : "rgba(251,191,36,.6)";
         ctx.lineWidth = 1;
-        ctx.strokeRect(lx - tw / 2 - 5, ly - 12, tw + 10, 14);
+        ctx.strokeRect(lx - tw / 2 - 5, ly - 15, tw + 10, 17);
         ctx.fillStyle = beaten ? "#4ade80" : "#fbbf24";
         ctx.fillText(nm, lx, ly);
       });
@@ -239,67 +208,21 @@ function OverworldScreen({
       }
       drawAmbient(ctx, camX, camY, W, H, frame);
       drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current);
-      drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY, 46);
-      drawWeather(ctx, W, H, frame, 46);
-      drawFireworks(ctx, W, H, frame, 46);
-      // Minimap
-      const mm = 48,
-        mms = mm / Math.max(MAP_W, MAP_H),
-        mmx = W - mm - 8,
-        mmy = 8;
-      ctx.fillStyle = "rgba(2,12,24,.75)";
-      ctx.fillRect(mmx - 2, mmy - 2, mm + 4, mm + 4);
-      ctx.strokeStyle = "#1e5a8a";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(mmx - 2, mmy - 2, mm + 4, mm + 4);
-      for (let ty2 = 0; ty2 < MAP_H; ty2++) for (let tx2 = 0; tx2 < MAP_W; tx2++) {
-        const t2 = THE_MAP[ty2][tx2];
-        ctx.fillStyle = t2 === T_WATER ? "#0e4a7a" : t2 === T_TREE ? "#0d2008" : t2 >= 5 && t2 <= 9 || t2 === T_RAVENS ? "#fbbf24" : t2 === T_HOUSE ? "#374151" : t2 === T_PATH ? "#92400e" : t2 === T_SAND ? "#ca8a04" : t2 === T_OWPIER ? "#78350f" : t2 === T_WALOX ? player.waloxDefeated ? "#7dd3fc" : "#22d3ee" : t2 === T_DIVE ? "#f87171" : "#166534";
-        ctx.fillRect(mmx + tx2 * mms, mmy + ty2 * mms, Math.ceil(mms), Math.ceil(mms));
+      drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY);
+      drawWeather(ctx, W, H, frame);
+      drawFireworks(ctx, W, H, frame);
+      if (dotRef.current) {
+        dotRef.current.style.left = posRef.current.x / (MAP_W * TS) * 100 + "%";
+        dotRef.current.style.top = posRef.current.y / (MAP_H * TS) * 100 + "%";
       }
-      ctx.fillStyle = "#f87171";
-      ctx.beginPath();
-      ctx.arc(mmx + Math.floor(posRef.current.x / TS) * mms + mms / 2, mmy + Math.floor(posRef.current.y / TS) * mms + mms / 2, 2, 0, Math.PI * 2);
-      ctx.fill();
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      view.close();
+    };
   }, []);
-  const K = k => v => {
-    keysRef.current[k] = v;
-  };
-  const dBtn = (k, lbl) => /*#__PURE__*/React.createElement("button", {
-    onTouchStart: e => {
-      e.preventDefault();
-      K(k)(true);
-    },
-    onTouchEnd: e => {
-      e.preventDefault();
-      K(k)(false);
-    },
-    onMouseDown: () => K(k)(true),
-    onMouseUp: () => K(k)(false),
-    onMouseLeave: () => K(k)(false),
-    style: {
-      width: 46,
-      height: 46,
-      background: "rgba(2,12,24,.82)",
-      border: "1px solid #1e5a8a",
-      color: "#38bdf8",
-      fontSize: 20,
-      borderRadius: 8,
-      cursor: "pointer",
-      userSelect: "none",
-      WebkitUserSelect: "none",
-      WebkitTouchCallout: "none",
-      WebkitTapHighlightColor: "transparent",
-      touchAction: "none",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center"
-    }
-  }, lbl);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
@@ -310,81 +233,17 @@ function OverworldScreen({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
+    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
-      height: "100%"
+      height: "100%",
+      touchAction: "none"
     }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      left: 8,
-      background: "rgba(2,12,24,.85)",
-      border: "1px solid #0e2a4a",
-      padding: "5px 8px",
-      borderRadius: 4,
-      display: "flex",
-      gap: 4,
-      alignItems: "center"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: player.gender === "f" ? "#f9a8d4" : "#93c5fd",
-      fontSize: "clamp(5px,.9vw,7px)",
-      marginRight: 2
-    }
-  }, player.name, titleOf(player) && React.createElement("span", { style: { color: "#fbbf24", marginLeft: 3 } }, "«", titleOf(player), "»")), player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      filter: `drop-shadow(0 0 3px ${m.color})`
-    }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
-    monKey: m.key,
-    size: 20
-  })))), /*#__PURE__*/React.createElement("button", {
-    onClick: onMenu,
-    style: {
-      position: "absolute",
-      top: 8,
-      right: 62,
-      background: "rgba(2,12,24,.85)",
-      border: "1px solid #1e5a8a",
-      color: "#38bdf8",
-      fontSize: "clamp(5px,1vw,8px)",
-      fontFamily: "inherit",
-      padding: "5px 8px",
-      cursor: "pointer",
-      borderRadius: 4
-    }
-  }, "📋 MENÜ"), msg && /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "40%",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(2,12,24,.92)",
-      border: "1px solid #1e5a8a",
-      padding: "8px 16px",
-      color: "#e0f2fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
-      whiteSpace: "nowrap",
-      borderRadius: 4
-    }
-  }, msg), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
-      left: 16,
-      display: "grid",
-      gridTemplateColumns: "46px 46px 46px",
-      gridTemplateRows: "46px 46px 46px",
-      gap: 3,
-      touchAction: "none",
-      WebkitUserSelect: "none",
-      userSelect: "none",
-      WebkitTouchCallout: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", null), dBtn("ArrowUp", "↑"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowLeft", "←"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowRight", "→"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowDown", "↓"), /*#__PURE__*/React.createElement("div", null)));
+  }), React.createElement(HudBox, {
+    title: player.name + (titleOf(player) ? " «" + titleOf(player) + "»" : ""),
+    titleCol: player.gender === "f" ? "#f9a8d4" : "#93c5fd",
+    team: player.team,
+    sky: true
+  }), React.createElement(MenuButton, { onMenu }), React.createElement(MiniMap, { dotRef, walox: player.waloxDefeated }), React.createElement(MapMessage, { msg }), React.createElement(TouchPad, null));
 }

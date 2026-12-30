@@ -35,7 +35,7 @@ const ACHIEVEMENTS = [
   {id:"lichterwanderer",ico:"🎄",name:"Lichterwanderer",desc:"Hole dir im Advent Geschenke an Lichterbäumen in 5 verschiedenen Städten.",test:p=>(p.treeCities||[]).length>=5},
   {id:"faehrgast",ico:"⛴️",name:"Fährgast",desc:"Reise 3-mal mit der Fähre (🗺️ Atlas).",test:p=>(p.ferryCount||0)>=3},
   {id:"trainingsfleiss",ico:"🏋️",name:"Trainingsfleiß",desc:"Trainiere deine Aquariummon 10-mal (TEAM-Tab).",test:p=>(p.trainTotal||0)>=10},
-  {id:"musikfreund",ico:"🎶",name:"Musikfreund",desc:"Hör dir 5 verschiedene Stücke in der Musikbox an (Menü unten).",test:p=>(p.jukebox||[]).length>=5},
+  {id:"musikfreund",ico:"🎶",name:"Musikfreund",desc:"Hör dir 5 verschiedene Stücke in der Musikbox an (Menü → ⚙️).",test:p=>(p.jukebox||[]).length>=5},
   {id:"gluecksritter",ico:"🎡",name:"Glücksritter",desc:"Drehe 7-mal am Glücksrad in der Seestation.",test:p=>(p.wheelCount||0)>=7},
   {id:"chronist",ico:"📔",name:"Chronist",desc:"Sammle 20 Einträge im Abenteuer-Tagebuch.",test:p=>(p.journal||[]).length>=20},
   {id:"wunscherfueller",ico:"📌",name:"Wunscherfüller",desc:"Fange 3 Aquariummon von deiner Merkliste.",test:p=>(p.wishDone||0)>=3},

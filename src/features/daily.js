@@ -55,13 +55,13 @@ function adventCard(p, onOpen) {
   if (!st.show) return null;
   const done = (p.advent || []).filter(id => String(id).startsWith(st.year + "-"));
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#1a0a0a", border: "1px solid #ef444477", borderRadius: 5 } },
-    E("div", { style: { color: "#fca5a5", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 4 } }, "🎄 Adventskalender ", st.year, " – ", done.length, "/24 geöffnet"),
-    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginBottom: 6, lineHeight: 1.8 } }, st.open ? "Jeden Tag bis Heiligabend ein Türchen – verpasste kannst du bis Silvester nachholen." : "Ab 1. Dezember öffnet sich hier jeden Tag ein Türchen" + (st.days === 1 ? " – schon morgen!" : " – noch " + st.days + " Tage.")),
+    E("div", { style: { color: "#fca5a5", fontSize: F(11), marginBottom: 4 } }, "🎄 Adventskalender ", st.year, " – ", done.length, "/24 geöffnet"),
+    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginBottom: 6, lineHeight: 1.8 } }, st.open ? "Jeden Tag bis Heiligabend ein Türchen – verpasste kannst du bis Silvester nachholen." : "Ab 1. Dezember öffnet sich hier jeden Tag ein Türchen" + (st.days === 1 ? " – schon morgen!" : " – noch " + st.days + " Tage.")),
     E("div", { style: { display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4 } },
       Array.from({ length: 24 }, (_, i) => {
         const day = i + 1, id = st.year + "-" + day, isDone = done.includes(id), can = !isDone && day <= st.open;
         return E("button", { key: day, disabled: !can, title: can ? adventGiftText(adventGift(day)) : "", onClick: () => can && onOpen && onOpen(day),
-          style: { padding: "5px 0", borderRadius: 4, cursor: can ? "pointer" : "default", fontFamily: "inherit", fontSize: "clamp(4px,.75vw,7px)",
+          style: { padding: "5px 0", borderRadius: 4, cursor: can ? "pointer" : "default", fontFamily: "inherit", fontSize: F(10),
             background: isDone ? "#14532d" : can ? "#7f1d1d" : "#1e1b1b", color: isDone ? "#86efac" : can ? "#fde68a" : "#57534e",
             border: "1px solid " + (isDone ? "#22c55e88" : can ? "#fbbf24" : "#292524"), boxShadow: can ? "0 0 6px #fbbf2466" : "none" } },
           isDone ? "✓" : day === 24 ? "⭐" : day === 6 ? "🎅" : day);

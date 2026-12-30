@@ -9,7 +9,7 @@
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-:root{--bg:#020c18;color-scheme:dark}
+:root{--bg:#020c18;color-scheme:dark;padding:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 #root{width:100%;height:100%}
 *{-webkit-tap-highlight-color:transparent}
@@ -84,16 +84,331 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v59 · 2026-12-29 · NEU: Fang-Vorschau – am Angelplatz steht, welche Arten dort gerade beißen (inkl. Wetter- und Tageszeit-Gästen), markiert mit ✓ gefangen / 👁 gesichtet / ❓ unbekannt. Neuer Erfolg „Revierkenner“ für alle Arten einer Stadt.
    v60 · 2026-12-30 · NEU: Spielzeit-Uhr – die gesamte Spielzeit wird minutengenau gezählt (nur bei sichtbarem Spiel) und steht in der Reisebilanz; nach jeder Stunde am Stück erinnert ein freundlicher Pausen-Hinweis. Neuer Erfolg „Seeveteran“ für 10 Stunden.
    v61 · 2026-12-30 · Version 0.61: Fundament für 2.0 – Quelltext in Modulen, automatische Tests; das Center heißt jetzt Seestation, im Hafen von Konstanz steht der Karpfi-Brunnen, Datenschutzhinweis im Menü unter 🏅.
+   v62 · 2026-12-30 · Version 0.62: Steuerung und Bedienung – ein gemeinsames Steuerkreuz, durchgehend Tastatur, Maus und Gamepad, große lesbare Schrift, Karten füllen jeden Bildschirm, beschriftete Menü-Reiter und neuer Reiter ⚙️ Optionen.
 */
 try{
-const GAME_VERSION = "v61"; // laufende Nummer für Tag, Archivordner und Prüfungen
-const VERSION_LABEL = "0." + GAME_VERSION.slice(1); // so steht die Version im Spiel, z. B. 0.61
+const GAME_VERSION = "v62"; // laufende Nummer für Tag, Archivordner und Prüfungen
+const VERSION_LABEL = "0." + GAME_VERSION.slice(1); // so steht die Version im Spiel, z. B. 0.62
 const {
   useState,
   useEffect,
   useRef
 } = React;
 
+
+/* ═══════════════════════════════════════════════════ EINSTELLUNGEN ═══
+   Gelten für dieses Gerät, nicht für den Spielstand (eigener Speicher-Schlüssel). */
+const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1 };
+const SETTINGS = {
+  v: { ...SETTINGS_DEFAULT },
+  subs: new Set(),
+  load() {
+    try {
+      const s = JSON.parse(localStorage.getItem("aquamon_settings") || "{}") || {};
+      const v = { ...SETTINGS_DEFAULT };
+      if ([1, 1.2, 1.4].includes(s.text)) v.text = s.text;
+      if (["auto", "an", "aus"].includes(s.pad)) v.pad = s.pad;
+      if (["left", "right"].includes(s.padSide)) v.padSide = s.padSide;
+      if ([1, 1.3].includes(s.padSize)) v.padSize = s.padSize;
+      this.v = v;
+    } catch (e) {}
+    this.apply();
+  },
+  set(k, val) {
+    this.v = { ...this.v, [k]: val };
+    try { localStorage.setItem("aquamon_settings", JSON.stringify(this.v)); } catch (e) {}
+    this.apply();
+    this.subs.forEach(f => f());
+  },
+  apply() {
+    // Auf sehr kleinen Handys passt die größte Schrift nicht neben die Knöpfe
+    const max = Math.min(window.innerWidth, window.innerHeight) < 360 ? 1.15 : 1.4;
+    document.documentElement.style.setProperty("--ts", Math.min(this.v.text, max));
+  }
+};
+function useSettings() {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const f = () => redraw(n => n + 1);
+    SETTINGS.subs.add(f);
+    return () => SETTINGS.subs.delete(f);
+  }, []);
+  return SETTINGS.v;
+}
+
+/* ═══════════════════════════════════════════════════ STEUERUNG ═══
+   Eine Stelle für Tastatur, Touch, Maus und Gamepad.
+   Auf Karten fragt der Bildschirm INPUT.move() ab. In Menüs und Kämpfen bewegt
+   dieselbe Eingabe die Auswahl. Welche Knöpfe gemeint sind, steht am Element:
+     data-layer    liegt über allem anderen (Menü, Shop, Auswahl im Kampf)
+     data-scroll   scrollbarer Inhalt eines Bildschirms
+     data-primary  Hauptaktion, wenn nichts ausgewählt ist (Enter, A)
+     data-back     Zurück (Escape, B)
+     data-menu     Menü öffnen (Escape, M, Start)
+     data-tabs     Reiterleiste (LB/RB blättern)
+     data-lb/-rb   Schultertasten auf der Karte */
+const DIRS = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] };
+const INPUT = {
+  keys: new Set(),
+  pad: { x: 0, y: 0 },
+  stick: { x: 0, y: 0 },
+  point: null, // gedrückte Maus/Finger auf der Karte
+  anchor: null, // Spielfigur auf dem Bildschirm
+  walkers: 0, // aktive Kartenbildschirme
+  mode: "mouse", // "touch" | "mouse" | "keys" | "pad"
+  subs: new Set(),
+  lastEl: null,
+
+  setMode(m) {
+    if (this.mode === m) return;
+    this.mode = m;
+    document.documentElement.dataset.input = m;
+    this.subs.forEach(f => f());
+  },
+  layer() {
+    const l = document.querySelectorAll("[data-layer]");
+    return l.length ? l[l.length - 1] : null;
+  },
+  uiRoot() {
+    return this.layer() || document.getElementById("root");
+  },
+  walking() {
+    return this.walkers > 0 && !this.layer();
+  },
+  reset() {
+    this.keys.clear();
+    this.pad = { x: 0, y: 0 };
+    this.stick = { x: 0, y: 0 };
+    this.point = null;
+  },
+  /* Laufrichtung als Vektor mit Länge 0 bis 1 */
+  move() {
+    if (!this.walking()) return { x: 0, y: 0 };
+    let x = this.pad.x + this.stick.x, y = this.pad.y + this.stick.y;
+    this.keys.forEach(k => { x += DIRS[k][0]; y += DIRS[k][1]; });
+    if (!x && !y && this.point && this.anchor) {
+      const dx = this.point.x - this.anchor.x, dy = this.point.y - this.anchor.y;
+      if (Math.hypot(dx, dy) > 16) { x = dx; y = dy; }
+    }
+    const len = Math.hypot(x, y);
+    return len > 1 ? { x: x / len, y: y / len } : { x, y };
+  },
+
+  /* ── Auswahl in Menüs ── */
+  usable(el) {
+    return !!el && el.isConnected && !el.disabled && el.getClientRects().length > 0;
+  },
+  current(root) {
+    const a = document.activeElement;
+    if (a && a !== document.body && root.contains(a) && this.usable(a)) return a;
+    return this.lastEl && root.contains(this.lastEl) && this.usable(this.lastEl) ? this.lastEl : null;
+  },
+  focus(el) {
+    this.lastEl = el;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  },
+  nav(dx, dy) {
+    const root = this.uiRoot();
+    const els = [...root.querySelectorAll("button,a[href],input,[role=button]")].filter(e => this.usable(e));
+    const cur = this.current(root);
+    if (!cur) {
+      const first = els.find(e => e.dataset.autofocus !== undefined) || els[0];
+      if (first) this.focus(first); else this.scroll(dy * 140);
+      return;
+    }
+    if (document.activeElement !== cur) return this.focus(cur);
+    const c = cur.getBoundingClientRect();
+    const gap = (a1, a2, b1, b2) => Math.max(0, b1 - a2, a1 - b2);
+    let best = null, cost = Infinity;
+    for (const e of els) {
+      if (e === cur) continue;
+      const r = e.getBoundingClientRect();
+      const mx = (r.left + r.right - c.left - c.right) / 2, my = (r.top + r.bottom - c.top - c.bottom) / 2;
+      if (mx * dx + my * dy < 4) continue;
+      const gx = gap(c.left, c.right, r.left, r.right), gy = gap(c.top, c.bottom, r.top, r.bottom);
+      if (dx && gy > 0) continue; // links/rechts bleibt in der Zeile
+      if (dy && !gy) continue;
+      const k = dx ? gx : gy + gx * 2 + Math.abs(mx) * .1;
+      if (k < cost) { cost = k; best = e; }
+    }
+    // Text ohne Knöpfe nicht überspringen: erst weiterscrollen, dann springen
+    const sc = root.querySelector("[data-scroll]");
+    if (dy && sc) {
+      const room = dy > 0 ? sc.scrollHeight - sc.clientHeight - sc.scrollTop > 2 : sc.scrollTop > 2;
+      const v = sc.getBoundingClientRect(), b = best && best.getBoundingClientRect();
+      const seen = b && sc.contains(best) && b.top < v.bottom && b.bottom > v.top;
+      if (room && !seen) return this.scroll(dy * 140);
+    }
+    if (best) this.focus(best);
+  },
+  scroll(px) {
+    const root = this.uiRoot();
+    const sc = root.querySelector("[data-scroll]") || root;
+    sc.scrollTop += px;
+  },
+  click(sel, root) {
+    const l = [...(root || this.uiRoot()).querySelectorAll(sel)].filter(e => this.usable(e));
+    if (!l.length) return false;
+    l[l.length - 1].click();
+    return true;
+  },
+  openMenu() {
+    return this.click("[data-menu]", document);
+  },
+  confirm() {
+    const cur = this.current(this.uiRoot());
+    if (cur && document.activeElement === cur && cur.tagName !== "INPUT") cur.click(); else this.click("[data-primary]");
+  },
+  switchTab(d) {
+    const tabs = [...this.uiRoot().querySelectorAll("[data-tabs] button")];
+    const i = tabs.findIndex(t => t.getAttribute("aria-selected") === "true");
+    if (i >= 0) this.focus(tabs[(i + d + tabs.length) % tabs.length]), document.activeElement.click();
+  },
+
+  /* ── Tastatur ── */
+  onKeyDown(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const typing = e.target && e.target.tagName === "INPUT";
+    if (typing && !["ArrowUp", "ArrowDown", "Escape"].includes(k)) return;
+    if (this.walking()) {
+      if (DIRS[k]) {
+        this.keys.add(k);
+        this.setMode("keys");
+        e.preventDefault();
+      } else if ((k === "Escape" || k === "m") && !e.repeat) this.openMenu();
+      else if (k === "q") this.click("[data-lb]");
+      else if (k === "e") this.click("[data-rb]");
+      else if (k === " ") e.preventDefault();
+      return;
+    }
+    if (DIRS[k]) {
+      this.setMode("keys");
+      this.nav(...DIRS[k]);
+      e.preventDefault();
+    } else if (k === "Escape") {
+      if (!e.repeat) this.click("[data-back]");
+    } else if (k === "Enter" || k === " ") {
+      // Ein ausgewählter Knopf reagiert von selbst
+      const a = document.activeElement;
+      const on = a && a !== document.body && this.uiRoot().contains(a);
+      if (on && a.tagName !== "DIV") return;
+      e.preventDefault();
+      if (on) { if (!e.repeat) a.click(); return; }
+      if (!e.repeat) this.click("[data-primary]");
+    }
+  },
+
+  /* ── Gamepad (Standardbelegung) ── */
+  polling: false,
+  held: {},
+  repeatAt: 0,
+  poll(now) {
+    const list = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    if (!list.length) {
+      this.polling = false;
+      this.stick = { x: 0, y: 0 };
+      return;
+    }
+    requestAnimationFrame(t => this.poll(t));
+    const down = i => list.some(g => g.buttons[i] && g.buttons[i].pressed);
+    const axis = i => { const v = list.map(g => g.axes[i] || 0).sort((a, b) => Math.abs(b) - Math.abs(a))[0]; return Math.abs(v) < .25 ? 0 : v; };
+    const x = (down(15) ? 1 : 0) - (down(14) ? 1 : 0) || axis(0);
+    const y = (down(13) ? 1 : 0) - (down(12) ? 1 : 0) || axis(1);
+    const hit = i => { const d = down(i), was = this.held[i]; this.held[i] = d; return d && !was; };
+    const [a, b, yb, lb, rb, start] = [0, 1, 3, 4, 5, 9].map(hit);
+    if (x || y || a || b || yb || lb || rb || start) this.setMode("pad");
+    if (this.walking()) {
+      this.stick = { x, y };
+      if (start || yb) this.openMenu();
+      if (lb) this.click("[data-lb]");
+      if (rb) this.click("[data-rb]");
+      this.repeatAt = Infinity; // gehaltene Richtung nicht ins Menü mitnehmen
+      return;
+    }
+    this.stick = { x: 0, y: 0 };
+    const dir = Math.hypot(x, y) > .5;
+    if (!dir) this.repeatAt = 0;
+    else if (now >= this.repeatAt) {
+      this.repeatAt = now + (this.repeatAt ? 130 : 350);
+      if (Math.abs(x) > Math.abs(y)) this.nav(Math.sign(x), 0); else this.nav(0, Math.sign(y));
+    }
+    const sy = axis(3);
+    if (sy) this.scroll(sy * 12);
+    if (lb) this.switchTab(-1);
+    if (rb) this.switchTab(1);
+    if (a) this.confirm();
+    else if (b || start) this.click("[data-back]");
+  },
+  startPolling() {
+    if (this.polling) return;
+    this.polling = true;
+    requestAnimationFrame(t => this.poll(t));
+  },
+
+  init() {
+    this.mode = matchMedia("(pointer: coarse)").matches ? "touch" : "mouse";
+    document.documentElement.dataset.input = this.mode;
+    window.addEventListener("keydown", e => this.onKeyDown(e));
+    window.addEventListener("keyup", e => {
+      this.keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    });
+    window.addEventListener("blur", () => this.reset());
+    document.addEventListener("visibilitychange", () => document.hidden && this.reset());
+    window.addEventListener("pointerdown", e => {
+      this.lastEl = null;
+      this.setMode(e.pointerType === "mouse" ? "mouse" : "touch");
+    }, true);
+    window.addEventListener("gamepadconnected", () => this.startPolling());
+    this.startPolling();
+  }
+};
+/* Meldet einen Kartenbildschirm an, solange er sichtbar ist */
+function useWalker() {
+  useEffect(() => {
+    INPUT.walkers++;
+    return () => {
+      INPUT.walkers--;
+      INPUT.reset();
+    };
+  }, []);
+}
+function useInputMode() {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const f = () => redraw(n => n + 1);
+    INPUT.subs.add(f);
+    return () => INPUT.subs.delete(f);
+  }, []);
+  return INPUT.mode;
+}
+/* Gedrückt halten (Maus oder Finger): Figur läuft dorthin */
+const MAP_POINTER = {
+  onPointerDown: e => {
+    if (e.button) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
+    INPUT.point = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  },
+  onPointerMove: e => {
+    if (INPUT.point && INPUT.point.id === e.pointerId) INPUT.point = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  },
+  onPointerUp: () => { INPUT.point = null; },
+  onPointerCancel: () => { INPUT.point = null; }
+};
+/* Tastatur und Gamepad: beim Öffnen eines Bildschirms (oder wenn sich deps ändern) gleich etwas auswählen */
+function useAutoFocus(...deps) {
+  useEffect(() => {
+    if (INPUT.mode !== "keys" && INPUT.mode !== "pad") return;
+    const t = setTimeout(() => {
+      const root = INPUT.uiRoot(), a = document.activeElement;
+      if (a && a !== document.body && root.contains(a) && INPUT.usable(a)) return;
+      const cur = INPUT.current(root);
+      if (cur) INPUT.focus(cur); else INPUT.nav(0, 1);
+    }, 30);
+    return () => clearTimeout(t);
+  }, deps);
+}
 /* ═══════════════════════════════════════════════════ AUDIO (Chiptune) ═══
    Alles wird per Web Audio erzeugt – keine externen Dateien.
    Browser erlauben Ton erst nach einer Nutzergeste → AUDIO.unlock().        */
@@ -1337,7 +1652,7 @@ const ACHIEVEMENTS = [
   {id:"lichterwanderer",ico:"🎄",name:"Lichterwanderer",desc:"Hole dir im Advent Geschenke an Lichterbäumen in 5 verschiedenen Städten.",test:p=>(p.treeCities||[]).length>=5},
   {id:"faehrgast",ico:"⛴️",name:"Fährgast",desc:"Reise 3-mal mit der Fähre (🗺️ Atlas).",test:p=>(p.ferryCount||0)>=3},
   {id:"trainingsfleiss",ico:"🏋️",name:"Trainingsfleiß",desc:"Trainiere deine Aquariummon 10-mal (TEAM-Tab).",test:p=>(p.trainTotal||0)>=10},
-  {id:"musikfreund",ico:"🎶",name:"Musikfreund",desc:"Hör dir 5 verschiedene Stücke in der Musikbox an (Menü unten).",test:p=>(p.jukebox||[]).length>=5},
+  {id:"musikfreund",ico:"🎶",name:"Musikfreund",desc:"Hör dir 5 verschiedene Stücke in der Musikbox an (Menü → ⚙️).",test:p=>(p.jukebox||[]).length>=5},
   {id:"gluecksritter",ico:"🎡",name:"Glücksritter",desc:"Drehe 7-mal am Glücksrad in der Seestation.",test:p=>(p.wheelCount||0)>=7},
   {id:"chronist",ico:"📔",name:"Chronist",desc:"Sammle 20 Einträge im Abenteuer-Tagebuch.",test:p=>(p.journal||[]).length>=20},
   {id:"wunscherfueller",ico:"📌",name:"Wunscherfüller",desc:"Fange 3 Aquariummon von deiner Merkliste.",test:p=>(p.wishDone||0)>=3},
@@ -1500,13 +1815,13 @@ function adventCard(p, onOpen) {
   if (!st.show) return null;
   const done = (p.advent || []).filter(id => String(id).startsWith(st.year + "-"));
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#1a0a0a", border: "1px solid #ef444477", borderRadius: 5 } },
-    E("div", { style: { color: "#fca5a5", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 4 } }, "🎄 Adventskalender ", st.year, " – ", done.length, "/24 geöffnet"),
-    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginBottom: 6, lineHeight: 1.8 } }, st.open ? "Jeden Tag bis Heiligabend ein Türchen – verpasste kannst du bis Silvester nachholen." : "Ab 1. Dezember öffnet sich hier jeden Tag ein Türchen" + (st.days === 1 ? " – schon morgen!" : " – noch " + st.days + " Tage.")),
+    E("div", { style: { color: "#fca5a5", fontSize: F(11), marginBottom: 4 } }, "🎄 Adventskalender ", st.year, " – ", done.length, "/24 geöffnet"),
+    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginBottom: 6, lineHeight: 1.8 } }, st.open ? "Jeden Tag bis Heiligabend ein Türchen – verpasste kannst du bis Silvester nachholen." : "Ab 1. Dezember öffnet sich hier jeden Tag ein Türchen" + (st.days === 1 ? " – schon morgen!" : " – noch " + st.days + " Tage.")),
     E("div", { style: { display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4 } },
       Array.from({ length: 24 }, (_, i) => {
         const day = i + 1, id = st.year + "-" + day, isDone = done.includes(id), can = !isDone && day <= st.open;
         return E("button", { key: day, disabled: !can, title: can ? adventGiftText(adventGift(day)) : "", onClick: () => can && onOpen && onOpen(day),
-          style: { padding: "5px 0", borderRadius: 4, cursor: can ? "pointer" : "default", fontFamily: "inherit", fontSize: "clamp(4px,.75vw,7px)",
+          style: { padding: "5px 0", borderRadius: 4, cursor: can ? "pointer" : "default", fontFamily: "inherit", fontSize: F(10),
             background: isDone ? "#14532d" : can ? "#7f1d1d" : "#1e1b1b", color: isDone ? "#86efac" : can ? "#fde68a" : "#57534e",
             border: "1px solid " + (isDone ? "#22c55e88" : can ? "#fbbf24" : "#292524"), boxShadow: can ? "0 0 6px #fbbf2466" : "none" } },
           isDone ? "✓" : day === 24 ? "⭐" : day === 6 ? "🎅" : day);
@@ -1533,9 +1848,9 @@ function statsCard(p) {
     ["🏷️", "Schnäppchen", p.dealCount || 0]
   ];
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#0b1322", border: "1px solid #38bdf855", borderRadius: 5 } },
-    E("div", { style: { color: "#38bdf8", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 6 } }, "📊 Reisebilanz von ", p.name || "dir"),
+    E("div", { style: { color: "#38bdf8", fontSize: F(11), marginBottom: 6 } }, "📊 Reisebilanz von ", p.name || "dir"),
     E("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "3px 10px" } },
-      rows.map(([ico, lbl, val]) => E("div", { key: lbl, style: { display: "flex", justifyContent: "space-between", gap: 6, color: "#94a3b8", fontSize: "clamp(3.5px,.62vw,6px)", lineHeight: 1.9 } },
+      rows.map(([ico, lbl, val]) => E("div", { key: lbl, style: { display: "flex", justifyContent: "space-between", gap: 6, color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.9 } },
         E("span", null, ico, " ", lbl), E("span", { style: { color: "#e0f2fe" } }, val)))));
 }
 function questCard(p) {
@@ -1546,8 +1861,8 @@ function questCard(p) {
   return E("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: 8, marginBottom: 8, background: done ? "#06210f" : "#101a2a", border: "1px solid " + (done ? "#4ade8088" : "#fbbf2466"), borderRadius: 5 } },
     E("div", { style: { filter: known ? "drop-shadow(0 0 5px " + mon.color + ")" : "brightness(0) opacity(.5)" } }, E(MonSprite, { monKey: k, size: 34 })),
     E("div", { style: { flex: 1 } },
-      E("div", { style: { color: done ? "#4ade80" : "#fbbf24", fontSize: "clamp(5px,.9vw,8px)" } }, "📜 Tagesauftrag: ", mon.name, done ? " ✓" : ""),
-      E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 3, lineHeight: 1.8 } },
+      E("div", { style: { color: done ? "#4ade80" : "#fbbf24", fontSize: F(11) } }, "📜 Tagesauftrag: ", mon.name, done ? " ✓" : ""),
+      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 3, lineHeight: 1.8 } },
         done ? "Erledigt – morgen gibt Prof. Seestern einen neuen Auftrag!" : "Fange heute " + mon.name + ": 💰" + QUEST_REWARD.perlen + " + 🎯 Profi-Köder",
         E("br", null), "Fundorte: " + locs,
         E("br", null), "Erledigte Aufträge: " + (p.questCount || 0))));
@@ -1586,9 +1901,9 @@ const BOTTLE_NOTES = [
 function bottleCard(p) {
   const E = React.createElement, got = (p.bottles || []).filter(i => BOTTLE_NOTES[i]);
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#0b1a24", border: "1px solid #5eead466", borderRadius: 5 } },
-    E("div", { style: { color: "#5eead4", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "🍾 Flaschenpost: ", got.length, "/", BOTTLE_NOTES.length, " Notizen"),
-    got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#cbd5e1", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
-      E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
+    E("div", { style: { color: "#5eead4", fontSize: F(11), marginBottom: 5 } }, "🍾 Flaschenpost: ", got.length, "/", BOTTLE_NOTES.length, " Notizen"),
+    got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#cbd5e1", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
+      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
 }
 /* ABENTEUER-TAGEBUCH (v45): Ereignisse aus dem Vergleich alter/neuer Spielstand */
 const JOURNAL_MAX = 40;
@@ -1623,10 +1938,10 @@ function BankCard({ player, onBank }) {
   const { bal, gain } = bankAccrue(player);
   const purse = player.perlen || 0;
   const tomorrow = Math.min(BANK_DAYCAP, Math.floor(bal * BANK_RATE));
-  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#04201a" : "#0a0a14", ok ? "#34d399" : "#334155"), fontSize: "clamp(4px,.75vw,7px)", padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
-  return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, background: "#04140f", border: "1px solid #34d39966", borderRadius: 5 } },
-    E("div", { style: { color: "#6ee7b7", fontSize: "clamp(5px,.95vw,8px)", marginBottom: 5 } }, "🏦 Perlen-Sparbuch: ", bal, " 💰"),
-    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.8, marginBottom: 6 } },
+  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#04201a" : "#0a0a14", ok ? "#34d399" : "#8fa1b8"), fontSize: F(10), padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
+  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#04140f", border: "1px solid #34d39966", borderRadius: 5 } },
+    E("div", { style: { color: "#6ee7b7", fontSize: F(11), marginBottom: 5 } }, "🏦 Perlen-Sparbuch: ", bal, " 💰"),
+    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
       gain > 0 ? "Seit deinem letzten Besuch: +" + gain + " Perlen Zinsen! " : "",
       bal > 0 ? "Morgen kommen " + tomorrow + " Perlen dazu." : "Zahl Perlen ein – das Guthaben wächst jeden Tag um 2 % (max. " + BANK_DAYCAP + " pro Tag)."),
     E("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } },
@@ -1663,15 +1978,15 @@ function planCard(p, onPlan) {
   const doneN = must.filter(x => x[2]).length;
   const all = doneN === must.length;
   const claimed = p.planDay === todayStr();
-  const row = (x, i) => E("div", { key: i, style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", color: x[2] ? "#4ade80" : "#cbd5e1", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.7 } },
-    E("span", { style: { width: 12 } }, x[2] ? "✓" : "○"), E("span", null, x[0], " ", x[1]), !x[2] && E("span", { style: { color: "#475569", marginLeft: "auto" } }, x[3]));
+  const row = (x, i) => E("div", { key: i, style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", color: x[2] ? "#4ade80" : "#cbd5e1", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.7 } },
+    E("span", { style: { width: 12 } }, x[2] ? "✓" : "○"), E("span", null, x[0], " ", x[1]), !x[2] && E("span", { style: { color: "#94a3b8", marginLeft: "auto" } }, x[3]));
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#06121f", border: "1px solid " + (all && !claimed ? "#fbbf24" : "#38bdf855"), borderRadius: 5 } },
-    E("div", { style: { color: "#7dd3fc", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "✅ Tagesplan – ", doneN, "/", must.length, claimed ? " · Bonus abgeholt ✓" : ""),
+    E("div", { style: { color: "#7dd3fc", fontSize: F(11), marginBottom: 5 } }, "✅ Tagesplan – ", doneN, "/", must.length, claimed ? " · Bonus abgeholt ✓" : ""),
     E("div", { style: { height: 4, background: "#1e293b", borderRadius: 2, overflow: "hidden", marginBottom: 6 } }, E("div", { style: { width: (doneN / must.length * 100) + "%", height: "100%", background: all ? "#fbbf24" : "#38bdf8" } })),
     must.map(row),
-    extra.length > 0 && E("div", { style: { color: "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", margin: "5px 0 2px" } }, "Extras:"),
+    extra.length > 0 && E("div", { style: { color: "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), margin: "5px 0 2px" } }, "Extras:"),
     extra.map((x, i) => row(x, "e" + i)),
-    all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
+    all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#1f1405", "#fbbf24"), fontSize: F(10), padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
 }
 /* EHRENTITEL (v52): ein freigeschalteter Erfolg als Titel neben dem Namen */
 const titleOf = p => { const a = p && p.title ? ACHIEVEMENTS.find(x => x.id === p.title) : null; return a ? a.name : ""; };
@@ -1681,7 +1996,7 @@ const streakBonus = n => STREAK_PERLEN * Math.min(n, STREAK_CAP);
 /* KAMPFERFAHRUNG (v55): Siege je Aquariummon, Abzeichen ab 10/25/50 */
 const VET_RANKS = [[50, "🥇"], [25, "🥈"], [10, "🥉"]];
 const vetBadge = m => { const w = (m && m.wins) || 0; const r = VET_RANKS.find(x => w >= x[0]); return r ? r[1] : ""; };
-const vetEl = m => (m && m.wins) ? React.createElement("span", { title: m.wins + " gewonnene Kämpfe", style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", marginLeft: 4 } }, vetBadge(m) || "⚔️", m.wins) : null;
+const vetEl = m => (m && m.wins) ? React.createElement("span", { title: m.wins + " gewonnene Kämpfe", style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginLeft: 4 } }, vetBadge(m) || "⚔️", m.wins) : null;
 /* FANG-VORSCHAU (v59): wer am Angelplatz gerade beißt */
 function fishPoolFor(city) {
   const wid = weatherNow().id;
@@ -1718,7 +2033,7 @@ function WheelCard({ player, onSpin }) {
     const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
     return "M50,50 L" + (50 + R * Math.cos(a0)).toFixed(2) + "," + (50 + R * Math.sin(a0)).toFixed(2) + " A" + R + "," + R + " 0 0 1 " + (50 + R * Math.cos(a1)).toFixed(2) + "," + (50 + R * Math.sin(a1)).toFixed(2) + " Z";
   };
-  return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, background: "#120a24", border: "1px solid #a78bfa88", borderRadius: 5, display: "flex", alignItems: "center", gap: 10 } },
+  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#120a24", border: "1px solid #a78bfa88", borderRadius: 5, display: "flex", alignItems: "center", gap: 10 } },
     E("div", { style: { position: "relative", width: 96, height: 96, flex: "0 0 96px" } },
       E("svg", { viewBox: "0 0 100 100", width: 96, height: 96, style: { transform: "rotate(" + rot + "deg)", transition: spinning ? "transform 2.6s cubic-bezier(.15,.7,.2,1)" : "none" } },
         WHEEL.map((w, i) => E("path", { key: i, d: seg(i), fill: w.col, stroke: "#0f172a", strokeWidth: 1 })),
@@ -1726,10 +2041,10 @@ function WheelCard({ player, onSpin }) {
         E("circle", { cx: 50, cy: 50, r: 7, fill: "#fbbf24", stroke: "#78350f", strokeWidth: 1.5 })),
       E("div", { style: { position: "absolute", top: -6, left: "50%", transform: "translateX(-50%)", width: 0, height: 0, borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: "11px solid #fbbf24" } })),
     E("div", { style: { flex: 1 } },
-      E("div", { style: { color: "#c4b5fd", fontSize: "clamp(5px,.95vw,8px)", marginBottom: 5 } }, "🎡 Glücksrad"),
-      E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.8, marginBottom: 6 } },
+      E("div", { style: { color: "#c4b5fd", fontSize: F(11), marginBottom: 5 } }, "🎡 Glücksrad"),
+      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
         res !== null ? "Gewonnen: " + wheelText(WHEEL[res]) + "!" : spinning ? "Das Rad dreht sich …" : free ? "Einmal am Tag gratis drehen!" : "Heute schon gedreht – morgen wieder!"),
-      E("button", { onClick: spin, disabled: spinning || !free, style: { ...G(free ? "#1e1240" : "#0a0a14", free ? "#c4b5fd" : "#334155"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 9px", opacity: spinning || !free ? .5 : 1 } }, "🎡 DREHEN")));
+      E("button", { onClick: spin, disabled: spinning || !free, style: { ...G(free ? "#1e1240" : "#0a0a14", free ? "#c4b5fd" : "#8fa1b8"), fontSize: F(10), padding: "6px 9px", opacity: spinning || !free ? .5 : 1 } }, "🎡 DREHEN")));
 }
 /* MUSIKBOX (v43): Titel + Freischalt-Bedingung je Musikstück */
 const JUKEBOX = [
@@ -1784,8 +2099,8 @@ function ShellGame({ player, onDig }) {
   const left = SHELL_DIGS - picks.length;
   const last = picks.length ? SHELL_PRIZE[field[picks[picks.length - 1]]] : null;
   return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, marginBottom: 8, background: "#1a1408", border: "1px solid #d9a85a66", borderRadius: 5 } },
-    E("div", { style: { color: "#fcd34d", fontSize: "clamp(5px,.95vw,8px)", marginBottom: 4 } }, "🐚 Muschelsuche am Ufer"),
-    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.8, marginBottom: 6 } },
+    E("div", { style: { color: "#fcd34d", fontSize: F(11), marginBottom: 4 } }, "🐚 Muschelsuche am Ufer"),
+    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
       left > 0 ? "Grab " + left + "× in den Sand – irgendwo steckt eine Seeperle!" : "Für heute ist alles umgegraben. Morgen spült der See Neues an.",
       last ? " Zuletzt: " + last.txt + "." : ""),
     E("div", { style: { display: "grid", gridTemplateColumns: "repeat(9, 1fr)", gap: 4 } },
@@ -1794,7 +2109,7 @@ function ShellGame({ player, onDig }) {
         const can = !open && left > 0;
         return E("button", { key: i, disabled: !can, onClick: () => can && onDig && onDig(i), title: open ? SHELL_PRIZE[f].txt : "Sandhügel", style: { height: 30, padding: 0, background: open ? "#2a2010" : "#3b2f14", border: "1px solid " + (open ? "#78716c" : "#d9a85a"), borderRadius: 4, fontSize: 15, cursor: can ? "pointer" : "default", opacity: !open && !can ? .45 : 1 } }, open ? SHELL_PRIZE[f].ico : "🟫");
       })),
-    E("div", { style: { color: "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 5 } }, "Gefunden insgesamt: ", player.shellTotal || 0, " Muscheln & Perlen"));
+    E("div", { style: { color: "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 5 } }, "Gefunden insgesamt: ", player.shellTotal || 0, " Muscheln & Perlen"));
 }
 function SkipGame({ player, onThrow }) {
   const E = React.createElement;
@@ -1820,15 +2135,15 @@ function SkipGame({ player, onThrow }) {
     setRes(n);
     onThrow && onThrow(n);
   };
-  const txt = { fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8 };
+  const txt = { fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8 };
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#0a1a2a", border: "1px solid #94a3b866", borderRadius: 5 } },
-    E("div", { style: { color: "#cbd5e1", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "🪨 Steine flitschen", " · Bester Wurf: ", player.skipBest || 0, " Sprünge"),
+    E("div", { style: { color: "#cbd5e1", fontSize: F(11), marginBottom: 5 } }, "🪨 Steine flitschen", " · Bester Wurf: ", player.skipBest || 0, " Sprünge"),
     E("div", { style: { position: "relative", height: 12, background: "#0e2a4a", borderRadius: 3, overflow: "hidden", marginBottom: 6 } },
       E("div", { style: { position: "absolute", left: "38%", width: "24%", top: 0, bottom: 0, background: "#16a34a66" } }),
       E("div", { style: { position: "absolute", left: "47%", width: "6%", top: 0, bottom: 0, background: "#4ade80aa" } }),
       E("div", { style: { position: "absolute", left: `calc(${(res === null ? pos : posRef.current) * 100}% - 2px)`, width: 4, top: 0, bottom: 0, background: "#fbbf24" } })),
-    res !== null && E("div", { style: { color: "#7dd3fc", fontSize: "clamp(6px,1.1vw,10px)", letterSpacing: 2, marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden" } }, "🪨", "〰".repeat(res) || "💦", res ? "" : " plumps"),
-    E("button", { onClick: doThrow, style: { ...G("#020c18", "#cbd5e1"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px" } }, res === null ? "🪨 WERFEN!" : "↺ Neuer Stein"),
+    res !== null && E("div", { style: { color: "#7dd3fc", fontSize: F(13), letterSpacing: 2, marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden" } }, "🪨", "〰".repeat(res) || "💦", res ? "" : " plumps"),
+    E("button", { onClick: doThrow, style: { ...G("#020c18", "#cbd5e1"), fontSize: F(10), padding: "6px 10px" } }, res === null ? "🪨 WERFEN!" : "↺ Neuer Stein"),
     E("div", { style: { color: "#94a3b8", ...txt, marginTop: 5 } },
       res !== null ? (res === 0 ? "Plumps – versunken! " : res + (res === 1 ? " Sprung! " : " Sprünge! ")) : "",
       left > 0 ? "Belohnte Würfe heute: " + left + " (je Sprung 💰" + SKIP_PERLEN + ")" : "Für heute gibt es keine Perlen mehr – üben geht immer!",
@@ -1867,13 +2182,13 @@ function quizCard(p, onQuiz) {
   const E = React.createElement, t = todayStr(), qz = quizFor(t);
   const done = p.quizDay === t, pick = done ? p.quizPick : -1, ok = done && pick === qz.ans;
   return E("div", { style: { padding: 8, marginBottom: 8, background: done ? (ok ? "#06210f" : "#1a0d10") : "#0b1830", border: "1px solid " + (done ? (ok ? "#4ade8088" : "#f8717166") : "#38bdf866"), borderRadius: 5 } },
-    E("div", { style: { color: "#7dd3fc", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
-    E("div", { style: { color: "#e0f2fe", fontSize: "clamp(4px,.7vw,7px)", lineHeight: 1.8, marginBottom: 6 } }, qz.q),
+    E("div", { style: { color: "#7dd3fc", fontSize: F(11), marginBottom: 5 } }, "❓ Seequiz von Prof. Seestern", done ? (ok ? " ✓" : " ✗") : " · 💰" + QUIZ_REWARD),
+    E("div", { style: { color: "#e0f2fe", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } }, qz.q),
     E("div", { style: { display: "flex", flexWrap: "wrap", gap: 5 } }, qz.opts.map((o, i) => {
       const col = !done ? "#38bdf8" : i === qz.ans ? "#4ade80" : i === pick ? "#f87171" : "#334155";
-      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#06210f" : "#020c18", col), fontSize: "clamp(4px,.8vw,7px)", padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
+      return E("button", { key: i, disabled: done, onClick: () => onQuiz && onQuiz(i), style: { ...G(done && i === qz.ans ? "#06210f" : "#020c18", col), fontSize: F(10), padding: "5px 7px", cursor: done ? "default" : "pointer" } }, o);
     })),
-    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 6, lineHeight: 1.8 } },
+    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 6, lineHeight: 1.8 } },
       done ? (ok ? "Richtig! 💰" + QUIZ_REWARD + " gutgeschrieben. Morgen gibt es eine neue Frage." : "Leider falsch – richtig ist „" + qz.opts[qz.ans] + "“. Morgen gibt es eine neue Frage.") : "Ein Versuch pro Tag. Tipp: 📖 Seebuch und 🗺️ Atlas helfen!",
       E("br", null), "Richtige Antworten: " + (p.quizCount || 0)));
 }
@@ -3372,7 +3687,7 @@ function dayPhase(d) {
   if (h < 20) return { name: "Abendrot", ico: "🌇", rgb: "249,115,22", a: .2 };
   return { name: "Dämmerung", ico: "🌆", rgb: "30,27,75", a: .34 };
 }
-function drawDayNight(ctx, W, H, px, py, hudY) {
+function drawDayNight(ctx, W, H, px, py) {
   const ph = dayPhase();
   if (ph.a > 0) {
     // Mitte um den Spieler bleibt heller (wie Laternenlicht), Ränder werden dunkler
@@ -3382,16 +3697,13 @@ function drawDayNight(ctx, W, H, px, py, hudY) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
+}
+/* Text für die Anzeige oben links: Tageszeit, Mond und Wetter */
+function skyLabel() {
+  const ph = dayPhase(), w = weatherNow();
   let lbl = ph.ico + " " + ph.name;
   try { if (ph.name === "Nacht" || ph.name === "Dämmerung") { const mp = moonPhase(); lbl += " · " + mp.ico + (mp.full ? " Vollmond" : ""); } } catch (e) {}
-  ctx.font = "bold 9px monospace";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  const tw = ctx.measureText(lbl).width;
-  ctx.fillStyle = "rgba(2,12,24,.78)";
-  ctx.fillRect(8, hudY, tw + 12, 16);
-  ctx.fillStyle = "#e0f2fe";
-  ctx.fillText(lbl, 14, hudY + 8);
+  return lbl + " · " + w.ico + " " + w.name;
 }
 
 
@@ -3463,13 +3775,13 @@ const NY_PERLEN = 50;
 const isFireworkTime = d => { d = d || new Date(); return (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 4); };
 const nyGiftYear = d => { d = d || new Date(); if (d.getMonth() === 11 && d.getDate() === 31) return d.getFullYear() + 1; if (d.getMonth() === 0 && d.getDate() <= 2) return d.getFullYear(); return 0; };
 const FW_COLS = ["#f87171", "#fbbf24", "#4ade80", "#60a5fa", "#e879f9", "#f9fafb"];
-function drawFireworks(ctx, W, H, fr, hudY) {
+function drawFireworks(ctx, W, H, fr) {
   if (!isFireworkTime()) return;
   const P = 150, rnd = n => { const v = Math.sin(n * 78.233) * 43758.5453; return v - Math.floor(v); };
   for (let i = 0; i < 4; i++) {
     const t0 = fr + i * 41, cyc = Math.floor(t0 / P), t = t0 % P;
     const seed = cyc * 7 + i * 13;
-    const x = W * (.12 + rnd(seed) * .76), y = (hudY || 0) + H * (.12 + rnd(seed + 1) * .25);
+    const x = W * (.12 + rnd(seed) * .76), y = H * (.18 + rnd(seed + 1) * .25);
     const col = FW_COLS[Math.floor(rnd(seed + 2) * FW_COLS.length)];
     if (t < 45) {
       const k = t / 45, yy = H - (H - y) * k;
@@ -3502,7 +3814,7 @@ function drawFireworks(ctx, W, H, fr, hudY) {
     }
   }
 }
-function drawWeather(ctx, W, H, fr, hudY) {
+function drawWeather(ctx, W, H, fr) {
   const w = weatherNow();
   if (w.id === "wolken") {
     ctx.fillStyle = "rgba(30,41,59,.14)";
@@ -3556,15 +3868,6 @@ function drawWeather(ctx, W, H, fr, hudY) {
     ctx.fillStyle = "rgba(203,213,225,.15)";
     ctx.fillRect(0, 0, W, H);
   }
-  const lbl = w.ico + " " + w.name;
-  ctx.font = "bold 9px monospace";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  const tw = ctx.measureText(lbl).width;
-  ctx.fillStyle = "rgba(2,12,24,.78)";
-  ctx.fillRect(8, hudY + 18, tw + 12, 16);
-  ctx.fillStyle = "#e0f2fe";
-  ctx.fillText(lbl, 14, hudY + 26);
 }
 
 /* ───── WALOX surfacing in the lake (canvas) ───── */
@@ -3658,6 +3961,94 @@ function drawStrudel(ctx, cx, cy, fr) {
   ctx.textBaseline = "bottom";
   ctx.fillText("STRUDEL", cx, cy - 26);
 }
+
+/* ═══════════════════════════════════════════════════ KARTENANSICHT ═══
+   Passt die Karte an jede Bildschirmgröße an. Gezeichnet wird weiter in
+   Weltpunkten (Kachel = 32), die Vergrößerung steckt in der Zeichenfläche. */
+const VIEW_TILE = 32;
+/* Bildschirmpunkte je Weltpunkt: etwa 13 Kacheln hoch und 11 breit, nie kleiner als 1.
+   Kleine Karten (Städte) werden bis zum Bildschirmrand vergrößert, solange 9 Kacheln sichtbar bleiben. */
+function viewZoom(cssW, cssH, worldW, worldH) {
+  const base = Math.max(1, Math.min(cssW / (11 * VIEW_TILE), cssH / (13 * VIEW_TILE)));
+  const cover = Math.max(cssW / worldW, cssH / worldH);
+  const near = Math.min(cssW, cssH) / (9 * VIEW_TILE);
+  return Math.max(base, Math.min(cover, near));
+}
+/* Linke/obere Kante des Ausschnitts: folgt der Figur, kleine Karten stehen mittig */
+const camAxis = (pos, world, view) => view >= world ? (world - view) / 2 : Math.max(0, Math.min(pos - view / 2, world - view));
+function makeView(canvas) {
+  const ctx = canvas.getContext("2d");
+  let dirty = true, dpr = 1;
+  const mark = () => { dirty = true; };
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(mark) : null;
+  if (ro) ro.observe(canvas);
+  window.addEventListener("resize", mark);
+  const v = {
+    ctx, W: 1, H: 1, s: 1,
+    begin(worldW, worldH) {
+      v.worldW = worldW;
+      v.worldH = worldH;
+      if (dirty) {
+        dirty = false;
+        const cw = canvas.clientWidth || 1, ch = canvas.clientHeight || 1;
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        // ganze Pixel je Kachel, damit keine Fugen entstehen
+        v.s = Math.round(VIEW_TILE * viewZoom(cw, ch, worldW, worldH) * dpr) / VIEW_TILE;
+        v.W = canvas.width / v.s;
+        v.H = canvas.height / v.s;
+      }
+      ctx.setTransform(v.s, 0, 0, v.s, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    },
+    cam(pos) {
+      // Hochformat: Karte zwischen Anzeige oben und Steuerkreuz unten halten
+      const tall = v.H > v.W * 1.2, k = dpr / v.s;
+      const top = tall ? 84 * k : 0, bottom = tall ? padHeight() * k : 0;
+      const snap = n => Math.round(n * v.s) / v.s;
+      const x = snap(camAxis(pos.x, v.worldW, v.W)), y = snap(camAxis(pos.y, v.worldH, v.H - top - bottom) - top);
+      if (INPUT.point) {
+        const r = canvas.getBoundingClientRect();
+        INPUT.anchor = { x: r.left + (pos.x - x) * v.s / dpr, y: r.top + (pos.y - y) * v.s / dpr };
+      }
+      return [x, y];
+    },
+    close() {
+      if (ro) ro.disconnect();
+      window.removeEventListener("resize", mark);
+    }
+  };
+  return v;
+}
+/* Vergangene Zeit in 1/60-Sekunden: gleiches Lauftempo auf 60- und 120-Hz-Geräten */
+function makeClock() {
+  let last = 0, sum = 0;
+  return now => {
+    const f = last ? Math.min(3, (now - last) / (1000 / 60)) : 1;
+    last = now;
+    sum += f;
+    return { f, frame: Math.floor(sum) };
+  };
+}
+/* Ein Schritt mit Kollision. An Wänden gleitet die Figur entlang. */
+function walkStep(pos, dir, dist, free) {
+  const ok = (x, y) => [[x - 9, y - 5], [x + 9, y - 5], [x - 9, y + 9], [x + 9, y + 9]].every(c => free(c[0], c[1]));
+  const nx = pos.x + dir.x * dist, ny = pos.y + dir.y * dist;
+  if (ok(nx, ny)) return { x: nx, y: ny };
+  if (dir.x && ok(nx, pos.y)) return { x: nx, y: pos.y };
+  if (dir.y && ok(pos.x, ny)) return { x: pos.x, y: ny };
+  return null;
+}
+const facingOf = (dir, old) => !dir.x && !dir.y ? old : Math.abs(dir.x) >= Math.abs(dir.y) ? dir.x < 0 ? "left" : "right" : dir.y < 0 ? "up" : "down";
+
+/* ═══════════════════════════════════════════════════ SCHRIFT ═══
+   Alle Größen wachsen mit der Einstellung "Schriftgröße" (--ts).
+   F(n)   Pixelschrift für Überschriften und Knöpfe
+   TXT(n) gut lesbare Schrift für Erklärungen, zum Einsetzen in style: { ...TXT(13) } */
+const F = n => `calc(${n}px * var(--ts, 1))`;
+const TXT_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+const TXT = n => ({ fontFamily: TXT_FONT, fontSize: F(n), lineHeight: 1.45 });
 
 /* ═══════════════════════════════════════════════════ MONSTER SPRITES ═══ */
 function MonSprite({
@@ -6233,6 +6624,100 @@ function MonSprite({
   }, s);
 }
 
+/* ═══════════════════════════════════════════════════ BEDIENELEMENTE AUF KARTEN ═══ */
+const HUD_TONES = {
+  land: { bg: "rgba(2,12,24,.85)", line: "#1e5a8a", col: "#7dd3fc" },
+  water: { bg: "rgba(2,20,36,.85)", line: "#0e7490", col: "#67e8f9" }
+};
+const safe = (side, px) => `calc(env(safe-area-inset-${side}, 0px) + ${px}px)`;
+const PAD_BASE = 138;
+const padVisible = () => SETTINGS.v.pad === "an" || SETTINGS.v.pad === "auto" && INPUT.mode === "touch";
+const padHeight = () => padVisible() ? PAD_BASE * SETTINGS.v.padSize + 24 : 0;
+
+/* Steuerkreuz: eine Fläche, der Daumen kann ohne Absetzen die Richtung wechseln */
+function TouchPad({ tone = "land" }) {
+  const set = useSettings();
+  useInputMode();
+  const [dir, setDir] = useState({ x: 0, y: 0 });
+  const show = padVisible();
+  useEffect(() => () => { INPUT.pad = { x: 0, y: 0 }; }, [show]);
+  if (!show) return null;
+  const t = HUD_TONES[tone], size = PAD_BASE * set.padSize;
+  const apply = d => { INPUT.pad = d; setDir(o => o.x === d.x && o.y === d.y ? o : d); };
+  const read = e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < size * .1) return { x: 0, y: 0 };
+    const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+    return { x: Math.round(Math.cos(a)), y: Math.round(Math.sin(a)) };
+  };
+  const stop = () => apply({ x: 0, y: 0 });
+  const arrow = (lbl, on, pos) => React.createElement("span", {
+    style: { position: "absolute", ...pos, width: size / 3, height: size / 3, display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize: size * .15, color: on ? "#fde047" : t.col, background: on ? "rgba(253,224,71,.16)" : "transparent", borderRadius: 10 }
+  }, lbl);
+  const mid = size / 3;
+  return React.createElement("div", {
+    role: "group",
+    "aria-label": "Steuerkreuz",
+    "data-pad": "",
+    onPointerDown: e => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} apply(read(e)); },
+    onPointerMove: e => { if (e.pressure > 0 || e.buttons) apply(read(e)); },
+    onPointerUp: stop,
+    onPointerCancel: stop,
+    onLostPointerCapture: stop,
+    onContextMenu: e => e.preventDefault(),
+    style: { position: "absolute", bottom: safe("bottom", 14), [set.padSide]: safe(set.padSide, 14), width: size, height: size, borderRadius: "50%",
+      background: t.bg, border: "2px solid " + t.line, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", zIndex: 5 }
+  }, arrow("▲", dir.y < 0, { top: 2, left: mid }), arrow("▼", dir.y > 0, { bottom: 2, left: mid }),
+    arrow("◀", dir.x < 0, { left: 2, top: mid }), arrow("▶", dir.x > 0, { right: 2, top: mid }));
+}
+function MenuButton({ onMenu, tone = "land" }) {
+  const t = HUD_TONES[tone];
+  return React.createElement("button", {
+    onClick: onMenu,
+    "data-menu": "",
+    style: { position: "absolute", top: safe("top", 8), right: safe("right", 8), minHeight: 44, background: t.bg, border: "1px solid " + t.line, color: t.col,
+      fontSize: F(11), fontFamily: "inherit", padding: "8px 12px", borderRadius: 6, zIndex: 5 }
+  }, "📋 MENÜ");
+}
+/* Kasten oben links: Ort oder Name, Team, darunter Tageszeit und Wetter */
+function HudBox({ title, titleCol, team, extra, sky, tone = "land" }) {
+  const t = HUD_TONES[tone];
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!sky) return;
+    const iv = setInterval(() => tick(n => n + 1), 30000);
+    return () => clearInterval(iv);
+  }, []);
+  const box = { background: t.bg, border: "1px solid " + t.line, borderRadius: 6, padding: "6px 9px" };
+  return React.createElement("div", {
+    style: { position: "absolute", top: safe("top", 8), left: safe("left", 8), maxWidth: "calc(100% - 30px - 118px * var(--ts, 1))", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5, pointerEvents: "none", zIndex: 4 }
+  }, React.createElement("div", { style: { ...box, display: "flex", flexWrap: "wrap", gap: "4px 6px", alignItems: "center" } },
+    title && React.createElement("span", { style: { color: titleCol || "#fbbf24", fontSize: F(11), lineHeight: 1.4, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, title),
+    React.createElement("span", { style: { display: "inline-flex", gap: 4 } }, team.map((m, i) => React.createElement("span", { key: i, style: { filter: `drop-shadow(0 0 3px ${m.color})`, opacity: m.hp > 0 ? 1 : .35 } },
+      React.createElement(MonSprite, { monKey: m.key, size: 22 })))),
+    extra && React.createElement("span", { style: { ...TXT(13), color: t.col } }, extra)),
+    sky && React.createElement("div", { style: { ...box, padding: "3px 8px", ...TXT(12), color: "#e0f2fe" } }, skyLabel()));
+}
+/* Kurze Meldung in der Kartenmitte */
+function MapMessage({ msg, tone = "land" }) {
+  const t = HUD_TONES[tone];
+  return msg ? React.createElement("div", {
+    role: "status",
+    style: { position: "absolute", top: "30%", left: 0, right: 0, display: "flex", justifyContent: "center", padding: "0 14px", pointerEvents: "none", zIndex: 6 }
+  }, React.createElement("div", { style: { background: t.bg.replace(".85", ".94"), border: "1px solid " + t.line, padding: "10px 16px", color: "#e0f2fe", fontSize: F(12), lineHeight: 1.7, borderRadius: 6, textAlign: "center", maxWidth: 520 } }, msg)) : null;
+}
+/* Kleine Legende gegenüber vom Steuerkreuz */
+function MapHints({ lines, tone = "land", bottom = 10 }) {
+  const side = useSettings().padSide === "right" ? "left" : "right";
+  useInputMode();
+  const t = HUD_TONES[tone];
+  return React.createElement("div", {
+    style: { position: "absolute", bottom: safe("bottom", bottom), [side]: safe(side, 10), ...TXT(12), color: t.col, background: "rgba(2,12,24,.7)", borderRadius: 6, padding: "4px 8px", textAlign: side, maxWidth: padVisible() ? `calc(100% - ${padHeight() + 20}px)` : "60%", pointerEvents: "none", zIndex: 4 }
+  }, lines.map((l, i) => React.createElement("div", { key: i }, l)));
+}
+
 /* ═══════════════════════════════════════════════════ CHARACTER CREATE ═══ */
 function CharacterScreen({
   onDone
@@ -6270,15 +6755,17 @@ function CharacterScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "radial-gradient(ellipse at 50% 70%,#062040,#020c18)",
+      textAlign: "center",
       padding: 20,
       gap: 14
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(9px,2vw,16px)",
+      fontSize: F(17),
       textShadow: "0 0 20px #0284c7",
       marginBottom: 4
     }
@@ -6292,6 +6779,8 @@ function CharacterScreen({
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
+      flexWrap: "wrap",
+      justifyContent: "center",
       gap: 8
     }
   }, ["m", "f"].map(g => /*#__PURE__*/React.createElement("button", {
@@ -6303,9 +6792,9 @@ function CharacterScreen({
     style: {
       background: gender === g ? "#062040" : "#020c18",
       border: `2px solid ${gender === g ? g === "f" ? "#f472b6" : "#38bdf8" : "#1e3a5a"}`,
-      color: gender === g ? g === "f" ? "#f9a8d4" : "#38bdf8" : "#334155",
+      color: gender === g ? g === "f" ? "#f9a8d4" : "#38bdf8" : "#8fa1b8",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(6px,1.1vw,9px)",
+      fontSize: F(12),
       padding: "8px 14px",
       cursor: "pointer",
       borderRadius: 4
@@ -6319,8 +6808,8 @@ function CharacterScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(5px,.9vw,8px)"
+      color: "#94a3b8",
+      fontSize: F(11)
     }
   }, "DEIN NAME (max 12 Zeichen)"), /*#__PURE__*/React.createElement("input", {
     value: name,
@@ -6334,17 +6823,24 @@ function CharacterScreen({
       border: "2px solid #1e5a8a",
       color: "#e0f2fe",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(9px,1.8vw,14px)",
+      fontSize: 16,
       padding: "10px 16px",
       outline: "none",
       width: 220,
       textAlign: "center",
       borderRadius: 2
     }
-  }), err && /*#__PURE__*/React.createElement("div", {
+  }), React.createElement("button", {
+    onClick: () => {
+      AUDIO.sfx("click");
+      setErr("");
+      setName(n => { const l = ["Marina", "Finn", "Nele", "Jonas", "Mila", "Luca", "Ronja", "Till"].filter(x => x !== n); return l[Math.floor(Math.random() * l.length)]; });
+    },
+    style: { ...TXT(14), background: "none", border: "1px solid #24425f", borderRadius: 6, color: "#a3b8cc", padding: "6px 14px" }
+  }, "🎲 Name vorschlagen"), err && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#f87171",
-      fontSize: "clamp(5px,.8vw,7px)"
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, err)), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
@@ -6352,16 +6848,18 @@ function CharacterScreen({
       AUDIO.sfx("click");
       submit();
     },
+    "data-primary": "",
     style: {
       background: "#062040",
       border: "2px solid #38bdf8",
       color: "#38bdf8",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(8px,1.4vw,11px)",
+      fontSize: F(13),
       padding: "12px 28px",
       cursor: "pointer",
       boxShadow: "0 0 20px #0284c750",
-      marginTop: 4
+      marginTop: 4,
+      flex: "0 0 auto"
     }
   }, "▶ ABENTEUER STARTEN"));
 }
@@ -6373,16 +6871,18 @@ function StarterScreen({
 }) {
   const starters = ["karpfi", "barschi", "forellius"];
   const [sel, setSel] = useState(null);
+  useAutoFocus();
   return /*#__PURE__*/React.createElement("div", {
+    "data-scroll": "",
     style: {
       width: "100%",
       height: "100%",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
       background: "radial-gradient(ellipse at 50% 60%,#062040,#020c18)",
-      padding: 18,
+      padding: 14,
       gap: 12,
       overflowY: "auto"
     }
@@ -6394,7 +6894,7 @@ function StarterScreen({
   }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(7px,1.4vw,11px)",
+      fontSize: F(13),
       textAlign: "center",
       lineHeight: 1.9,
       maxWidth: 420
@@ -6420,7 +6920,7 @@ function StarterScreen({
         border: `2px solid ${on ? mon.color : "#1e3a5a"}`,
         borderRadius: 8,
         padding: "10px 8px",
-        width: 104,
+        width: F(112),
         cursor: "pointer",
         display: "flex",
         flexDirection: "column",
@@ -6439,12 +6939,12 @@ function StarterScreen({
     })), /*#__PURE__*/React.createElement("div", {
       style: {
         color: mon.color,
-        fontSize: "clamp(6px,1.1vw,9px)"
+        fontSize: F(12)
       }
     }, mon.name), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#64748b",
-        fontSize: "clamp(4px,.7vw,6px)",
+        color: "#a3b3c7",
+        fontFamily: TXT_FONT, fontSize: F(13),
         lineHeight: 1.5,
         textAlign: "center"
       }
@@ -6457,12 +6957,13 @@ function StarterScreen({
       }
     },
     disabled: !sel,
+    "data-primary": "",
     style: {
       background: "#062040",
       border: `2px solid ${sel ? "#4ade80" : "#1e3a5a"}`,
-      color: sel ? "#4ade80" : "#334155",
+      color: sel ? "#4ade80" : "#8fa1b8",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(8px,1.4vw,11px)",
+      fontSize: F(13),
       padding: "12px 26px",
       cursor: sel ? "pointer" : "default",
       marginTop: 4,
@@ -6482,6 +6983,7 @@ function TitleScreen({
     const i = setInterval(() => setT(x => x + 1), 80);
     return () => clearInterval(i);
   }, []);
+  useAutoFocus(savedName);
   const blink = Math.floor(t / 7) % 2 === 0;
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -6517,7 +7019,7 @@ function TitleScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(9px,2.2vw,18px)",
+      fontSize: "clamp(16px,3.2vw,28px)",
       letterSpacing: "3px",
       marginBottom: "4px",
       textShadow: "0 0 25px #0ea5e9"
@@ -6525,14 +7027,14 @@ function TitleScreen({
   }, "AQUARIUMMON"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(14px,4vw,34px)",
+      fontSize: "clamp(30px,6.5vw,58px)",
       marginBottom: "2px",
       textShadow: "0 0 35px #0284c7"
     }
   }, "BODENSEE"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(8px,1.8vw,14px)",
+      fontSize: F(16),
       marginBottom: "36px",
       letterSpacing: "4px",
       opacity: .75
@@ -6550,13 +7052,14 @@ function TitleScreen({
       AUDIO.sfx("click");
       onNewGame();
     },
+    "data-primary": "",
     style: {
       background: "#062040",
       border: "1px solid #38bdf8",
       color: "#38bdf8",
       fontFamily: "'Press Start 2P',monospace",
       padding: "14px 32px",
-      fontSize: "clamp(8px,1.6vw,13px)",
+      fontSize: F(14),
       cursor: "pointer",
       boxShadow: "0 0 20px #0284c750",
       opacity: blink ? 1 : .65
@@ -6567,19 +7070,21 @@ function TitleScreen({
       AUDIO.sfx("click");
       onLoad();
     },
+    "data-primary": "",
+    "data-autofocus": "",
     style: {
       background: "#0a1a10",
       border: "1px solid #4ade80",
       color: "#4ade80",
       fontFamily: "'Press Start 2P',monospace",
       padding: "10px 24px",
-      fontSize: "clamp(7px,1.3vw,11px)",
+      fontSize: F(13),
       cursor: "pointer"
     }
   }, "📁 LADEN — ", savedName)), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#1e40af",
-      fontSize: "clamp(5px,.8vw,7px)",
+      color: "#93b4ff",
+      fontFamily: TXT_FONT, fontSize: F(13),
       marginTop: "16px",
       opacity: .7
     }
@@ -6621,6 +7126,7 @@ function DialogueScreen({
   };
   return /*#__PURE__*/React.createElement("div", {
     onClick: click,
+    "data-primary": "",
     style: {
       width: "100%",
       height: "100%",
@@ -6648,8 +7154,8 @@ function DialogueScreen({
     }
   }, ico), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#1e4a7a",
-      fontSize: "clamp(5px,.8vw,7px)"
+      color: "#8fa8c4",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, "[", state.idx + 1, "/", state.events.length, "]")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -6663,15 +7169,16 @@ function DialogueScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(6px,1.2vw,10px)",
+      fontSize: F(13),
       marginBottom: "10px"
     }
   }, spkRaw === "PLAYER" ? playerGender === "f" ? "👧" : "👦" : ico, " ", spk), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#e0f2fe",
-      fontSize: "clamp(7px,1.3vw,11px)",
-      lineHeight: 2,
-      minHeight: "44px"
+      fontFamily: TXT_FONT,
+      fontSize: F(18),
+      lineHeight: 1.55,
+      minHeight: "5em"
     }
   }, shown, !done && /*#__PURE__*/React.createElement("span", {
     style: {
@@ -6680,12 +7187,29 @@ function DialogueScreen({
   }, "|")), /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "right",
-      fontSize: "clamp(5px,.8vw,8px)",
+      fontSize: F(11),
       color: "#38bdf8",
       marginTop: "8px",
       opacity: done ? 1 : 0
     }
   }, state.idx < state.events.length - 1 ? "► WEITER" : "► SCHLIESSEN")), /*#__PURE__*/React.createElement("style", null, `@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}`));
+}
+
+/* Minikarte unter dem Menüknopf, die Karte selbst wird nur einmal gezeichnet */
+function MiniMap({ dotRef, walox }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const ctx = ref.current.getContext("2d");
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+      const t = THE_MAP[y][x];
+      ctx.fillStyle = t === T_WATER ? "#0e4a7a" : t === T_TREE ? "#0d2008" : t >= 5 && t <= 9 || t === T_RAVENS ? "#fbbf24" : t === T_HOUSE ? "#374151" : t === T_PATH ? "#92400e" : t === T_SAND ? "#ca8a04" : t === T_OWPIER ? "#78350f" : t === T_WALOX ? walox ? "#7dd3fc" : "#22d3ee" : t === T_DIVE ? "#f87171" : "#166534";
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }, [walox]);
+  return React.createElement("div", {
+    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), width: "clamp(72px, 13vmin, 130px)", border: "1px solid #1e5a8a", borderRadius: 4, overflow: "hidden", opacity: .92, pointerEvents: "none", zIndex: 4 }
+  }, React.createElement("canvas", { ref, width: MAP_W, height: MAP_H, style: { display: "block", width: "100%", imageRendering: "pixelated" } }),
+    React.createElement("div", { ref: dotRef, style: { position: "absolute", width: 6, height: 6, margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#f87171", border: "1px solid #fff" } }));
 }
 
 /* ═══════════════════════════════════════════════════ OVERWORLD ═══ */
@@ -6704,89 +7228,42 @@ function OverworldScreen({
     ...OW.pos
   });
   const facingRef = useRef(OW.facing);
-  const keysRef = useRef({});
+  useWalker();
   const stepRef = useRef(0);
   const lastTRef = useRef({
     x: Math.floor(OW.pos.x / TS),
     y: Math.floor(OW.pos.y / TS)
   });
   const rafRef = useRef(null);
-  const [, redraw] = useState(0);
+  const dotRef = useRef(null);
   const [msg, setMsg] = useState("");
   const msgTRef = useRef(null);
   const genderRef = useRef(player.gender);
   const liveRef = useRef(player);
   liveRef.current = player;
-  function showMsg(txt) {
+  function showMsg(txt, ms = 2200) {
     setMsg(txt);
     clearTimeout(msgTRef.current);
-    msgTRef.current = setTimeout(() => setMsg(""), 2200);
+    msgTRef.current = setTimeout(() => setMsg(""), ms);
   }
-  useEffect(() => {
-    const dn = e => {
-      keysRef.current[e.key] = true;
-      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key) && e.preventDefault();
-    };
-    const up = e => {
-      keysRef.current[e.key] = false;
-    };
-    window.addEventListener("keydown", dn);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", dn);
-      window.removeEventListener("keyup", up);
-    };
-  }, []);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    let frame = 0;
+    const view = makeView(canvas), ctx = view.ctx, clock = makeClock();
     const SPEED = 2.4;
-    const loop = () => {
-      frame++;
-      const k = keysRef.current;
-      let dx = 0,
-        dy = 0;
-      if (k["ArrowLeft"] || k["a"] || k["A"]) {
-        dx = -SPEED;
-        facingRef.current = "left";
-      }
-      if (k["ArrowRight"] || k["d"] || k["D"]) {
-        dx = SPEED;
-        facingRef.current = "right";
-      }
-      if (k["ArrowUp"] || k["w"] || k["W"]) {
-        dy = -SPEED;
-        facingRef.current = "up";
-      }
-      if (k["ArrowDown"] || k["s"] || k["S"]) {
-        dy = SPEED;
-        facingRef.current = "down";
-      }
-      if (dx && dy) {
-        dx *= .707;
-        dy *= .707;
-      }
-      const moving = !!(dx || dy);
+    const loop = now => {
+      const { f, frame } = clock(now);
+      const dir = INPUT.move();
+      facingRef.current = facingOf(dir, facingRef.current);
+      const moving = !!(dir.x || dir.y);
       if (moving) {
-        const nx = posRef.current.x + dx,
-          ny = posRef.current.y + dy;
-        const corners = [[nx - 9, ny - 5], [nx + 9, ny - 5], [nx - 9, ny + 9], [nx + 9, ny + 9]];
-        const ok = corners.every(([cx, cy]) => {
-          const tx = Math.floor(cx / TS),
-            ty = Math.floor(cy / TS);
-          const t2 = THE_MAP[ty]?.[tx];
+        const next = walkStep(posRef.current, dir, SPEED * f, (cx, cy) => {
+          const t2 = THE_MAP[Math.floor(cy / TS)]?.[Math.floor(cx / TS)];
           return t2 !== undefined && t2 !== T_TREE && t2 !== T_WATER && t2 !== T_HOUSE;
         });
-        if (ok) {
-          posRef.current = {
-            x: nx,
-            y: ny
-          };
+        if (next) {
+          const { x: nx, y: ny } = next;
+          posRef.current = next;
           OW.pos = {
             ...posRef.current
           };
@@ -6880,12 +7357,11 @@ function OverworldScreen({
           }
         }
       }
-      const W = canvas.width,
-        H = canvas.height;
+      view.begin((MAP_W - 1) * TS, (MAP_H - 1) * TS);
+      const { W, H } = view;
       ctx.fillStyle = "#020c18";
       ctx.fillRect(0, 0, W, H);
-      const camX = Math.max(0, Math.min(posRef.current.x - W / 2, (MAP_W - 1) * TS - W));
-      const camY = Math.max(0, Math.min(posRef.current.y - H / 2, (MAP_H - 1) * TS - H));
+      const [camX, camY] = view.cam(posRef.current);
       const sx = Math.floor(camX / TS),
         sy = Math.floor(camY / TS),
         ex = Math.ceil((camX + W) / TS) + 1,
@@ -6905,15 +7381,15 @@ function OverworldScreen({
           ly = c.y * TS - camY - 8;
         if (lx < -60 || lx > W + 60 || ly < -30 || ly > H + 30) return;
         const nm = c.name + (beaten ? " ✓" : "");
-        ctx.font = "bold 10px monospace";
+        ctx.font = "bold 13px monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
         const tw = ctx.measureText(nm).width;
         ctx.fillStyle = "rgba(2,12,24,.8)";
-        ctx.fillRect(lx - tw / 2 - 5, ly - 12, tw + 10, 14);
+        ctx.fillRect(lx - tw / 2 - 5, ly - 15, tw + 10, 17);
         ctx.strokeStyle = beaten ? "rgba(0,230,118,.6)" : "rgba(251,191,36,.6)";
         ctx.lineWidth = 1;
-        ctx.strokeRect(lx - tw / 2 - 5, ly - 12, tw + 10, 14);
+        ctx.strokeRect(lx - tw / 2 - 5, ly - 15, tw + 10, 17);
         ctx.fillStyle = beaten ? "#4ade80" : "#fbbf24";
         ctx.fillText(nm, lx, ly);
       });
@@ -6928,67 +7404,21 @@ function OverworldScreen({
       }
       drawAmbient(ctx, camX, camY, W, H, frame);
       drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current);
-      drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY, 46);
-      drawWeather(ctx, W, H, frame, 46);
-      drawFireworks(ctx, W, H, frame, 46);
-      // Minimap
-      const mm = 48,
-        mms = mm / Math.max(MAP_W, MAP_H),
-        mmx = W - mm - 8,
-        mmy = 8;
-      ctx.fillStyle = "rgba(2,12,24,.75)";
-      ctx.fillRect(mmx - 2, mmy - 2, mm + 4, mm + 4);
-      ctx.strokeStyle = "#1e5a8a";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(mmx - 2, mmy - 2, mm + 4, mm + 4);
-      for (let ty2 = 0; ty2 < MAP_H; ty2++) for (let tx2 = 0; tx2 < MAP_W; tx2++) {
-        const t2 = THE_MAP[ty2][tx2];
-        ctx.fillStyle = t2 === T_WATER ? "#0e4a7a" : t2 === T_TREE ? "#0d2008" : t2 >= 5 && t2 <= 9 || t2 === T_RAVENS ? "#fbbf24" : t2 === T_HOUSE ? "#374151" : t2 === T_PATH ? "#92400e" : t2 === T_SAND ? "#ca8a04" : t2 === T_OWPIER ? "#78350f" : t2 === T_WALOX ? player.waloxDefeated ? "#7dd3fc" : "#22d3ee" : t2 === T_DIVE ? "#f87171" : "#166534";
-        ctx.fillRect(mmx + tx2 * mms, mmy + ty2 * mms, Math.ceil(mms), Math.ceil(mms));
+      drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY);
+      drawWeather(ctx, W, H, frame);
+      drawFireworks(ctx, W, H, frame);
+      if (dotRef.current) {
+        dotRef.current.style.left = posRef.current.x / (MAP_W * TS) * 100 + "%";
+        dotRef.current.style.top = posRef.current.y / (MAP_H * TS) * 100 + "%";
       }
-      ctx.fillStyle = "#f87171";
-      ctx.beginPath();
-      ctx.arc(mmx + Math.floor(posRef.current.x / TS) * mms + mms / 2, mmy + Math.floor(posRef.current.y / TS) * mms + mms / 2, 2, 0, Math.PI * 2);
-      ctx.fill();
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      view.close();
+    };
   }, []);
-  const K = k => v => {
-    keysRef.current[k] = v;
-  };
-  const dBtn = (k, lbl) => /*#__PURE__*/React.createElement("button", {
-    onTouchStart: e => {
-      e.preventDefault();
-      K(k)(true);
-    },
-    onTouchEnd: e => {
-      e.preventDefault();
-      K(k)(false);
-    },
-    onMouseDown: () => K(k)(true),
-    onMouseUp: () => K(k)(false),
-    onMouseLeave: () => K(k)(false),
-    style: {
-      width: 46,
-      height: 46,
-      background: "rgba(2,12,24,.82)",
-      border: "1px solid #1e5a8a",
-      color: "#38bdf8",
-      fontSize: 20,
-      borderRadius: 8,
-      cursor: "pointer",
-      userSelect: "none",
-      WebkitUserSelect: "none",
-      WebkitTouchCallout: "none",
-      WebkitTapHighlightColor: "transparent",
-      touchAction: "none",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center"
-    }
-  }, lbl);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
@@ -6999,83 +7429,19 @@ function OverworldScreen({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
+    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
-      height: "100%"
+      height: "100%",
+      touchAction: "none"
     }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      left: 8,
-      background: "rgba(2,12,24,.85)",
-      border: "1px solid #0e2a4a",
-      padding: "5px 8px",
-      borderRadius: 4,
-      display: "flex",
-      gap: 4,
-      alignItems: "center"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: player.gender === "f" ? "#f9a8d4" : "#93c5fd",
-      fontSize: "clamp(5px,.9vw,7px)",
-      marginRight: 2
-    }
-  }, player.name, titleOf(player) && React.createElement("span", { style: { color: "#fbbf24", marginLeft: 3 } }, "«", titleOf(player), "»")), player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      filter: `drop-shadow(0 0 3px ${m.color})`
-    }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
-    monKey: m.key,
-    size: 20
-  })))), /*#__PURE__*/React.createElement("button", {
-    onClick: onMenu,
-    style: {
-      position: "absolute",
-      top: 8,
-      right: 62,
-      background: "rgba(2,12,24,.85)",
-      border: "1px solid #1e5a8a",
-      color: "#38bdf8",
-      fontSize: "clamp(5px,1vw,8px)",
-      fontFamily: "inherit",
-      padding: "5px 8px",
-      cursor: "pointer",
-      borderRadius: 4
-    }
-  }, "📋 MENÜ"), msg && /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "40%",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(2,12,24,.92)",
-      border: "1px solid #1e5a8a",
-      padding: "8px 16px",
-      color: "#e0f2fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
-      whiteSpace: "nowrap",
-      borderRadius: 4
-    }
-  }, msg), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
-      left: 16,
-      display: "grid",
-      gridTemplateColumns: "46px 46px 46px",
-      gridTemplateRows: "46px 46px 46px",
-      gap: 3,
-      touchAction: "none",
-      WebkitUserSelect: "none",
-      userSelect: "none",
-      WebkitTouchCallout: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", null), dBtn("ArrowUp", "↑"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowLeft", "←"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowRight", "→"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowDown", "↓"), /*#__PURE__*/React.createElement("div", null)));
+  }), React.createElement(HudBox, {
+    title: player.name + (titleOf(player) ? " «" + titleOf(player) + "»" : ""),
+    titleCol: player.gender === "f" ? "#f9a8d4" : "#93c5fd",
+    team: player.team,
+    sky: true
+  }), React.createElement(MenuButton, { onMenu }), React.createElement(MiniMap, { dotRef, walox: player.waloxDefeated }), React.createElement(MapMessage, { msg }), React.createElement(TouchPad, null));
 }
 
 /* ═══════════════════════════════════════════════════ CITY INTERIOR ═══ */
@@ -7101,7 +7467,7 @@ function CityInterior({
     ...start.pos
   });
   const facingRef = useRef(start.facing);
-  const keysRef = useRef({});
+  useWalker();
   const lastTRef = useRef({
     x: Math.floor(start.pos.x / KTS),
     y: Math.floor(start.pos.y / KTS)
@@ -7119,72 +7485,23 @@ function CityInterior({
     msgTRef.current = setTimeout(() => setMsg(""), ms);
   }
   useEffect(() => {
-    const dn = e => {
-      keysRef.current[e.key] = true;
-      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key) && e.preventDefault();
-    };
-    const up = e => {
-      keysRef.current[e.key] = false;
-    };
-    window.addEventListener("keydown", dn);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", dn);
-      window.removeEventListener("keyup", up);
-    };
-  }, []);
-  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    let frame = 0;
+    const view = makeView(canvas), ctx = view.ctx, clock = makeClock();
     const SPEED = 2.2;
-    const loop = () => {
-      frame++;
-      const k = keysRef.current;
-      let dx = 0,
-        dy = 0;
-      if (!lockRef.current) {
-        if (k["ArrowLeft"] || k["a"] || k["A"]) {
-          dx = -SPEED;
-          facingRef.current = "left";
-        }
-        if (k["ArrowRight"] || k["d"] || k["D"]) {
-          dx = SPEED;
-          facingRef.current = "right";
-        }
-        if (k["ArrowUp"] || k["w"] || k["W"]) {
-          dy = -SPEED;
-          facingRef.current = "up";
-        }
-        if (k["ArrowDown"] || k["s"] || k["S"]) {
-          dy = SPEED;
-          facingRef.current = "down";
-        }
-        if (dx && dy) {
-          dx *= .707;
-          dy *= .707;
-        }
-      }
-      const moving = !!(dx || dy);
+    const loop = now => {
+      const { f, frame } = clock(now);
+      const dir = lockRef.current ? { x: 0, y: 0 } : INPUT.move();
+      facingRef.current = facingOf(dir, facingRef.current);
+      const moving = !!(dir.x || dir.y);
       if (moving) {
-        const nx = posRef.current.x + dx,
-          ny = posRef.current.y + dy;
-        const corners = [[nx - 9, ny - 5], [nx + 9, ny - 5], [nx - 9, ny + 9], [nx + 9, ny + 9]];
-        const ok = corners.every(([cx, cy]) => {
-          const tx = Math.floor(cx / KTS),
-            ty = Math.floor(cy / KTS);
-          const t2 = CMAP[ty]?.[tx];
+        const next = walkStep(posRef.current, dir, SPEED * f, (cx, cy) => {
+          const t2 = CMAP[Math.floor(cy / KTS)]?.[Math.floor(cx / KTS)];
           return t2 !== undefined && !SOLID.has(t2);
         });
-        if (ok) {
-          posRef.current = {
-            x: nx,
-            y: ny
-          };
+        if (next) {
+          const { x: nx, y: ny } = next;
+          posRef.current = next;
           const tx = Math.floor(nx / KTS),
             ty = Math.floor(ny / KTS);
           const last = lastTRef.current;
@@ -7255,14 +7572,11 @@ function CityInterior({
           }
         }
       }
-      const W = canvas.width,
-        H = canvas.height;
+      view.begin(KW * KTS, KH * KTS);
+      const { W, H } = view;
       ctx.fillStyle = "#020c18";
       ctx.fillRect(0, 0, W, H);
-      const worldW = KW * KTS,
-        worldH = KH * KTS;
-      const camX = Math.max(0, Math.min(posRef.current.x - W / 2, Math.max(0, worldW - W)));
-      const camY = Math.max(0, Math.min(posRef.current.y - H / 2, Math.max(0, worldH - H)));
+      const [camX, camY] = view.cam(posRef.current);
       const sx = Math.floor(camX / KTS),
         sy = Math.floor(camY / KTS),
         ex = Math.ceil((camX + W) / KTS) + 1,
@@ -7277,7 +7591,7 @@ function CityInterior({
       }
       drawCityDeco(ctx, city.id, camX, camY, frame, liveRef.current.landmarks);
       // Schilder über Arena / Center / Seestern (Positionen aus der Karte)
-      ctx.font = "bold 8px monospace";
+      ctx.font = "bold 10px monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
       for (let ty2 = 0; ty2 < KH; ty2++) for (let tx2 = 0; tx2 < KW; tx2++) {
@@ -7289,53 +7603,22 @@ function CityInterior({
         const col = t2 === K_ARENA ? beaten ? "#4ade80" : "#f87171" : t2 === K_CENTER ? "#7dd3fc" : "#c4b5fd";
         const tw = ctx.measureText(txt).width;
         ctx.fillStyle = "rgba(2,12,24,.72)";
-        ctx.fillRect(lx - tw / 2 - 3, ly - 10, tw + 6, 11);
+        ctx.fillRect(lx - tw / 2 - 3, ly - 12, tw + 6, 13);
         ctx.fillStyle = col;
         ctx.fillText(txt, lx, ly);
       }
       drawPlayer(ctx, posRef.current.x - camX, posRef.current.y - camY, facingRef.current, moving, frame, genderRef.current);
-      drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY, 70);
-      drawWeather(ctx, W, H, frame, 70);
-      drawFireworks(ctx, W, H, frame, 70);
+      drawDayNight(ctx, W, H, posRef.current.x - camX, posRef.current.y - camY);
+      drawWeather(ctx, W, H, frame);
+      drawFireworks(ctx, W, H, frame);
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      view.close();
+    };
   }, [beaten]);
-  const K = k => v => {
-    keysRef.current[k] = v;
-  };
-  const dBtn = (k, lbl) => /*#__PURE__*/React.createElement("button", {
-    onTouchStart: e => {
-      e.preventDefault();
-      K(k)(true);
-    },
-    onTouchEnd: e => {
-      e.preventDefault();
-      K(k)(false);
-    },
-    onMouseDown: () => K(k)(true),
-    onMouseUp: () => K(k)(false),
-    onMouseLeave: () => K(k)(false),
-    style: {
-      width: 46,
-      height: 46,
-      background: "rgba(2,12,24,.82)",
-      border: "1px solid #1e5a8a",
-      color: "#38bdf8",
-      fontSize: 20,
-      borderRadius: 8,
-      cursor: "pointer",
-      userSelect: "none",
-      WebkitUserSelect: "none",
-      WebkitTouchCallout: "none",
-      WebkitTapHighlightColor: "transparent",
-      touchAction: "none",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center"
-    }
-  }, lbl);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
@@ -7346,110 +7629,20 @@ function CityInterior({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
+    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
-      height: "100%"
+      height: "100%",
+      touchAction: "none"
     }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      left: 8,
-      background: "rgba(2,12,24,.85)",
-      border: "1px solid #0e2a4a",
-      padding: "5px 8px",
-      borderRadius: 4,
-      display: "flex",
-      gap: 4,
-      alignItems: "center"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#fbbf24",
-      fontSize: "clamp(6px,1vw,9px)",
-      marginRight: 4
-    }
-  }, "📍 ", city.name.toUpperCase(), city.finale ? " ★" : ""), player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      filter: `drop-shadow(0 0 3px ${m.color})`
-    }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
-    monKey: m.key,
-    size: 20
-  })))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "calc(env(safe-area-inset-top, 0px) + 42px)",
-      left: "50%",
-      transform: "translateX(-50%)",
-      textAlign: "center",
-      pointerEvents: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#fde047",
-      fontSize: "clamp(9px,2vw,15px)",
-      letterSpacing: "3px",
-      textShadow: "0 2px 0 #1c1917, 0 0 14px #ca8a04"
-    }
-  }, city.name.toUpperCase())), /*#__PURE__*/React.createElement("button", {
-    onClick: onMenu,
-    style: {
-      position: "absolute",
-      top: 8,
-      right: 8,
-      background: "rgba(2,12,24,.85)",
-      border: "1px solid #1e5a8a",
-      color: "#38bdf8",
-      fontSize: "clamp(5px,1vw,8px)",
-      fontFamily: "inherit",
-      padding: "5px 8px",
-      cursor: "pointer",
-      borderRadius: 4
-    }
-  }, "📋 MENÜ"), msg && /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "38%",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(2,12,24,.92)",
-      border: "1px solid #1e5a8a",
-      padding: "8px 16px",
-      color: "#e0f2fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
-      whiteSpace: "nowrap",
-      borderRadius: 4,
-      textAlign: "center"
-    }
-  }, msg), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
-      left: 16,
-      display: "grid",
-      gridTemplateColumns: "46px 46px 46px",
-      gridTemplateRows: "46px 46px 46px",
-      gap: 3,
-      touchAction: "none",
-      WebkitUserSelect: "none",
-      userSelect: "none",
-      WebkitTouchCallout: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", null), dBtn("ArrowUp", "↑"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowLeft", "←"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowRight", "→"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowDown", "↓"), /*#__PURE__*/React.createElement("div", null)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: 8,
-      right: 8,
-      color: "#1e3a5a",
-      fontSize: "clamp(4px,.7vw,6px)",
-      textAlign: "right",
-      lineHeight: 1.8
-    }
-  }, "⚔ Arena · ⚓ Seestation", /*#__PURE__*/React.createElement("br", null), "🎣 Steg = Angeln", /*#__PURE__*/React.createElement("br", null), "▼ Süden = Ausgang"));
+  }), React.createElement(HudBox, {
+    title: "📍 " + city.name.toUpperCase() + (city.finale ? " ★" : ""),
+    team: player.team,
+    sky: true
+  }), React.createElement(MenuButton, { onMenu }), React.createElement(MapMessage, { msg }), React.createElement(TouchPad, null), React.createElement(MapHints, {
+    lines: ["⚔ Arena · ⚓ Seestation", "🎣 Steg: Angeln", "▼ Süden: Ausgang"]
+  }));
 }
 
 /* ═══════════════════════════════════════════════════ UNTERWASSERWELT ═══ */
@@ -7748,7 +7941,7 @@ function UnderwaterScreen2D({
     ...UW_POS.pos
   });
   const facingRef = useRef(UW_POS.facing);
-  const keysRef = useRef({});
+  useWalker();
   const stepRef = useRef(0);
   const lastTRef = useRef({
     x: Math.floor(UW_POS.pos.x / UTS),
@@ -7766,69 +7959,23 @@ function UnderwaterScreen2D({
     msgTRef.current = setTimeout(() => setMsg(""), ms);
   }
   useEffect(() => {
-    const dn = e => {
-      keysRef.current[e.key] = true;
-      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key) && e.preventDefault();
-    };
-    const up = e => {
-      keysRef.current[e.key] = false;
-    };
-    window.addEventListener("keydown", dn);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", dn);
-      window.removeEventListener("keyup", up);
-    };
-  }, []);
-  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    let frame = 0;
+    const view = makeView(canvas), ctx = view.ctx, clock = makeClock();
     const SPEED = 1.8; // unter Wasser etwas langsamer
-    const loop = () => {
-      frame++;
-      const k = keysRef.current;
-      let dx = 0,
-        dy = 0;
-      if (!lockRef.current) {
-        if (k["ArrowLeft"] || k["a"] || k["A"]) {
-          dx = -SPEED;
-          facingRef.current = "left";
-        }
-        if (k["ArrowRight"] || k["d"] || k["D"]) {
-          dx = SPEED;
-          facingRef.current = "right";
-        }
-        if (k["ArrowUp"] || k["w"] || k["W"]) {
-          dy = -SPEED;
-          facingRef.current = "up";
-        }
-        if (k["ArrowDown"] || k["s"] || k["S"]) {
-          dy = SPEED;
-          facingRef.current = "down";
-        }
-        if (dx && dy) {
-          dx *= .707;
-          dy *= .707;
-        }
-      }
-      const moving = !!(dx || dy);
+    const loop = now => {
+      const { f, frame } = clock(now);
+      const dir = lockRef.current ? { x: 0, y: 0 } : INPUT.move();
+      facingRef.current = facingOf(dir, facingRef.current);
+      const moving = !!(dir.x || dir.y);
       if (moving) {
-        const nx = posRef.current.x + dx,
-          ny = posRef.current.y + dy;
-        const ok = [[nx - 9, ny - 5], [nx + 9, ny - 5], [nx - 9, ny + 9], [nx + 9, ny + 9]].every(([cx, cy]) => {
+        const next = walkStep(posRef.current, dir, SPEED * f, (cx, cy) => {
           const t2 = UW_MAP[Math.floor(cy / UTS)]?.[Math.floor(cx / UTS)];
           return t2 !== undefined && !U_SOLID.has(t2);
         });
-        if (ok) {
-          posRef.current = {
-            x: nx,
-            y: ny
-          };
+        if (next) {
+          const { x: nx, y: ny } = next;
+          posRef.current = next;
           UW_POS.pos = {
             ...posRef.current
           };
@@ -7873,15 +8020,14 @@ function UnderwaterScreen2D({
           }
         }
       }
-      const W = canvas.width,
-        H = canvas.height;
+      view.begin(UW_W * UTS, UW_H * UTS);
+      const { W, H } = view;
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, "#0b4a6b");
       bg.addColorStop(1, "#041d30");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
-      const camX = Math.max(0, Math.min(posRef.current.x - W / 2, Math.max(0, UW_W * UTS - W)));
-      const camY = Math.max(0, Math.min(posRef.current.y - H / 2, Math.max(0, UW_H * UTS - H)));
+      const [camX, camY] = view.cam(posRef.current);
       const sx = Math.floor(camX / UTS),
         sy = Math.floor(camY / UTS),
         ex = Math.ceil((camX + W) / UTS) + 1,
@@ -7904,43 +8050,11 @@ function UnderwaterScreen2D({
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      view.close();
+    };
   }, []);
-  const K = k => v => {
-    keysRef.current[k] = v;
-  };
-  const dBtn = (k, lbl) => /*#__PURE__*/React.createElement("button", {
-    onTouchStart: e => {
-      e.preventDefault();
-      K(k)(true);
-    },
-    onTouchEnd: e => {
-      e.preventDefault();
-      K(k)(false);
-    },
-    onMouseDown: () => K(k)(true),
-    onMouseUp: () => K(k)(false),
-    onMouseLeave: () => K(k)(false),
-    style: {
-      width: 46,
-      height: 46,
-      background: "rgba(2,20,36,.8)",
-      border: "1px solid #0e7490",
-      color: "#67e8f9",
-      fontSize: 20,
-      borderRadius: 8,
-      cursor: "pointer",
-      userSelect: "none",
-      WebkitUserSelect: "none",
-      WebkitTouchCallout: "none",
-      WebkitTapHighlightColor: "transparent",
-      touchAction: "none",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center"
-    }
-  }, lbl);
-  const found = (player.chests || []).length;
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
@@ -7951,109 +8065,23 @@ function UnderwaterScreen2D({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
+    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
-      height: "100%"
+      height: "100%",
+      touchAction: "none"
     }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      left: 8,
-      background: "rgba(2,20,36,.85)",
-      border: "1px solid #0e7490",
-      padding: "5px 8px",
-      borderRadius: 4,
-      display: "flex",
-      gap: 4,
-      alignItems: "center"
-    }
-  }, player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      filter: `drop-shadow(0 0 3px ${m.color})`,
-      opacity: m.hp > 0 ? 1 : .35
-    }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
-    monKey: m.key,
-    size: 20
-  }))), /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#67e8f9",
-      fontSize: "clamp(5px,.9vw,7px)",
-      marginLeft: 4
-    }
-  }, "🎁 ", found, "/", UW_CHESTS.length)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "calc(env(safe-area-inset-top, 0px) + 42px)",
-      left: "50%",
-      transform: "translateX(-50%)",
-      pointerEvents: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#a5f3fc",
-      fontSize: "clamp(9px,2vw,15px)",
-      letterSpacing: "3px",
-      textShadow: "0 2px 0 #082f49, 0 0 14px #06b6d4"
-    }
-  }, "UNTERWASSERWELT")), /*#__PURE__*/React.createElement("button", {
-    onClick: onMenu,
-    style: {
-      position: "absolute",
-      top: 8,
-      right: 8,
-      background: "rgba(2,20,36,.85)",
-      border: "1px solid #0e7490",
-      color: "#67e8f9",
-      fontSize: "clamp(5px,1vw,8px)",
-      fontFamily: "inherit",
-      padding: "5px 8px",
-      cursor: "pointer",
-      borderRadius: 4
-    }
-  }, "📋 MENÜ"), msg && /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "38%",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(2,20,36,.93)",
-      border: "1px solid #0e7490",
-      padding: "8px 16px",
-      color: "#e0f2fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
-      whiteSpace: "nowrap",
-      borderRadius: 4
-    }
-  }, msg), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
-      left: 16,
-      display: "grid",
-      gridTemplateColumns: "46px 46px 46px",
-      gridTemplateRows: "46px 46px 46px",
-      gap: 3,
-      touchAction: "none",
-      WebkitUserSelect: "none",
-      userSelect: "none",
-      WebkitTouchCallout: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", null), dBtn("ArrowUp", "↑"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowLeft", "←"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowRight", "→"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowDown", "↓"), /*#__PURE__*/React.createElement("div", null)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: 8,
-      right: 8,
-      color: "#155e75",
-      fontSize: "clamp(4px,.7vw,6px)",
-      textAlign: "right",
-      lineHeight: 1.8
-    }
-  }, "🌿 Seegras = Begegnung", /*#__PURE__*/React.createElement("br", null), "🎁 Truhen suchen", /*#__PURE__*/React.createElement("br", null), "▲ Licht = Auftauchen"));
+  }), React.createElement(HudBox, {
+    title: "UNTERWASSERWELT",
+    titleCol: "#a5f3fc",
+    team: player.team,
+    extra: "🎁 " + (player.chests || []).length + "/" + UW_CHESTS.length,
+    tone: "water"
+  }), React.createElement(MenuButton, { onMenu, tone: "water" }), React.createElement(MapMessage, { msg, tone: "water" }), React.createElement(TouchPad, { tone: "water" }), React.createElement(MapHints, {
+    lines: ["🌿 Seegras: Begegnung", "🎁 Truhen suchen", "▲ Licht: Auftauchen"],
+    tone: "water"
+  }));
 }
 
 /* ═══════════════════════════════════════════════════ UNTERWASSERWELT 3D ═══
@@ -8565,14 +8593,21 @@ function buildUW3D() {
     tex.wrapS = THREE.RepeatWrapping;
     const img = new Image();
     img.onload = () => {
-      tex.image = img;
+      // Über eine Zeichenfläche laden: SVG direkt als Textur bleibt in manchen Browsern schwarz
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 168;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      tex.image = c;
       tex.needsUpdate = true;
+      spr.visible = true;
     };
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG[key]());
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({
       map: tex,
       transparent: true
     }));
+    spr.visible = false;
     spr.scale.set(1.9, 1.25, 1);
     spr.center.set(.5, .1);
     scene.add(spr);
@@ -8702,16 +8737,10 @@ function buildUW3D() {
     const dt = Math.min(clock.getDelta(), .05),
       t = clock.elapsedTime;
     frame++;
-    const k = ctl.keys,
-      live = ctl.live.current;
-    let ix = (k.right ? 1 : 0) - (k.left ? 1 : 0),
-      iz = (k.down ? 1 : 0) - (k.up ? 1 : 0);
+    const live = ctl.live.current,
+      { x: ix, y: iz } = INPUT.move();
     const moving = !locked && !!(ix || iz);
     if (moving) {
-      if (ix && iz) {
-        ix *= .707;
-        iz *= .707;
-      }
       const sp = 4.2 * dt,
         fx = -Math.sin(yaw),
         fz = -Math.cos(yaw),
@@ -8896,12 +8925,7 @@ function Underwater3D({
   onChest
 }) {
   const hostRef = useRef(null);
-  const keysRef = useRef({
-    up: 0,
-    down: 0,
-    left: 0,
-    right: 0
-  });
+  useWalker();
   const liveRef = useRef(player);
   liveRef.current = player;
   const [msg, setMsg] = useState("");
@@ -8918,43 +8942,13 @@ function Underwater3D({
   useEffect(() => {
     const E = getUW3D();
     E.mount(hostRef.current, {
-      keys: keysRef.current,
       live: liveRef,
       say: (t, ms) => sayRef.current(t, ms),
       onWild,
       onExit,
       onChest
     });
-    const KM = {
-      ArrowUp: "up",
-      w: "up",
-      W: "up",
-      ArrowDown: "down",
-      s: "down",
-      S: "down",
-      ArrowLeft: "left",
-      a: "left",
-      A: "left",
-      ArrowRight: "right",
-      d: "right",
-      D: "right"
-    };
-    const dn = e => {
-      if (KM[e.key]) {
-        keysRef.current[KM[e.key]] = 1;
-        e.preventDefault();
-      }
-      if (e.key === "q" || e.key === "Q") E.turn(1);
-      if (e.key === "e" || e.key === "E") E.turn(-1);
-    };
-    const up = e => {
-      if (KM[e.key]) keysRef.current[KM[e.key]] = 0;
-    };
-    window.addEventListener("keydown", dn);
-    window.addEventListener("keyup", up);
     return () => {
-      window.removeEventListener("keydown", dn);
-      window.removeEventListener("keyup", up);
       E.unmount();
       clearTimeout(msgTRef.current);
     };
@@ -8965,62 +8959,23 @@ function Underwater3D({
       pixel
     });
   }, [shadows, pixel]);
-  const K = k => v => {
-    keysRef.current[k] = v ? 1 : 0;
-  };
-  const dBtn = (k, lbl) => /*#__PURE__*/React.createElement("button", {
-    onTouchStart: e => {
-      e.preventDefault();
-      e.stopPropagation();
-      K(k)(true);
-    },
-    onTouchEnd: e => {
-      e.preventDefault();
-      K(k)(false);
-    },
-    onMouseDown: e => {
-      e.stopPropagation();
-      K(k)(true);
-    },
-    onMouseUp: () => K(k)(false),
-    onMouseLeave: () => K(k)(false),
-    style: {
-      width: 46,
-      height: 46,
-      background: "rgba(2,20,36,.8)",
-      border: "1px solid #0e7490",
-      color: "#67e8f9",
-      fontSize: 20,
-      borderRadius: 8,
-      cursor: "pointer",
-      userSelect: "none",
-      WebkitUserSelect: "none",
-      WebkitTouchCallout: "none",
-      WebkitTapHighlightColor: "transparent",
-      touchAction: "none",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center"
-    }
-  }, lbl);
   const small = {
-    background: "rgba(2,20,36,.85)",
+    background: HUD_TONES.water.bg,
     border: "1px solid #0e7490",
     color: "#67e8f9",
-    fontSize: "clamp(5px,1vw,7px)",
+    fontSize: F(10),
     fontFamily: "inherit",
-    padding: "6px 8px",
-    cursor: "pointer",
-    borderRadius: 4,
-    WebkitTouchCallout: "none",
-    userSelect: "none"
+    minHeight: 40,
+    padding: "6px 10px",
+    borderRadius: 6
   };
+  const turnBtn = { ...small, fontSize: 22, width: 52, height: 52, padding: 0 };
   const on = {
     background: "#06303f",
     color: "#fde047",
     borderColor: "#a16207"
   };
-  const found = (player.chests || []).length;
+  const side = useSettings().padSide === "right" ? "left" : "right";
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
@@ -9035,147 +8990,39 @@ function Underwater3D({
       position: "absolute",
       inset: 0
     }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      left: 8,
-      background: "rgba(2,20,36,.85)",
-      border: "1px solid #0e7490",
-      padding: "5px 8px",
-      borderRadius: 4,
-      display: "flex",
-      gap: 4,
-      alignItems: "center",
-      pointerEvents: "none"
-    }
-  }, player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      filter: `drop-shadow(0 0 3px ${m.color})`,
-      opacity: m.hp > 0 ? 1 : .35
-    }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
-    monKey: m.key,
-    size: 20
-  }))), /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#67e8f9",
-      fontSize: "clamp(5px,.9vw,7px)",
-      marginLeft: 4
-    }
-  }, "🎁 ", found, "/", UW_CHESTS.length)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "calc(env(safe-area-inset-top, 0px) + 42px)",
-      left: "50%",
-      transform: "translateX(-50%)",
-      pointerEvents: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#a5f3fc",
-      fontSize: "clamp(9px,2vw,15px)",
-      letterSpacing: "3px",
-      textShadow: "0 2px 0 #082f49, 0 0 14px #06b6d4"
-    }
-  }, "UNTERWASSERWELT")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      right: 8,
-      display: "flex",
-      flexDirection: "column",
-      gap: 5,
-      alignItems: "flex-end"
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: onMenu,
-    style: small
-  }, "📋 MENÜ"), /*#__PURE__*/React.createElement("button", {
+  }), React.createElement(HudBox, {
+    title: "UNTERWASSERWELT",
+    titleCol: "#a5f3fc",
+    team: player.team,
+    extra: "🎁 " + (player.chests || []).length + "/" + UW_CHESTS.length,
+    tone: "water"
+  }), React.createElement(MenuButton, { onMenu, tone: "water" }), React.createElement("div", {
+    style: { position: "absolute", top: safe("top", 60), right: safe("right", 8), display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end", zIndex: 5 }
+  }, React.createElement("button", {
     onClick: () => setPixel(v => !v),
     "aria-pressed": pixel,
-    style: {
-      ...small,
-      ...(pixel ? on : {})
-    }
-  }, "Pixel-Look"), /*#__PURE__*/React.createElement("button", {
+    style: { ...small, ...(pixel ? on : {}) }
+  }, "Pixel-Look"), React.createElement("button", {
     onClick: () => setShadows(v => !v),
     "aria-pressed": shadows,
-    style: {
-      ...small,
-      ...(shadows ? on : {})
-    }
-  }, "Schatten")), msg && /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "38%",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(2,20,36,.93)",
-      border: "1px solid #0e7490",
-      padding: "8px 16px",
-      color: "#e0f2fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
-      whiteSpace: "nowrap",
-      borderRadius: 4,
-      pointerEvents: "none"
-    }
-  }, msg), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
-      left: 16,
-      display: "grid",
-      gridTemplateColumns: "46px 46px 46px",
-      gridTemplateRows: "46px 46px 46px",
-      gap: 3,
-      touchAction: "none",
-      WebkitUserSelect: "none",
-      userSelect: "none",
-      WebkitTouchCallout: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", null), dBtn("up", "↑"), /*#__PURE__*/React.createElement("div", null), dBtn("left", "←"), /*#__PURE__*/React.createElement("div", null), dBtn("right", "→"), /*#__PURE__*/React.createElement("div", null), dBtn("down", "↓"), /*#__PURE__*/React.createElement("div", null)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      right: 16,
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 22px)",
-      display: "flex",
-      gap: 6
-    }
-  }, /*#__PURE__*/React.createElement("button", {
+    style: { ...small, ...(shadows ? on : {}) }
+  }, "Schatten")), React.createElement(MapMessage, { msg, tone: "water" }), React.createElement(TouchPad, { tone: "water" }), React.createElement("div", {
+    style: { position: "absolute", [side]: safe(side, 14), bottom: safe("bottom", 14), display: "flex", gap: 8, zIndex: 5 }
+  }, React.createElement("button", {
     "aria-label": "Kamera nach links drehen",
+    "data-lb": "",
     onClick: () => getUW3D().turn(1),
-    style: {
-      ...small,
-      fontSize: 18,
-      width: 46,
-      height: 46,
-      padding: 0
-    }
-  }, "⟲"), /*#__PURE__*/React.createElement("button", {
+    style: turnBtn
+  }, "⟲"), React.createElement("button", {
     "aria-label": "Kamera nach rechts drehen",
+    "data-rb": "",
     onClick: () => getUW3D().turn(-1),
-    style: {
-      ...small,
-      fontSize: 18,
-      width: 46,
-      height: 46,
-      padding: 0
-    }
-  }, "⟳")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      right: 16,
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 78px)",
-      color: "#2a7892",
-      fontSize: "clamp(4px,.7vw,6px)",
-      textAlign: "right",
-      lineHeight: 1.9,
-      pointerEvents: "none"
-    }
-  }, "Wischen dreht die Kamera", /*#__PURE__*/React.createElement("br", null), "🌿 Seegras = Begegnung · ▲ Licht = Auftauchen"));
+    style: turnBtn
+  }, "⟳")), React.createElement(MapHints, {
+    lines: ["Wischen dreht die Kamera", "🌿 Seegras: Begegnung", "▲ Licht: Auftauchen"],
+    tone: "water",
+    bottom: 74
+  }));
 }
 
 // Automatische Wahl: 3D wenn möglich, sonst die bewährte 2D-Unterwasserwelt
@@ -9191,7 +9038,10 @@ function ShopScreen({
   onSpin,
   onBank
 }) {
+  useAutoFocus();
   return /*#__PURE__*/React.createElement("div", {
+    "data-layer": "",
+    "data-scroll": "",
     style: {
       position: "fixed",
       inset: 0,
@@ -9200,25 +9050,26 @@ function ShopScreen({
       flexDirection: "column",
       alignItems: "center",
       zIndex: 210,
-      padding: 16,
+      padding: `${safe("top", 12)} ${safe("right", 12)} ${safe("bottom", 12)} ${safe("left", 12)}`,
       gap: 10,
       overflowY: "auto"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(8px,1.6vw,13px)",
+      fontSize: F(15),
       marginTop: 6
     }
   }, "⚓ SEESTATION"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#4ade80",
-      fontSize: "clamp(5px,1vw,8px)"
+      fontSize: F(11),
+      textAlign: "center"
     }
   }, "Dein Team ist vollständig geheilt!"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#fbbf24",
-      fontSize: "clamp(6px,1.2vw,10px)",
+      fontSize: F(13),
       marginTop: 4
     }
   }, "💰 ", player.perlen || 0, " Perlen"), (() => {
@@ -9226,13 +9077,13 @@ function ShopScreen({
     return /*#__PURE__*/React.createElement("div", {
       style: {
         width: "100%",
-        maxWidth: 360,
+        maxWidth: 600,
         padding: 7,
         background: "#1f1405",
         border: "1px solid #f59e0b88",
         borderRadius: 5,
         color: "#fbbf24",
-        fontSize: "clamp(4px,.8vw,7px)",
+        fontFamily: TXT_FONT, fontSize: F(13),
         lineHeight: 1.8,
         textAlign: "center"
       }
@@ -9240,7 +9091,7 @@ function ShopScreen({
   })(), onSpin && React.createElement(WheelCard, { player, onSpin }), onBank && React.createElement(BankCard, { player, onBank }), /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
-      maxWidth: 360,
+      maxWidth: 600,
       display: "flex",
       flexDirection: "column",
       gap: 7
@@ -9273,37 +9124,35 @@ function ShopScreen({
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         color: "#e0f2fe",
-        fontSize: "clamp(5px,.95vw,8px)"
+        fontSize: F(11)
       }
     }, it.name, " ", /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#475569"
+        color: "#94a3b8"
       }
     }, "(hast ", have, ")")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#64748b",
-        fontSize: "clamp(3.5px,.65vw,6px)",
+        color: "#a3b3c7",
+        fontFamily: TXT_FONT, fontSize: F(13),
         marginTop: 2
       }
     }, it.desc)), /*#__PURE__*/React.createElement("button", {
       onClick: () => onBuy(k),
       disabled: !can,
       style: {
-        ...G(can ? "#041a0c" : "#0a0a14", can ? "#4ade80" : "#334155"),
-        fontSize: "clamp(4px,.8vw,7px)",
+        ...G(can ? "#041a0c" : "#0a0a14", can ? "#4ade80" : "#8fa1b8"),
+        fontSize: F(10),
         padding: "6px 8px",
         opacity: can ? 1 : .5
       }
     }, deal ? "🏷️ " : "", price, " 💰"));
-  })), /*#__PURE__*/React.createElement("button", {
+  })), React.createElement("button", {
     onClick: () => {
       AUDIO.sfx("back");
       onClose();
     },
-    style: {
-      ...G("#041624", "#38bdf8"),
-      marginTop: 6
-    }
+    "data-back": "",
+    style: { ...G("#041624", "#38bdf8"), position: "sticky", bottom: 0, width: "100%", maxWidth: 600, flex: "0 0 auto", marginTop: 6, boxShadow: "0 0 0 12px rgb(2,12,24)" }
   }, "← Zurück in die Stadt"));
 }
 
@@ -9313,8 +9162,9 @@ const G = (bg, col, x = {}) => ({
   border: `1px solid ${col}`,
   color: col,
   fontFamily: "'Press Start 2P',monospace",
-  fontSize: "clamp(5px,1.1vw,9px)",
-  padding: "8px 10px",
+  fontSize: F(12),
+  padding: "10px 12px",
+  borderRadius: 5,
   cursor: "pointer",
   lineHeight: 1.5,
   ...x
@@ -9346,11 +9196,12 @@ function MenuScreen({
   onDig,
   onPlan,
   onTitle,
-  onHome
+  onHome,
+  onFast
 }) {
+  const set = useSettings();
   const [musicOn, setMusicOn] = useState(AUDIO.musicOn);
   const [vol, setVol] = useState(AUDIO.volume);
-  const [jukeOpen, setJukeOpen] = useState(false);
   const [jukeNow, setJukeNow] = useState(null);
   const jukePrev = useRef(AUDIO._track);
   // Musikbox (v43): beim Schließen des Menüs wieder die Musik des Bildschirms spielen
@@ -9363,6 +9214,8 @@ function MenuScreen({
   const [sfxOn, setSfxOn] = useState(AUDIO.sfxOn);
   const [saved, setSaved] = useState(false);
   const [tab, setTab] = useState("team");
+  const bodyRef = useRef(null);
+  useAutoFocus(tab);
   const [relIdx, setRelIdx] = useState(null);
   const [dexOpen, setDexOpen] = useState(null);
   const [dexFilter, setDexFilter] = useState("alle");
@@ -9386,23 +9239,23 @@ function MenuScreen({
       if (e.key === "Escape") setNickEdit(null);
     },
     onKeyUp: e => e.stopPropagation(),
-    style: { width: 86, fontFamily: "inherit", fontSize: "clamp(5px,.9vw,8px)", background: "#020c18", color: "#e0f2fe", border: "1px solid #38bdf8", padding: "2px 3px" }
+    style: { width: 140, fontFamily: "inherit", fontSize: 16, background: "#020c18", color: "#e0f2fe", border: "1px solid #38bdf8", padding: "4px 6px" }
   }), React.createElement("button", {
     onClick: nickSave,
     title: "Spitzname speichern (leer = Artname)",
-    style: { ...G("#041a0c", "#4ade80"), fontSize: "clamp(4px,.8vw,7px)", padding: "2px 4px" }
+    style: { ...G("#041a0c", "#4ade80"), fontSize: F(10), padding: "2px 4px" }
   }, "✓")) : React.createElement("span", null, m.nick || m.name, m.nick ? React.createElement("span", {
-    style: { color: "#64748b", fontSize: "clamp(4px,.7vw,6px)" }
+    style: { color: "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13) }
   }, " (", m.name, ")") : null, " ", React.createElement("button", {
     onClick: () => setNickEdit({ loc, i, val: m.nick || "" }),
     title: "Spitzname vergeben",
     "aria-label": "Spitzname vergeben",
-    style: { background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "clamp(5px,.9vw,8px)" }
+    style: { background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: F(11) }
   }, "✏️"), " ", React.createElement("button", {
     onClick: () => onPartner && onPartner(loc, i),
     title: m.partner ? "Partner (+20 % EP) – erneut tippen zum Abwählen" : "Als Partner wählen (+20 % EP)",
     "aria-label": m.partner ? "Partner abwählen" : "Als Partner wählen",
-    style: { background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "clamp(5px,.9vw,8px)", opacity: m.partner ? 1 : .45 }
+    style: { background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: F(11), opacity: m.partner ? 1 : .45 }
   }, m.partner ? "❤️" : "🤍"));
   async function doSave() {
     await onSave();
@@ -9412,42 +9265,60 @@ function MenuScreen({
   const caught = player.caught || [];
   const seen = player.seen || [];
   const baits = player.baits || [];
-  const tabBtn = (id, lbl) => /*#__PURE__*/React.createElement("button", {
-    onClick: () => setTab(id),
-    style: {
-      ...G(tab === id ? "#062040" : "#020c18", tab === id ? "#38bdf8" : "#334155"),
-      fontSize: "clamp(5px,1vw,8px)",
-      padding: "7px 9px"
-    }
-  }, lbl);
-  return /*#__PURE__*/React.createElement("div", {
+  const TABS = [["team", "👥", "Team"], ["items", "🎒", "Tasche"], ["dex", "📖", "Seebuch"], ["baits", "🪝", "Köder"], ["ach", "🏅", "Erfolge"], ["atlas", "🗺️", "Atlas"], ["log", "📔", "Tagebuch"], ["opts", "⚙️", "Optionen"]];
+  const tabBtn = ([id, ico, lbl]) => React.createElement("button", {
+    key: id,
+    role: "tab",
+    "aria-selected": tab === id,
+    onClick: () => {
+      AUDIO.sfx("click");
+      setTab(id);
+      if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    },
+    style: { background: tab === id ? "#0b3560" : "#041220", border: "1px solid " + (tab === id ? "#38bdf8" : "#24425f"), color: tab === id ? "#e0f2fe" : "#a3b8cc",
+      borderRadius: 6, padding: "5px 2px", minHeight: 48, position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }
+  }, React.createElement("span", { style: { fontSize: 18, lineHeight: 1.2 } }, ico), React.createElement("span", { style: { ...TXT(12), lineHeight: 1.2, fontWeight: 600 } }, lbl),
+    id === "ach" && achOpen(player).length > 0 && React.createElement("span", { title: "Belohnungen offen", style: { position: "absolute", top: 5, right: 7, width: 9, height: 9, borderRadius: "50%", background: "#f87171" } }));
+  return React.createElement("div", {
+    "data-layer": "",
     style: {
       position: "fixed",
       inset: 0,
-      background: "rgba(2,12,24,.96)",
+      background: "rgba(2,12,24,.97)",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
       zIndex: 200,
-      padding: 14,
-      gap: 10,
-      overflowY: "auto"
+      gap: 8,
+      padding: `${safe("top", 10)} ${safe("right", 10)} ${safe("bottom", 10)} ${safe("left", 10)}`
     }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#38bdf8",
-      fontSize: "clamp(8px,1.5vw,12px)",
-      marginTop: 4
-    }
-  }, "📋 ", player.name, titleOf(player) && React.createElement("span", { style: { color: "#fbbf24", fontSize: "clamp(5px,.9vw,8px)", marginLeft: 6 } }, "🏷️ ", titleOf(player))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 6
-    }
-  }, tabBtn("team", "TEAM"), tabBtn("items", "🎒"), tabBtn("dex", "📖 SEEBUCH"), tabBtn("baits", "🪝"), tabBtn("ach", achOpen(player).length ? "🏅🔴" : "🏅"), tabBtn("atlas", "🗺️"), tabBtn("log", "📔")), tab === "team" && /*#__PURE__*/React.createElement("div", {
+  }, React.createElement("div", {
+    className: "amon-menu-head",
+    style: { width: "100%", maxWidth: 640, display: "flex", alignItems: "center", gap: 8 }
+  }, React.createElement("div", { style: { flex: 1, minWidth: 0, color: "#38bdf8", fontSize: F(13), lineHeight: 1.4 } }, React.createElement("div", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, player.name),
+    titleOf(player) && React.createElement("div", { style: { ...TXT(12), color: "#fbbf24" } }, "🏷️ ", titleOf(player))), React.createElement("button", {
+    onClick: doSave,
+    style: { ...G(saved ? "#0a3018" : "#041a0c", "#4ade80"), ...TXT(14), fontWeight: 600 }
+  }, saved ? "✓ Gespeichert" : "💾 Speichern"), React.createElement("button", {
+    onClick: () => {
+      AUDIO.sfx("back");
+      onClose();
+    },
+    "data-back": "",
+    "aria-label": "Menü schließen",
+    style: { ...G("#041624", "#38bdf8"), ...TXT(18), padding: "4px 10px", minWidth: 44 }
+  }, "✕")), React.createElement("div", {
+    role: "tablist",
+    "data-tabs": "",
+    className: "amon-tabs"
+  }, TABS.map(tabBtn)), React.createElement("div", {
+    ref: bodyRef,
+    "data-scroll": "",
+    style: { flex: 1, minHeight: 0, width: "100%", overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", padding: "2px 2px 14px" }
+  }, tab === "team" && /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
-      maxWidth: 360,
+      maxWidth: 600,
       display: "flex",
       flexDirection: "column",
       gap: 8
@@ -9455,11 +9326,11 @@ function MenuScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(5px,.9vw,8px)",
+      fontSize: F(11),
       textAlign: "center"
     }
   }, "AKTIVES TEAM (", player.team.length, "/3) — #1 startet den Kampf"), onTrain && React.createElement("div", {
-    style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", lineHeight: 1.8 }
+    style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", lineHeight: 1.8 }
   }, "🏋️ Training: +", TRAIN_XP, " EP für 💰", TRAIN_COST, " · heute noch ", Math.max(0, trainLeft(player)), "×"), /*#__PURE__*/React.createElement("div", {
     style: {
       background: "#041624",
@@ -9492,22 +9363,22 @@ function MenuScreen({
       disabled: i === 0,
       style: {
         ...G("#0a1420", "#7dd3fc"),
-        fontSize: "clamp(5px,1vw,9px)",
+        fontSize: F(12),
         padding: "2px 5px",
         opacity: i === 0 ? .25 : 1,
         lineHeight: 1
       }
     }, "▲"), /*#__PURE__*/React.createElement("span", {
       style: {
-        color: i === 0 ? "#fbbf24" : "#475569",
-        fontSize: "clamp(5px,.9vw,8px)"
+        color: i === 0 ? "#fbbf24" : "#94a3b8",
+        fontSize: F(11)
       }
     }, i + 1), /*#__PURE__*/React.createElement("button", {
       onClick: () => i < player.team.length - 1 && onReorder && onReorder(i, i + 1),
       disabled: i === player.team.length - 1,
       style: {
         ...G("#0a1420", "#7dd3fc"),
-        fontSize: "clamp(5px,1vw,9px)",
+        fontSize: F(12),
         padding: "2px 5px",
         opacity: i === player.team.length - 1 ? .25 : 1,
         lineHeight: 1
@@ -9526,7 +9397,7 @@ function MenuScreen({
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         color: m.color,
-        fontSize: "clamp(5px,.9vw,8px)"
+        fontSize: F(11)
       }
     }, m.shiny ? "✨ " : "", nickEl("team", i, m), " ", /*#__PURE__*/React.createElement("span", {
       style: {
@@ -9564,8 +9435,8 @@ function MenuScreen({
       }
     })), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#475569",
-        fontSize: "clamp(4px,.7vw,6px)",
+        color: "#94a3b8",
+        fontFamily: TXT_FONT, fontSize: F(13),
         marginTop: 2
       }
     }, m.hp, "/", m.maxHp, "HP · A", m.atk, " D", m.def, " · ", nxt ? `${m.xp}/${nxt}XP` : "MAX")), /*#__PURE__*/React.createElement("div", {
@@ -9578,7 +9449,7 @@ function MenuScreen({
       onClick: () => onEvolve && onEvolve("team", i),
       style: {
         ...G("#12082a", "#c084fc"),
-        fontSize: "clamp(4px,.8vw,7px)",
+        fontSize: F(10),
         padding: "5px 6px"
       }
     }, "✨ Entw."), onTrain && (m.level || 1) < MAXLV && React.createElement("button", {
@@ -9587,7 +9458,7 @@ function MenuScreen({
       title: "Training: +" + TRAIN_XP + " EP für 💰" + TRAIN_COST + " (noch " + Math.max(0, trainLeft(player)) + "× heute)",
       style: {
         ...G("#04121f", "#fbbf24"),
-        fontSize: "clamp(4px,.8vw,7px)",
+        fontSize: F(10),
         padding: "5px 6px",
         opacity: trainLeft(player) <= 0 || (player.perlen || 0) < TRAIN_COST ? .35 : 1
       }
@@ -9595,22 +9466,22 @@ function MenuScreen({
       onClick: () => onToBox && onToBox(i),
       style: {
         ...G("#1a0a0a", "#f87171"),
-        fontSize: "clamp(4px,.8vw,7px)",
+        fontSize: F(10),
         padding: "5px 6px"
       }
     }, "↓ Box")));
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(5px,.9vw,8px)",
+      fontSize: F(11),
       textAlign: "center"
     }
   }, "BOX (", (player.box || []).length, "/", BOX_MAX, ")"), (player.box || []).length > 1 && React.createElement("div", {
     style: { display: "flex", gap: 5, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }
-  }, React.createElement("span", { style: { color: "#475569", fontSize: "clamp(4px,.7vw,6px)" } }, "Sortieren:"), BOX_SORTS.map(([id, lbl]) => React.createElement("button", {
+  }, React.createElement("span", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13) } }, "Sortieren:"), BOX_SORTS.map(([id, lbl]) => React.createElement("button", {
     key: id,
     onClick: () => { setRelIdx(null); setNickEdit(null); onSortBox && onSortBox(id); },
-    style: { ...G("#020c18", "#7dd3fc"), fontSize: "clamp(4px,.75vw,7px)", padding: "4px 6px" }
+    style: { ...G("#020c18", "#7dd3fc"), fontSize: F(10), padding: "4px 6px" }
   }, lbl))), /*#__PURE__*/React.createElement("div", {
     style: {
       background: "#041624",
@@ -9620,8 +9491,8 @@ function MenuScreen({
     }
   }, (player.box || []).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#334155",
-      fontSize: "clamp(4px,.8vw,7px)",
+      color: "#8fa1b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       textAlign: "center"
     }
   }, "Keine Aquariummon in der Box."), (player.box || []).map((m, i) => /*#__PURE__*/React.createElement("div", {
@@ -9646,7 +9517,7 @@ function MenuScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: m.color,
-      fontSize: "clamp(5px,.9vw,8px)"
+      fontSize: F(11)
     }
   }, m.shiny ? "✨ " : "", nickEl("box", i, m), " ", /*#__PURE__*/React.createElement("span", {
     style: {
@@ -9654,8 +9525,8 @@ function MenuScreen({
     }
   }, "Lv", m.level || 1), vetEl(m)), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(4px,.7vw,6px)",
+      color: "#94a3b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       marginTop: 2
     }
   }, m.hp, "/", m.maxHp, "HP · A", m.atk, " D", m.def)), /*#__PURE__*/React.createElement("div", {
@@ -9668,7 +9539,7 @@ function MenuScreen({
     onClick: () => onEvolve && onEvolve("box", i),
     style: {
       ...G("#12082a", "#c084fc"),
-      fontSize: "clamp(4px,.8vw,7px)",
+      fontSize: F(10),
       padding: "5px 6px"
     }
   }, "✨ Entw."), /*#__PURE__*/React.createElement("button", {
@@ -9676,7 +9547,7 @@ function MenuScreen({
     disabled: player.team.length >= 3,
     style: {
       ...G("#041a0c", "#4ade80"),
-      fontSize: "clamp(4px,.8vw,7px)",
+      fontSize: F(10),
       padding: "5px 6px",
       opacity: player.team.length >= 3 ? .4 : 1
     }
@@ -9687,46 +9558,46 @@ function MenuScreen({
     },
     style: {
       ...G("#2a0808", "#f87171"),
-      fontSize: "clamp(4px,.8vw,7px)",
+      fontSize: F(10),
       padding: "5px 6px"
     }
   }, "Sicher?") : /*#__PURE__*/React.createElement("button", {
     onClick: () => setRelIdx(i),
     style: {
-      ...G("#1a0a0a", "#9a3412"),
-      fontSize: "clamp(4px,.8vw,7px)",
+      ...G("#1a0a0a", "#fb923c"),
+      fontSize: F(10),
       padding: "5px 6px"
     }
   }, "✕ Frei"))))), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#334155",
-      fontSize: "clamp(4px,.7vw,7px)",
+      color: "#8fa1b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       textAlign: "center"
     }
   }, "🎣 ", player.rods, " Angelwürfe · Team max 3 · Box max ", BOX_MAX)), tab === "items" && /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
-      maxWidth: 360
+      maxWidth: 600
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#fbbf24",
-      fontSize: "clamp(6px,1.1vw,9px)",
+      fontSize: F(12),
       textAlign: "center",
       marginBottom: 8
     }
   }, "💰 ", player.perlen || 0, " Perlen · 🎣 ", player.rods || 0, " Würfe"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#86efac",
-      fontSize: "clamp(4px,.7vw,6px)",
+      fontFamily: TXT_FONT, fontSize: F(13),
       textAlign: "center",
       marginBottom: 8,
       lineHeight: 1.8
     }
   }, "📅 Tagesserie: ", player.dailyStreak || 0, (player.dailyStreak || 0) === 1 ? " Tag" : " Tage", " · Geschenk ", player.dailyLast === todayStr() ? "heute abgeholt ✓" : "wartet auf dich", " · Tag 3: 🧪 · Tag 7: 💫"), planCard(player, onPlan), adventCard(player, onAdvent), questCard(player), quizCard(player, onQuiz), bottleCard(player), React.createElement(SkipGame, { player, onThrow: onSkip }), onDig && React.createElement(ShellGame, { player, onDig }), statsCard(player), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#334155",
-      fontSize: "clamp(4px,.8vw,7px)",
+      color: "#8fa1b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       textAlign: "center",
       padding: 12
     }
@@ -9770,12 +9641,12 @@ function MenuScreen({
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         color: it.key ? "#67e8f9" : "#fbbf24",
-        fontSize: "clamp(5px,.9vw,8px)"
+        fontSize: F(11)
       }
     }, it.name, it.key ? "" : ` ×${n}`), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#78716c",
-        fontSize: "clamp(3.5px,.65vw,6px)",
+        color: "#b5aea9",
+        fontFamily: TXT_FONT, fontSize: F(13),
         marginTop: 2
       }
     }, it.desc)), it.healAll && /*#__PURE__*/React.createElement("button", {
@@ -9784,7 +9655,7 @@ function MenuScreen({
       title: player.team.some(m => m.hp > 0 && m.hp < m.maxHp) ? "" : "Niemand braucht Heilung.",
       style: {
         ...G("#141004", "#fbbf24"),
-        fontSize: "clamp(4px,.8vw,7px)",
+        fontSize: F(10),
         padding: "5px 7px",
         opacity: player.team.some(m => m.hp > 0 && m.hp < m.maxHp) ? 1 : .4
       }
@@ -9792,7 +9663,7 @@ function MenuScreen({
       onClick: () => onUseItem && onUseItem(k, 0),
       style: {
         ...G("#141004", "#fbbf24"),
-        fontSize: "clamp(4px,.8vw,7px)",
+        fontSize: F(10),
         padding: "5px 7px"
       }
     }, "Benutzen")), (it.heal || it.revive) && /*#__PURE__*/React.createElement("div", {
@@ -9804,8 +9675,8 @@ function MenuScreen({
       }
     }, targets.length === 0 && /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#44403c",
-        fontSize: "clamp(3.5px,.65vw,6px)"
+        color: "#b5aea9",
+        fontFamily: TXT_FONT, fontSize: F(13)
       }
     }, it.heal ? "Niemand braucht Heilung." : "Niemand ist K.O."), targets.map(({
       m,
@@ -9819,34 +9690,34 @@ function MenuScreen({
         alignItems: "center",
         gap: 4,
         padding: "3px 6px",
-        fontSize: "clamp(3.5px,.7vw,6px)"
+        fontSize: F(10)
       }
     }, /*#__PURE__*/React.createElement(MonSprite, {
       monKey: m.key,
       size: 16
     }), m.hp, "/", m.maxHp))), it.catchBonus && /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#44403c",
-        fontSize: "clamp(3.5px,.65vw,6px)",
+        color: "#b5aea9",
+        fontFamily: TXT_FONT, fontSize: F(13),
         marginTop: 4
       }
     }, "Nur im Kampf gegen wilde Aquariummon."));
   })), tab === "dex" && /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
-      maxWidth: 390
+      maxWidth: 600
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(5px,.9vw,8px)",
+      fontSize: F(11),
       textAlign: "center",
       marginBottom: 3
     }
   }, "SEEBUCH — ", BASE_KEYS.filter(k => caught.includes(k)).length, "/", BASE_KEYS.length, " gefangen"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(4px,.7vw,6px)",
+      color: "#94a3b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       textAlign: "center",
       marginBottom: 8
     }
@@ -9859,7 +9730,7 @@ function MenuScreen({
     return /*#__PURE__*/React.createElement("div", {
       style: {
         color: "#fcd34d",
-        fontSize: "clamp(4px,.7vw,6px)",
+        fontFamily: TXT_FONT, fontSize: F(13),
         textAlign: "center",
         marginBottom: 8,
         lineHeight: 1.8
@@ -9885,8 +9756,8 @@ function MenuScreen({
         setDexOpen(null);
       },
       style: {
-        ...G(dexFilter === id ? "#062040" : "#020c18", dexFilter === id ? "#38bdf8" : "#334155"),
-        fontSize: "clamp(4px,.7vw,6px)",
+        ...G(dexFilter === id ? "#062040" : "#020c18", dexFilter === id ? "#38bdf8" : "#8fa1b8"),
+        fontSize: F(10),
         padding: "5px 7px"
       }
     }, lbl, " (", n, ")")));
@@ -9895,8 +9766,8 @@ function MenuScreen({
     const list = BASE_KEYS.filter(k => dexFilter === "gefangen" ? caught.includes(k) : dexFilter === "fehlt" ? !caught.includes(k) : dexFilter === "jetzt" ? now.includes(k) : dexFilter === "wunsch" ? (player.wishList || []).includes(k) : true);
     return list.length ? null : /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#64748b",
-        fontSize: "clamp(4px,.7vw,6px)",
+        color: "#a3b3c7",
+        fontFamily: TXT_FONT, fontSize: F(13),
         textAlign: "center",
         padding: 10,
         lineHeight: 1.8
@@ -9917,6 +9788,9 @@ function MenuScreen({
     const eCaught = ek && caught.includes(ek);
     return /*#__PURE__*/React.createElement("div", {
       key: k,
+      role: "button",
+      tabIndex: 0,
+      "aria-expanded": dexOpen === k,
       onClick: () => {
         AUDIO.sfx("click");
         setDexOpen(o => o === k ? null : k);
@@ -9938,7 +9812,7 @@ function MenuScreen({
         flexDirection: "column",
         alignItems: "center",
         gap: 2,
-        width: 78
+        width: 120
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -9954,29 +9828,29 @@ function MenuScreen({
     }) : /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 26,
-        color: "#1e293b"
+        color: "#8fa1b8"
       }
     }, "❓")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: isCaught ? mon.color : "#475569",
-        fontSize: "clamp(4.5px,.8vw,7px)"
+        color: isCaught ? mon.color : "#94a3b8",
+        fontFamily: TXT_FONT, fontSize: F(13)
       }
     }, isSeen ? mon.name : "???"), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#475569",
-        fontSize: "clamp(3.5px,.6vw,5.5px)",
+        color: "#94a3b8",
+        fontFamily: TXT_FONT, fontSize: F(12),
         textAlign: "center",
         lineHeight: 1.4
       }
     }, isCaught ? `HP${mon.maxHp} A${mon.atk} D${mon.def}` : isSeen ? "gesichtet" : "unbekannt"), dexNowKeys().includes(k) && /*#__PURE__*/React.createElement("div", {
       style: {
         color: "#fbbf24",
-        fontSize: "clamp(3.5px,.6vw,5.5px)"
+        fontFamily: TXT_FONT, fontSize: F(12)
       }
     }, "⏳ jetzt unterwegs")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: eCaught ? "#c084fc" : "#1e293b",
-        fontSize: "clamp(7px,1.3vw,11px)"
+        color: eCaught ? "#c084fc" : "#8fa1b8",
+        fontSize: F(13)
       }
     }, "➜"), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -10000,17 +9874,17 @@ function MenuScreen({
     }) : /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 26,
-        color: "#1e293b"
+        color: "#8fa1b8"
       }
     }, "✨")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: eCaught ? emon.color : "#475569",
-        fontSize: "clamp(4.5px,.8vw,7px)"
+        color: eCaught ? emon.color : "#94a3b8",
+        fontFamily: TXT_FONT, fontSize: F(13)
       }
     }, eCaught ? emon.name : "???"), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#475569",
-        fontSize: "clamp(3.5px,.6vw,5.5px)",
+        color: "#94a3b8",
+        fontFamily: TXT_FONT, fontSize: F(12),
         textAlign: "center",
         lineHeight: 1.4
       }
@@ -10021,7 +9895,7 @@ function MenuScreen({
         paddingTop: 6,
         borderTop: "1px solid #1e3a5a",
         color: "#94a3b8",
-        fontSize: "clamp(4px,.7vw,6px)",
+        fontFamily: TXT_FONT, fontSize: F(13),
         lineHeight: 1.9
       }
     }, isCaught ? (DEX_INFO[k] || "") : isSeen ? "Gesichtet – fang es, um den Steckbrief freizuschalten." : "Noch nie gesichtet.", /*#__PURE__*/React.createElement("br", null), "Fundorte: ", isSeen ? dexLocations(k).join(" · ") || "unbekannt" : "???", (MONS[k].catch || 0) > 0 && isCaught ? ` · Fangrate ${MONS[k].catch}%` : "", isCaught && ((player.catchLog || {})[k] || 0) > 0 ? " · Gefangen: " + player.catchLog[k] + "×" : "", isCaught && (player.fishRecords || {})[k] ? " · 📏 Angelrekord: " + fmtCm(player.fishRecords[k]) : "", !isCaught && onWish && (() => {
@@ -10029,7 +9903,7 @@ function MenuScreen({
       const on = wl.includes(k);
       const full = !on && wl.length >= WISH_MAX;
       return React.createElement("div", { style: { marginTop: 6 } },
-        React.createElement("button", { disabled: full, onClick: e => { e.stopPropagation(); AUDIO.sfx("click"); onWish(k); }, style: { ...G(on ? "#2a0a14" : "#062040", on ? "#fb7185" : full ? "#334155" : "#38bdf8"), fontSize: "clamp(4px,.7vw,6px)", padding: "5px 8px", opacity: full ? .5 : 1 } }, on ? "📌 Von der Merkliste nehmen" : full ? "📌 Merkliste voll (" + WISH_MAX + ")" : "📌 Auf die Merkliste"));
+        React.createElement("button", { disabled: full, onClick: e => { e.stopPropagation(); AUDIO.sfx("click"); onWish(k); }, style: { ...G(on ? "#2a0a14" : "#062040", on ? "#fb7185" : full ? "#8fa1b8" : "#38bdf8"), fontSize: F(10), padding: "5px 8px", opacity: full ? .5 : 1 } }, on ? "📌 Von der Merkliste nehmen" : full ? "📌 Merkliste voll (" + WISH_MAX + ")" : "📌 Auf die Merkliste"));
     })()));
   })), (() => {
     const wCaught = caught.includes("walox");
@@ -10058,18 +9932,18 @@ function MenuScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: wCaught ? "#22d3ee" : "#475569",
-        fontSize: "clamp(6px,1.1vw,9px)"
+        color: wCaught ? "#22d3ee" : "#94a3b8",
+        fontSize: F(12)
       }
     }, "★ ", wCaught ? "Walox" : "???", " ", /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#64748b",
-        fontSize: "clamp(4px,.7vw,6px)"
+        color: "#a3b3c7",
+        fontFamily: TXT_FONT, fontSize: F(13)
       }
     }, "Legendär")), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#475569",
-        fontSize: "clamp(4px,.7vw,6px)",
+        color: "#94a3b8",
+        fontFamily: TXT_FONT, fontSize: F(13),
         marginTop: 3,
         lineHeight: 1.6
       }
@@ -10077,19 +9951,19 @@ function MenuScreen({
   })()), tab === "baits" && /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
-      maxWidth: 360
+      maxWidth: 600
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(5px,.9vw,8px)",
+      fontSize: F(11),
       textAlign: "center",
       marginBottom: 8
     }
   }, "KÖDER-SAMMLUNG — ", baits.length, "/", Object.keys(BAITS).length), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#334155",
-      fontSize: "clamp(4px,.7vw,7px)",
+      color: "#8fa1b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       textAlign: "center",
       marginBottom: 10
     }
@@ -10120,185 +9994,157 @@ function MenuScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: have ? b.col : "#475569",
-        fontSize: "clamp(5px,.9vw,8px)"
+        color: have ? b.col : "#94a3b8",
+        fontSize: F(11)
       }
     }, have ? b.name : "???"), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#475569",
-        fontSize: "clamp(3.5px,.6vw,6px)",
+        color: "#94a3b8",
+        fontFamily: TXT_FONT, fontSize: F(13),
         marginTop: 2
       }
     }, have ? `+${b.bonus}% Fang · von ${b.by}` : `besiege ${b.by}`)), have && /*#__PURE__*/React.createElement("span", {
       style: {
         color: "#4ade80",
-        fontSize: "clamp(6px,1vw,10px)"
+        fontSize: F(13)
       }
     }, "✓"));
   })), tab === "log" && (() => {
     const J = player.journal || [];
     const E = React.createElement;
     let last = "";
-    return E("div", { style: { width: "100%", maxWidth: 360 } },
-      E("div", { style: { color: "#fbbf24", fontSize: "clamp(5px,.9vw,8px)", textAlign: "center", marginBottom: 4 } }, "📔 ABENTEUER-TAGEBUCH"),
-      E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, J.length ? "Die letzten " + J.length + " Erlebnisse am See (höchstens " + JOURNAL_MAX + ")." : "Noch leer – fang neue Aquariummon, besiege Arenen und sammle Erfolge, dann füllen sich die Seiten."),
+    return E("div", { style: { width: "100%", maxWidth: 600 } },
+      E("div", { style: { color: "#fbbf24", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "📔 ABENTEUER-TAGEBUCH"),
+      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, J.length ? "Die letzten " + J.length + " Erlebnisse am See (höchstens " + JOURNAL_MAX + ")." : "Noch leer – fang neue Aquariummon, besiege Arenen und sammle Erfolge, dann füllen sich die Seiten."),
       J.map((e, i) => {
         const head = e.d !== last;
         last = e.d;
         return E(React.Fragment, { key: i },
-          head && E("div", { style: { color: "#7dd3fc", fontSize: "clamp(4px,.7vw,7px)", margin: "8px 0 4px", borderBottom: "1px solid #1e293b", paddingBottom: 3 } }, "📅 ", fmtDay(e.d)),
-          E("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: "4px 6px", color: "#cbd5e1", fontSize: "clamp(4px,.7vw,7px)", lineHeight: 1.6 } },
+          head && E("div", { style: { color: "#7dd3fc", fontFamily: TXT_FONT, fontSize: F(13), margin: "8px 0 4px", borderBottom: "1px solid #1e293b", paddingBottom: 3 } }, "📅 ", fmtDay(e.d)),
+          E("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: "4px 6px", color: "#cbd5e1", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.6 } },
             E("span", { style: { fontSize: 14 } }, e.ico), E("span", null, e.t)));
       }));
   })(), tab === "ach" && (() => {
     const got = achUnlocked(player);
     const open = achOpen(player);
     const claimed = player.achClaimed || [];
-    return React.createElement("div", { style: { width: "100%", maxWidth: 360 } },
-      React.createElement("div", { style: { color: "#fbbf24", fontSize: "clamp(5px,.9vw,8px)", textAlign: "center", marginBottom: 4 } }, "ERFOLGE — ", got.length, "/", ACHIEVEMENTS.length),
-      React.createElement("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "💰 Jeder Erfolg bringt ", ACH_REWARD, " Perlen.", open.length ? " Offen: " + open.length + " (" + open.length * ACH_REWARD + " Perlen)" : " Alle Belohnungen abgeholt."),
-      (() => { const nx = achNext(player); return nx && React.createElement("div", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🎯 Fast geschafft: ", nx.a.ico, " ", nx.a.name, " (", nx.pr[0], "/", nx.pr[1], ")"); })(),
+    return React.createElement("div", { style: { width: "100%", maxWidth: 600 } },
+      React.createElement("div", { style: { color: "#fbbf24", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "ERFOLGE — ", got.length, "/", ACHIEVEMENTS.length),
+      React.createElement("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "💰 Jeder Erfolg bringt ", ACH_REWARD, " Perlen.", open.length ? " Offen: " + open.length + " (" + open.length * ACH_REWARD + " Perlen)" : " Alle Belohnungen abgeholt."),
+      (() => { const nx = achNext(player); return nx && React.createElement("div", { style: { color: "#7dd3fc", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🎯 Fast geschafft: ", nx.a.ico, " ", nx.a.name, " (", nx.pr[0], "/", nx.pr[1], ")"); })(),
       open.length > 1 && onClaimAch && React.createElement("div", { style: { textAlign: "center", marginBottom: 8 } },
-        React.createElement("button", { onClick: () => onClaimAch(open), style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px" } }, "💰 Alle abholen (+", open.length * ACH_REWARD, ")")),
+        React.createElement("button", { onClick: () => onClaimAch(open), style: { ...G("#1f1405", "#fbbf24"), fontSize: F(10), padding: "6px 10px" } }, "💰 Alle abholen (+", open.length * ACH_REWARD, ")")),
       ACHIEVEMENTS.map(a => {
         const on = got.includes(a.id);
         return React.createElement("div", { key: a.id, style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 7, padding: 8, background: on ? "#141004" : "#0a0e16", border: `1px solid ${on ? "#fbbf2455" : "#1e293b"}`, borderRadius: 5, opacity: on ? 1 : .55 } },
           React.createElement("div", { style: { fontSize: 22, filter: on ? "none" : "grayscale(1) opacity(.5)" } }, on ? a.ico : "🔒"),
           React.createElement("div", { style: { flex: 1 } },
-            React.createElement("div", { style: { color: on ? "#fbbf24" : "#475569", fontSize: "clamp(5px,.9vw,8px)" } }, a.name),
-            React.createElement("div", { style: { color: "#475569", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 2 } }, a.desc),
-            on && onTitle && React.createElement("button", { onClick: () => { AUDIO.sfx("click"); onTitle(player.title === a.id ? "" : a.id); }, title: player.title === a.id ? "Titel ablegen" : "Als Ehrentitel tragen", style: { ...G(player.title === a.id ? "#1f1405" : "#0a0e16", player.title === a.id ? "#fbbf24" : "#64748b"), fontSize: "clamp(3.5px,.6vw,6px)", padding: "3px 6px", marginTop: 4 } }, player.title === a.id ? "🏷️ Dein Titel ✓" : "🏷️ Als Titel tragen"),
+            React.createElement("div", { style: { color: on ? "#fbbf24" : "#94a3b8", fontSize: F(11) } }, a.name),
+            React.createElement("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 2 } }, a.desc),
+            on && onTitle && React.createElement("button", { onClick: () => { AUDIO.sfx("click"); onTitle(player.title === a.id ? "" : a.id); }, title: player.title === a.id ? "Titel ablegen" : "Als Ehrentitel tragen", style: { ...G(player.title === a.id ? "#1f1405" : "#0a0e16", player.title === a.id ? "#fbbf24" : "#a3b3c7"), fontSize: F(10), padding: "3px 6px", marginTop: 4 } }, player.title === a.id ? "🏷️ Dein Titel ✓" : "🏷️ Als Titel tragen"),
             !on && (() => { const pr = achProgress(player, a.id); return pr && React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5, marginTop: 4 } },
               React.createElement("div", { style: { flex: 1, height: 4, background: "#1e293b", borderRadius: 2, overflow: "hidden" } },
                 React.createElement("div", { style: { width: (pr[0] / pr[1] * 100) + "%", height: "100%", background: "#38bdf8" } })),
-              React.createElement("span", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)" } }, pr[0], "/", pr[1])); })()),
-          on && !claimed.includes(a.id) && onClaimAch ? React.createElement("button", { onClick: () => onClaimAch([a.id]), style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.75vw,7px)", padding: "5px 7px" } }, "+", ACH_REWARD, " 💰") : on && React.createElement("span", { style: { color: "#4ade80", fontSize: "clamp(6px,1vw,10px)" } }, "✓"));
-      }),
-      React.createElement("div", { style: { color: "#1e3a5a", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 8 } }, "AquariumMon ", VERSION_LABEL),
-      // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
-      React.createElement("div", { style: { textAlign: "center" } }, React.createElement("a", {
-        href: "https://maofoso.github.io/aquariummon/datenschutz.html", target: "_blank", rel: "noopener",
-        style: { display: "inline-block", color: "#64748b", fontSize: 9, padding: 10 } }, "Datenschutz")));
+              React.createElement("span", { style: { color: "#7dd3fc", fontFamily: TXT_FONT, fontSize: F(13) } }, pr[0], "/", pr[1])); })()),
+          on && !claimed.includes(a.id) && onClaimAch ? React.createElement("button", { onClick: () => onClaimAch([a.id]), style: { ...G("#1f1405", "#fbbf24"), fontSize: F(10), padding: "5px 7px" } }, "+", ACH_REWARD, " 💰") : on && React.createElement("span", { style: { color: "#4ade80", fontSize: F(13) } }, "✓"));
+      }));
   })(), tab === "atlas" && (() => {
     const E = React.createElement;
-    return E("div", { style: { width: "100%", maxWidth: 360 } },
-      E("div", { style: { color: "#38bdf8", fontSize: "clamp(5px,.9vw,8px)", textAlign: "center", marginBottom: 4 } }, "BODENSEE-ATLAS"),
-      E("div", { style: { color: "#475569", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 4 } }, "Orte, Wahrzeichen und die Aquariummon, die dort leben."),
-      E("div", { style: { color: "#86efac", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8 } }, "🧭 Wahrzeichen entdeckt: ", LANDMARK_IDS.filter(id => (player.landmarks || []).includes(id)).length, "/", LANDMARKS_TOTAL, " – geh in den Städten nah heran!"),
-      E("div", { style: { color: "#93c5fd", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weatherNow().ico, " Wetter-Gäste (", weatherNow().name, "): ", weatherGuests().length ? weatherGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : weatherNow().id === "schnee" ? "keine – dafür größere Fänge beim Angeln (+10 %)" : "keine"),
-      E("div", { style: { color: "#fcd34d", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (TIME_ICO[dayPhase().name] || "") + " Tageszeit-Gäste (" + dayPhase().name + "): ", timeGuests().length ? timeGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : "tagsüber keine – abends, nachts und morgens schauen!"),
-      E("div", { style: { color: "#e9d5ff", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (() => { const mp = moonPhase(); return mp.ico + " Mond: " + mp.name + (mp.full ? " – in der Dämmerung und nachts sind alle Tageszeit-Gäste unterwegs!" : " · nächster Vollmond in " + mp.daysToFull + (mp.daysToFull === 1 ? " Tag" : " Tagen") + " (dann nachts alle Tageszeit-Gäste)"); })()),
-      E("div", { style: { color: isWeekend() ? "#f0abfc" : "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weekendText()),
-      E("div", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🔮 Wetterbericht: ", [0, 1, 2, 3].map(i => { const d = new Date(Date.now() + i * 3 * 3600 * 1000); const w = weatherNow(d); return (i === 0 ? "jetzt" : Math.floor(d.getHours() / 3) * 3 + " Uhr") + " " + w.ico + " " + w.name; }).join("  ·  ")),
+    return E("div", { style: { width: "100%", maxWidth: 600 } },
+      E("div", { style: { color: "#38bdf8", fontSize: F(11), textAlign: "center", marginBottom: 4 } }, "BODENSEE-ATLAS"),
+      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 4 } }, "Orte, Wahrzeichen und die Aquariummon, die dort leben."),
+      E("div", { style: { color: "#86efac", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8 } }, "🧭 Wahrzeichen entdeckt: ", LANDMARK_IDS.filter(id => (player.landmarks || []).includes(id)).length, "/", LANDMARKS_TOTAL, " – geh in den Städten nah heran!"),
+      E("div", { style: { color: "#93c5fd", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weatherNow().ico, " Wetter-Gäste (", weatherNow().name, "): ", weatherGuests().length ? weatherGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : weatherNow().id === "schnee" ? "keine – dafür größere Fänge beim Angeln (+10 %)" : "keine"),
+      E("div", { style: { color: "#fcd34d", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (TIME_ICO[dayPhase().name] || "") + " Tageszeit-Gäste (" + dayPhase().name + "): ", timeGuests().length ? timeGuests().map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ") : "tagsüber keine – abends, nachts und morgens schauen!"),
+      E("div", { style: { color: "#e9d5ff", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, (() => { const mp = moonPhase(); return mp.ico + " Mond: " + mp.name + (mp.full ? " – in der Dämmerung und nachts sind alle Tageszeit-Gäste unterwegs!" : " · nächster Vollmond in " + mp.daysToFull + (mp.daysToFull === 1 ? " Tag" : " Tagen") + " (dann nachts alle Tageszeit-Gäste)"); })()),
+      E("div", { style: { color: isWeekend() ? "#f0abfc" : "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, weekendText()),
+      E("div", { style: { color: "#7dd3fc", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", marginBottom: 8, lineHeight: 1.8 } }, "🔮 Wetterbericht: ", [0, 1, 2, 3].map(i => { const d = new Date(Date.now() + i * 3 * 3600 * 1000); const w = weatherNow(d); return (i === 0 ? "jetzt" : Math.floor(d.getHours() / 3) * 3 + " Uhr") + " " + w.ico + " " + w.name; }).join("  ·  ")),
       CITIES.map(c => {
         const marks = cityMarks(c.id).map(m => m.label).filter(Boolean);
         const bk = c.bait ? BAITS[c.bait] : null;
         const won = bk ? baits.includes(c.bait) : false;
         return E("div", { key: c.id, style: { marginBottom: 8, padding: 8, background: "#041624", border: "1px solid #38bdf855", borderRadius: 5 } },
           E("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
-            E("span", { style: { color: "#38bdf8", fontSize: "clamp(5px,.9vw,8px)" } }, "📍 ", c.name,
-              onFerry && ferryOk(player, c) && (here === c.id ? E("span", { style: { color: "#475569", fontSize: "clamp(3.5px,.6vw,6px)", marginLeft: 6 } }, "(du bist hier)") : E("button", {
+            E("span", { style: { color: "#38bdf8", fontSize: F(11) } }, "📍 ", c.name,
+              onFerry && ferryOk(player, c) && (here === c.id ? E("span", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginLeft: 6 } }, "(du bist hier)") : E("button", {
                 onClick: () => onFerry(c.id),
                 disabled: (player.perlen || 0) < ferryCost(player, c),
                 title: "Mit der Fähre nach " + c.name,
-                style: { ...G("#04121f", "#38bdf8"), fontSize: "clamp(3.5px,.65vw,6px)", padding: "3px 5px", marginLeft: 6, opacity: (player.perlen || 0) < ferryCost(player, c) ? .4 : 1 }
+                style: { ...G("#04121f", "#38bdf8"), fontSize: F(10), padding: "3px 5px", marginLeft: 6, opacity: (player.perlen || 0) < ferryCost(player, c) ? .4 : 1 }
               }, "⛴️ Fähre ", ferryCost(player, c) ? "💰" + ferryCost(player, c) : "gratis")),
               onHome && ferryOk(player, c) && E("button", {
                 onClick: () => { AUDIO.sfx("click"); onHome(player.homeCity === c.id ? "" : c.id); },
                 title: player.homeCity === c.id ? "Heimathafen aufgeben" : "Zum Heimathafen machen",
-                style: { ...G(player.homeCity === c.id ? "#1f1405" : "#04121f", player.homeCity === c.id ? "#fbbf24" : "#475569"), fontSize: "clamp(3.5px,.65vw,6px)", padding: "3px 5px", marginLeft: 4 }
+                style: { ...G(player.homeCity === c.id ? "#1f1405" : "#04121f", player.homeCity === c.id ? "#fbbf24" : "#94a3b8"), fontSize: F(10), padding: "3px 5px", marginLeft: 4 }
               }, player.homeCity === c.id ? "🏠 Heimathafen" : "🏠")),
-            bk ? E("span", { style: { color: won ? "#4ade80" : "#475569", fontSize: "clamp(3.5px,.6vw,6px)" } }, won ? bk.ico + " " + bk.name + " ✓" + (((player.arenaWins || {})[c.id] || 0) > 0 ? " · 🏟️ " + player.arenaWins[c.id] + " Siege" : "") + (rematchReady(player, c.id) ? " · Revanche-Bonus 💰" + REMATCH_BONUS : "") : "Boss: " + c.boss.name) : E("span", { style: { color: "#f87171", fontSize: "clamp(3.5px,.6vw,6px)" } }, "Rivale: " + c.boss.name)),
-          cityMarks(c.id).length > 0 && E("div", { style: { color: "#fbbf24", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 4, lineHeight: 1.8 } }, "🏛️ ", cityMarks(c.id).map(m => ((player.landmarks || []).includes(c.id + ":" + m.kind) ? "✓ " : "❓ ") + ((player.landmarks || []).includes(c.id + ":" + m.kind) ? m.label : "???")).join(" · ")),
-          cityMarks(c.id).filter(m => (player.landmarks || []).includes(c.id + ":" + m.kind) && LANDMARK_FACTS[c.id + ":" + m.kind]).map(m => E("div", { key: m.kind, style: { color: "#a5b4fc", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 4, lineHeight: 1.8 } }, "💡 ", m.label, ": ", LANDMARK_FACTS[c.id + ":" + m.kind])),
-          E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 4, lineHeight: 1.8 } }, "Wild: ", c.wild.map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")));
+            bk ? E("span", { style: { color: won ? "#4ade80" : "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13) } }, won ? bk.ico + " " + bk.name + " ✓" + (((player.arenaWins || {})[c.id] || 0) > 0 ? " · 🏟️ " + player.arenaWins[c.id] + " Siege" : "") + (rematchReady(player, c.id) ? " · Revanche-Bonus 💰" + REMATCH_BONUS : "") : "Boss: " + c.boss.name) : E("span", { style: { color: "#f87171", fontFamily: TXT_FONT, fontSize: F(13) } }, "Rivale: " + c.boss.name)),
+          cityMarks(c.id).length > 0 && E("div", { style: { color: "#fbbf24", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 4, lineHeight: 1.8 } }, "🏛️ ", cityMarks(c.id).map(m => ((player.landmarks || []).includes(c.id + ":" + m.kind) ? "✓ " : "❓ ") + ((player.landmarks || []).includes(c.id + ":" + m.kind) ? m.label : "???")).join(" · ")),
+          cityMarks(c.id).filter(m => (player.landmarks || []).includes(c.id + ":" + m.kind) && LANDMARK_FACTS[c.id + ":" + m.kind]).map(m => E("div", { key: m.kind, style: { color: "#a5b4fc", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 4, lineHeight: 1.8 } }, "💡 ", m.label, ": ", LANDMARK_FACTS[c.id + ":" + m.kind])),
+          E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 4, lineHeight: 1.8 } }, "Wild: ", c.wild.map(k => caught.includes(k) ? "✓ " + MONS[k].name : seen.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")));
       }));
-  })(), jukeOpen && React.createElement("div", {
-    style: { width: "100%", maxWidth: 360, marginTop: "auto", padding: 8, background: "#0b1426", border: "1px solid #a78bfa66", borderRadius: 5 }
-  }, React.createElement("div", { style: { color: "#c4b5fd", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 6, textAlign: "center" } }, "🎶 MUSIKBOX"),
-    !musicOn && React.createElement("div", { style: { color: "#f87171", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginBottom: 6 } }, "Musik ist aus – schalte 🎵 an, um etwas zu hören."),
-    React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 5, justifyContent: "center" } }, JUKEBOX.map(([k, lbl, ok]) => {
-      const open = ok(player);
-      return React.createElement("button", {
-        key: k,
-        disabled: !open || !musicOn,
-        onClick: () => playJuke(k),
-        style: { ...G(jukeNow === k ? "#1e1240" : "#020c18", jukeNow === k ? "#c4b5fd" : open ? "#7dd3fc" : "#334155"), fontSize: "clamp(4px,.75vw,7px)", padding: "5px 7px", opacity: open ? 1 : .45 }
-      }, open ? (jukeNow === k ? "▶ " : "") + lbl : "🔒 ???");
-    })),
-    React.createElement("div", { style: { color: "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 6, lineHeight: 1.8 } }, "Gehört: ", (player.jukebox || []).length, "/", JUKEBOX.length, " · Beim Schließen des Menüs läuft wieder die passende Musik.")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 6,
-      marginTop: jukeOpen ? 0 : "auto",
-      paddingTop: 8,
-      alignItems: "center"
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
+  })(), tab === "opts" && React.createElement(OptionsTab, {
+    player, set, musicOn, sfxOn, vol, onFast, playJuke, jukeNow,
+    toggleMusic: () => {
       const n = !musicOn;
       setMusicOn(n);
       AUDIO.setMusic(n);
-      AUDIO.sfx("click");
       onAudio && onAudio(n, sfxOn);
     },
-    style: {
-      ...G(musicOn ? "#041a2a" : "#0a0a14", musicOn ? "#7dd3fc" : "#334155"),
-      fontSize: "clamp(4px,.85vw,7px)",
-      padding: "7px 8px"
-    }
-  }, musicOn ? "🎵 AN" : "🎵 AUS"), React.createElement("button", {
-    onClick: () => { AUDIO.sfx("click"); setJukeOpen(!jukeOpen); },
-    title: "Musikbox",
-    style: { ...G(jukeOpen ? "#1e1240" : "#0a0a14", jukeOpen ? "#c4b5fd" : "#7dd3fc"), fontSize: "clamp(4px,.85vw,7px)", padding: "7px 8px" }
-  }, "🎶"), /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
+    toggleSfx: () => {
       const n = !sfxOn;
       setSfxOn(n);
       AUDIO.setSfx(n);
-      if (n) AUDIO.sfx("click");
       onAudio && onAudio(musicOn, n);
     },
-    style: {
-      ...G(sfxOn ? "#041a2a" : "#0a0a14", sfxOn ? "#7dd3fc" : "#334155"),
-      fontSize: "clamp(4px,.85vw,7px)",
-      padding: "7px 8px"
-    }
-  }, sfxOn ? "🔊 AN" : "🔇 AUS"), /*#__PURE__*/React.createElement("button", {
-    title: "Lautstärke",
-    onClick: () => {
-      const steps = [0.25, 0.5, 0.75, 1];
-      const i = steps.findIndex(x => Math.abs(x - vol) < 0.01);
-      const n = steps[(i + 1) % steps.length];
+    pickVol: n => {
       setVol(n);
       AUDIO.setVolume(n);
-      AUDIO.sfx("click");
       onVolume && onVolume(n);
-    },
-    style: {
-      ...G("#041a2a", "#7dd3fc"),
-      fontSize: "clamp(4px,.85vw,7px)",
-      padding: "7px 8px"
     }
-  }, (vol <= 0.25 ? "🔈 " : vol < 1 ? "🔉 " : "🔊 ") + Math.round(vol * 100) + "%"), /*#__PURE__*/React.createElement("button", {
-    onClick: doSave,
-    style: {
-      ...G("#041a0c", "#4ade80"),
-      opacity: saved ? .6 : 1,
-      fontSize: "clamp(4px,.9vw,8px)",
-      padding: "7px 8px"
-    }
-  }, saved ? "✓ OK" : "💾 SPEICHERN"), /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
-      AUDIO.sfx("back");
-      onClose();
-    },
-    style: {
-      ...G("#041624", "#38bdf8"),
-      fontSize: "clamp(4px,.9vw,8px)",
-      padding: "7px 8px"
-    }
-  }, "← WEITER")));
+  })));
+}
+/* Optionen: alles, was Bedienung und Ton betrifft, an einer Stelle */
+function OptionsTab({ player, set, musicOn, sfxOn, vol, onFast, playJuke, jukeNow, toggleMusic, toggleSfx, pickVol }) {
+  const E = React.createElement;
+  const choice = (on, lbl, fn, key) => E("button", {
+    key: key || lbl,
+    "aria-pressed": on,
+    onClick: () => { fn(); AUDIO.sfx("click"); },
+    style: { ...TXT(14), fontWeight: 600, minHeight: 42, padding: "6px 14px", borderRadius: 6, background: on ? "#0b3560" : "#041220", border: "1px solid " + (on ? "#38bdf8" : "#24425f"), color: on ? "#e0f2fe" : "#a3b8cc" }
+  }, lbl);
+  const row = (title, help, ...kids) => E("div", { style: { padding: "10px 0", borderBottom: "1px solid #12304a" } },
+    E("div", { style: { ...TXT(15), fontWeight: 600, color: "#e0f2fe" } }, title),
+    help && E("div", { style: { ...TXT(13), color: "#94a3b8" } }, help),
+    E("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 7 } }, ...kids));
+  const head = t => E("div", { style: { color: "#7dd3fc", fontSize: F(12), marginTop: 14 } }, t);
+  const pick = (k, list) => list.map(([v, lbl]) => choice(set[k] === v, lbl, () => SETTINGS.set(k, v)));
+  const heard = (player.jukebox || []).length;
+  return E("div", { style: { width: "100%", maxWidth: 600 } },
+    head("ANZEIGE"),
+    row("Schriftgröße", null, ...pick("text", [[1, "Normal"], [1.2, "Groß"], [1.4, "Sehr groß"]])),
+    head("STEUERUNG"),
+    row("Steuerkreuz auf dem Bildschirm", "Automatisch: erscheint, sobald du den Bildschirm berührst.", ...pick("pad", [["auto", "Automatisch"], ["an", "Immer"], ["aus", "Aus"]])),
+    row("Seite", null, ...pick("padSide", [["left", "Links"], ["right", "Rechts"]])),
+    row("Größe", null, ...pick("padSize", [[1, "Normal"], [1.3, "Groß"]])),
+    row("Kampftempo", null, choice(!player.battleFast, "Normal", () => onFast(false)), choice(!!player.battleFast, "Schnell", () => onFast(true))),
+    E("div", { style: { ...TXT(13), color: "#a3b8cc", padding: "10px 0" } },
+      E("div", null, "👆 Touch: Steuerkreuz, oder Finger auf die Karte halten – die Figur läuft dorthin."),
+      E("div", null, "⌨️ Tastatur: Pfeile oder WASD laufen und wählen aus, Enter bestätigt, Esc öffnet das Menü und geht zurück."),
+      E("div", null, "🎮 Gamepad: Stick oder Steuerkreuz, A bestätigt, B geht zurück, Start öffnet das Menü, LB/RB wechseln den Reiter.")),
+    head("TON"),
+    row("Musik", null, choice(musicOn, "An", () => musicOn || toggleMusic(), "m1"), choice(!musicOn, "Aus", () => musicOn && toggleMusic(), "m0")),
+    row("Geräusche", null, choice(sfxOn, "An", () => sfxOn || toggleSfx(), "s1"), choice(!sfxOn, "Aus", () => sfxOn && toggleSfx(), "s0")),
+    row("Lautstärke", null, ...[.25, .5, .75, 1].map(n => choice(Math.abs(n - vol) < .01, n * 100 + " %", () => pickVol(n)))),
+    row("🎶 Musikbox", musicOn ? "Gehört: " + heard + "/" + JUKEBOX.length + ". Nach dem Schließen läuft wieder die passende Musik." : "Musik ist aus. Schalte sie oben an, um etwas zu hören.",
+      ...JUKEBOX.map(([k, lbl, ok]) => {
+        const open = ok(player);
+        return E("button", { key: k, disabled: !open || !musicOn, onClick: () => playJuke(k),
+          style: { ...TXT(14), minHeight: 42, padding: "6px 12px", borderRadius: 6, background: jukeNow === k ? "#1e1240" : "#041220", border: "1px solid " + (jukeNow === k ? "#c4b5fd" : "#24425f"), color: jukeNow === k ? "#c4b5fd" : "#a3b8cc", opacity: open && musicOn ? 1 : .5 }
+        }, open ? (jukeNow === k ? "▶ " : "") + lbl : "🔒 ???");
+      })),
+    E("div", { style: { ...TXT(13), color: "#a3b3c7", textAlign: "center", marginTop: 14 } }, "AquariumMon ", VERSION_LABEL, " · ",
+      // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
+      E("a", { href: "https://maofoso.github.io/aquariummon/datenschutz.html", target: "_blank", rel: "noopener", style: { display: "inline-block", color: "#7dd3fc", padding: 10 } }, "Datenschutz")));
 }
 
 /* ═══════════════════════════════════════════════════ FISHING ═══ */
@@ -10410,29 +10256,31 @@ function FishingScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       padding: "20px",
+      textAlign: "center",
       gap: "14px"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(8px,1.5vw,12px)"
+      fontSize: F(15)
     }
   }, "🎣 ANGELN — ", city.name.toUpperCase()), baitBonus > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#a3e635",
-      fontSize: "clamp(4px,.8vw,7px)"
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, "🪝 Köder aktiv: +", Math.round(baitBonus * 0.35), "% Fangzone"), weatherNow().id !== "klar" && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#93c5fd",
-      fontSize: "clamp(4px,.8vw,7px)"
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, weatherNow().ico, " ", weatherNow().name, weatherNow().id === "regen" ? ": Fangzone +6 %, Wetter-Gäste beißen" : weatherNow().id === "nebel" ? ": Wetter-Gäste beißen" : weatherNow().id === "schnee" ? ": Winterfische – Fänge 10 % größer" : ""), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(6px,1.2vw,10px)",
+      fontSize: F(13),
       textAlign: "center",
       minHeight: "22px"
     }
@@ -10480,23 +10328,25 @@ function FishingScreen({
       display: "flex",
       justifyContent: "space-between",
       marginTop: 3,
-      color: "#334155",
-      fontSize: "clamp(4px,.7vw,7px)"
+      color: "#8fa1b8",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, /*#__PURE__*/React.createElement("span", null, "Treffer:", hits, "/2"), /*#__PURE__*/React.createElement("span", null, "Versuche:", misses, "/3"))), phase === "idle" && /*#__PURE__*/React.createElement("button", {
     onClick: cast,
+    "data-primary": "",
     style: {
       ...G("#041a0c", "#4ade80", {
         padding: "12px 24px",
-        fontSize: "clamp(8px,1.5vw,11px)"
+        fontSize: F(13)
       })
     }
   }, "🎣 Angel auswerfen"), phase === "reeling" && /*#__PURE__*/React.createElement("button", {
     onClick: pull,
+    "data-primary": "",
     style: {
       ...G("#041a10", "#00e676", {
         padding: "12px 24px",
-        fontSize: "clamp(8px,1.5vw,11px)",
+        fontSize: F(13),
         boxShadow: "0 0 12px #00e67640"
       })
     }
@@ -10519,21 +10369,22 @@ function FishingScreen({
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#4ade80",
-      fontSize: "clamp(8px,1.5vw,12px)"
+      fontSize: F(15)
     }
   }, MONS[caught].name, " gefangen!"), (() => {
     const old = records[caught] || 0, isRec = size > old;
     return /*#__PURE__*/React.createElement("div", {
       style: {
         color: isRec ? "#fbbf24" : "#94a3b8",
-        fontSize: "clamp(5px,1vw,8px)",
+        fontSize: F(11),
         lineHeight: 1.8
       }
     }, "📏 ", fmtCm(size), isRec ? (old ? " · 🏆 NEUER REKORD! (vorher " + fmtCm(old) + ")" : " · 🏆 Erster Rekord!") : " · Rekord: " + fmtCm(old), misses === 0 ? /*#__PURE__*/React.createElement("div", {
-      style: { color: "#4ade80", fontSize: "clamp(4px,.75vw,7px)" }
+      style: { color: "#4ade80", fontFamily: TXT_FONT, fontSize: F(13) }
     }, "Fehlerfrei gezogen: Größenbonus!") : null);
   })(), /*#__PURE__*/React.createElement("button", {
     onClick: () => onCaught(caught, size, misses === 0),
+    "data-primary": "",
     style: {
       ...G("#041a0c", "#4ade80"),
       marginTop: 6
@@ -10551,15 +10402,17 @@ function FishingScreen({
     }
   }, "🌊"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setPhase("idle"),
+    "data-primary": "",
     style: G("#041624", "#38bdf8")
   }, "↺ Nochmal")), phase === "idle" && React.createElement("div", {
-    style: { color: "#94a3b8", fontSize: "clamp(4px,.75vw,7px)", textAlign: "center", lineHeight: 1.9, maxWidth: 420 }
+    style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", lineHeight: 1.9, maxWidth: 420 }
   }, "🎣 Hier beißen gerade: ", [...new Set(fishPoolFor(city))].map(k => caughtKeys.includes(k) ? "✓ " + MONS[k].name : seenKeys.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")), (phase === "idle" || phase === "result") && React.createElement("div", {
-    style: { color: streak > 0 ? "#4ade80" : "#64748b", fontSize: "clamp(4px,.75vw,7px)", textAlign: "center", lineHeight: 1.8 }
+    style: { color: streak > 0 ? "#4ade80" : "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", lineHeight: 1.8 }
   }, "🎯 Fehlerfrei-Serie: ", streak, " · Rekord: ", streakBest, phase === "idle" ? " · nächster fehlerfreier Fang: 💰+" + streakBonus(streak + 1) : ""), phase !== "result" && /*#__PURE__*/React.createElement("button", {
     onClick: onBack,
+    "data-back": "",
     style: {
-      ...G("#0a0a14", "#334155"),
+      ...G("#0a0a14", "#8fa1b8"),
       marginTop: "auto"
     }
   }, "← Zurück"));
@@ -10898,6 +10751,7 @@ function BattleBackdrop({
     }
   });
 }
+const BATTLE_BTN = { ...TXT(15), fontWeight: 600, padding: "9px 6px", minHeight: 44 };
 function BattleScreen({
   data,
   player,
@@ -11191,6 +11045,7 @@ function BattleScreen({
   const aliveCount = bref.current.pTeam.filter(m => m.hp > 0).length;
   const hpP = m => Math.round(m.hp / m.maxHp * 100);
   const dis = busy.current || bs.phase !== "player";
+  useAutoFocus(dis, showItems, showSwitch);
   // Kulisse passend zum Anlass
   const scene = data.walox || data.underwater ? "deep" : data.rival ? "night" : data.isTrainer ? "arena" : "lake";
   return /*#__PURE__*/React.createElement("div", {
@@ -11217,14 +11072,10 @@ function BattleScreen({
         @keyframes slideInL{from{transform:translateX(-28px);opacity:0}to{transform:translateX(0);opacity:1}}
         @keyframes slashFade{0%{opacity:1;scaleX:.2}100%{opacity:0;scaleX:1}}
         @keyframes buffSpark{0%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.8}100%{transform:scale(1);opacity:0}}
-      ` + (fast ? `.amon-battle *{animation-duration:.5s!important}` : "")), React.createElement("button", {
-    onClick: toggleFast,
-    title: fast ? "Kampftempo: schnell (antippen für normal)" : "Kampftempo: normal (antippen für schnell)",
-    "aria-label": "Kampftempo umschalten",
-    style: { position: "absolute", left: 16, top: 16, zIndex: 30, background: fast ? "#1f1405" : "rgba(2,12,24,.85)", border: "1px solid " + (fast ? "#fbbf24" : "#334155"), color: fast ? "#fbbf24" : "#94a3b8", fontFamily: "inherit", fontSize: "clamp(4px,.8vw,7px)", padding: "4px 6px", borderRadius: 4, cursor: "pointer" }
-  }, fast ? "⏩ 2×" : "▶ 1×"), /*#__PURE__*/React.createElement("div", {
+      ` + (fast ? `.amon-battle *{animation-duration:.5s!important}` : "")), /*#__PURE__*/React.createElement("div", {
     style: {
-      flex: "0 0 30%",
+      flex: "3 1 0",
+      minHeight: 0,
       display: "flex",
       alignItems: "center",
       justifyContent: "flex-end",
@@ -11233,7 +11084,7 @@ function BattleScreen({
       border: "1px solid rgba(30,90,138,.55)",
       backdropFilter: "blur(1px)",
       zIndex: 1,
-      padding: "8px 14px",
+      padding: "4px 14px",
       borderRadius: 4,
       position: "relative",
       overflow: "hidden"
@@ -11268,7 +11119,7 @@ function BattleScreen({
       top: "10%",
       right: "12%",
       color: "white",
-      fontSize: "clamp(14px,3vw,24px)",
+      fontSize: F(22),
       fontWeight: "bold",
       textShadow: `0 2px 6px #000,0 0 14px ${em.color}`,
       animation: "floatDmg .75s ease-out forwards",
@@ -11282,23 +11133,24 @@ function BattleScreen({
   }, data.isTrainer && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#f87171",
-      fontSize: "clamp(5px,.8vw,7px)",
+      fontFamily: TXT_FONT, fontSize: F(13),
       marginBottom: 3
     }
   }, "⚔️ ", data.trainerName), /*#__PURE__*/React.createElement("div", {
     style: {
       color: em.color,
-      fontSize: "clamp(6px,1.2vw,10px)"
+      fontSize: F(13)
     }
   }, em.shiny ? "✨ " : "", em.name, em.level ? ` Lv${em.level}` : ""), /*#__PURE__*/React.createElement("div", {
+    className: "amon-type",
     style: {
-      color: "#334155",
-      fontSize: "clamp(5px,.8vw,7px)"
+      color: "#8fa1b8",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, "[", em.type, "] 🎣", em.catch, "%"), /*#__PURE__*/React.createElement("div", {
     style: {
-      width: 110,
-      height: 7,
+      width: "min(38vw, 220px)",
+      height: 10,
       background: "#0e1a2a",
       borderRadius: 4,
       margin: "4px 0 2px",
@@ -11313,8 +11165,8 @@ function BattleScreen({
     }
   })), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(4px,.7vw,7px)"
+      color: "#94a3b8",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, em.hp, "/", em.maxHp, " HP")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -11325,7 +11177,7 @@ function BattleScreen({
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
     monKey: em.key,
-    size: Math.min(100, Math.max(60, typeof window !== "undefined" ? window.innerWidth / 10 : 80)),
+    size: Math.min(190, Math.max(56, typeof window !== "undefined" ? Math.min(window.innerWidth / 5, window.innerHeight / 5) : 80)),
     flip: true,
     idle: !(anim?.side === "p" && anim?.phase === 1)
   }))), anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
@@ -11335,7 +11187,7 @@ function BattleScreen({
       left: "50%",
       transform: "translateX(-50%)",
       color: anim.color,
-      fontSize: "clamp(7px,1.4vw,11px)",
+      fontSize: F(13),
       textShadow: `0 0 12px ${anim.color},0 0 24px ${anim.color}`,
       background: "rgba(2,12,24,.88)",
       padding: "5px 12px",
@@ -11347,7 +11199,8 @@ function BattleScreen({
     }
   }, anim.isBuff ? "✨" : anim.side === "p" ? "⚡→" : "←⚡", " ", anim.moveName), /*#__PURE__*/React.createElement("div", {
     style: {
-      flex: "0 0 22%",
+      flex: "2 1 0",
+      minHeight: 0,
       display: "flex",
       alignItems: "center",
       gap: 12,
@@ -11355,7 +11208,7 @@ function BattleScreen({
       border: "1px solid rgba(30,90,138,.55)",
       backdropFilter: "blur(1px)",
       zIndex: 1,
-      padding: "8px 14px",
+      padding: "4px 14px",
       borderRadius: 4,
       position: "relative",
       overflow: "hidden"
@@ -11390,7 +11243,7 @@ function BattleScreen({
       top: "8%",
       left: "12%",
       color: "white",
-      fontSize: "clamp(14px,3vw,24px)",
+      fontSize: F(22),
       fontWeight: "bold",
       textShadow: `0 2px 6px #000,0 0 14px ${pm.color}`,
       animation: "floatDmg .75s ease-out forwards",
@@ -11402,7 +11255,7 @@ function BattleScreen({
       position: "absolute",
       top: "10%",
       left: "30%",
-      fontSize: "clamp(16px,3vw,26px)",
+      fontSize: F(26),
       animation: "buffSpark .5s ease-out forwards",
       zIndex: 4
     }
@@ -11415,7 +11268,7 @@ function BattleScreen({
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
     monKey: pm.key,
-    size: Math.min(85, Math.max(50, typeof window !== "undefined" ? window.innerWidth / 12 : 70)),
+    size: Math.min(150, Math.max(44, typeof window !== "undefined" ? Math.min(window.innerWidth / 6, window.innerHeight / 7) : 70)),
     idle: true
   })), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -11424,17 +11277,18 @@ function BattleScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: pm.color,
-      fontSize: "clamp(6px,1.2vw,10px)"
+      fontSize: F(13)
     }
   }, pm.partner ? "❤️ " : "", pm.shiny ? "✨ " : "", monLabel(pm), pm.level ? ` Lv${pm.level}` : ""), /*#__PURE__*/React.createElement("div", {
+    className: "amon-type",
     style: {
-      color: "#334155",
-      fontSize: "clamp(5px,.8vw,7px)"
+      color: "#8fa1b8",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, "[", pm.type, "]"), /*#__PURE__*/React.createElement("div", {
     style: {
-      width: 110,
-      height: 7,
+      width: "min(38vw, 220px)",
+      height: 10,
       background: "#0e1a2a",
       borderRadius: 4,
       margin: "4px 0 2px",
@@ -11449,8 +11303,8 @@ function BattleScreen({
     }
   })), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(4px,.7vw,7px)"
+      color: "#94a3b8",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, pm.hp, "/", pm.maxHp, " HP")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -11458,8 +11312,8 @@ function BattleScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#334155",
-      fontSize: "clamp(4px,.6vw,6px)",
+      color: "#8fa1b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       marginBottom: 3
     }
   }, "Team"), /*#__PURE__*/React.createElement("div", {
@@ -11482,29 +11336,37 @@ function BattleScreen({
       border: "1px solid rgba(30,90,138,.5)",
       padding: "7px 10px",
       minHeight: 46,
-      zIndex: 1
+      zIndex: 1,
+      display: "flex",
+      gap: 8
     }
-  }, bs.log.slice(-2).map((l, i, arr) => /*#__PURE__*/React.createElement("div", {
+  }, React.createElement("div", { style: { flex: 1, minWidth: 0 } }, bs.log.slice(-2).map((l, i, arr) => /*#__PURE__*/React.createElement("div", {
     key: i,
     style: {
-      color: i === arr.length - 1 ? "#e0f2fe" : "#334155",
-      fontSize: "clamp(6px,1vw,9px)",
+      color: i === arr.length - 1 ? "#e0f2fe" : "#8fa1b8",
+      fontSize: F(12),
       lineHeight: 1.7
     }
-  }, l))), /*#__PURE__*/React.createElement("div", {
+  }, l))), React.createElement("button", {
+    onClick: toggleFast,
+    title: fast ? "Kampftempo: schnell (antippen für normal)" : "Kampftempo: normal (antippen für schnell)",
+    "aria-label": "Kampftempo umschalten",
+    style: { flex: "0 0 auto", alignSelf: "center", background: fast ? "#1f1405" : "rgba(2,12,24,.85)", border: "1px solid " + (fast ? "#fbbf24" : "#334155"), color: fast ? "#fbbf24" : "#94a3b8", fontFamily: "inherit", fontSize: F(10), padding: "4px 6px", borderRadius: 4, cursor: "pointer" }
+  }, fast ? "⏩ 2×" : "▶ 1×")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
-      gridTemplateColumns: "1fr 1fr",
-      gap: 5,
+      gap: 6,
       position: "relative",
       zIndex: 1
-    }
+    },
+    className: "amon-moves"
   }, pm.moves.map(mv => /*#__PURE__*/React.createElement("button", {
     key: mv,
     onClick: () => useMove(mv),
     disabled: dis,
     style: {
       ...G(MOVES[mv]?.buff ? "#0d0a20" : "#020a1a", MOVES[mv]?.buff ? "#c084fc" : "#38bdf8"),
+      ...BATTLE_BTN,
       opacity: dis ? .38 : 1
     }
   }, MOVES[mv]?.buff ? "✨" : "⚡", " ", mv, MOVES[mv]?.p > 0 && ` (${MOVES[mv].p})`))), /*#__PURE__*/React.createElement("div", {
@@ -11520,7 +11382,8 @@ function BattleScreen({
     style: {
       ...G("#0a1420", "#7dd3fc", {
         textAlign: "center",
-        flex: 1
+        flex: 1,
+        ...BATTLE_BTN
       }),
       opacity: dis ? .38 : 1
     }
@@ -11530,7 +11393,8 @@ function BattleScreen({
     style: {
       ...G("#1a1405", "#fbbf24", {
         textAlign: "center",
-        flex: 1
+        flex: 1,
+        ...BATTLE_BTN
       }),
       opacity: dis || !battleItems.length ? .38 : 1
     }
@@ -11540,11 +11404,13 @@ function BattleScreen({
     style: {
       ...G("#041a0c", "#4ade80", {
         textAlign: "center",
-        flex: 1
+        flex: 1,
+        ...BATTLE_BTN
       }),
       opacity: dis || catchNoRoom ? .38 : 1
     }
   }, catchNoRoom ? "🎣 Box voll" : "🎣 Fangen")), showItems && /*#__PURE__*/React.createElement("div", {
+    "data-layer": "",
     style: {
       position: "absolute",
       inset: 0,
@@ -11553,19 +11419,21 @@ function BattleScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       gap: 9,
+      textAlign: "center",
       padding: 16
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#fbbf24",
-      fontSize: "clamp(7px,1.4vw,11px)"
+      fontSize: F(13)
     }
   }, "🎒 ITEM EINSETZEN"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(4px,.8vw,7px)"
+      color: "#94a3b8",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, "Ein Item kostet einen Zug."), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -11595,16 +11463,18 @@ function BattleScreen({
     }
   }, ITEMS[k].name, /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#78716c",
-      fontSize: "clamp(3.5px,.65vw,6px)"
+      color: "#b5aea9",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, ITEMS[k].desc)), /*#__PURE__*/React.createElement("span", null, "×", bs.items[k])))), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowItems(false),
+    "data-back": "",
     style: {
-      ...G("#0a0a14", "#475569"),
+      ...G("#0a0a14", "#94a3b8"),
       marginTop: 4
     }
   }, "← Zurück")), showSwitch && /*#__PURE__*/React.createElement("div", {
+    "data-layer": "",
     style: {
       position: "absolute",
       inset: 0,
@@ -11613,19 +11483,21 @@ function BattleScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       gap: 10,
+      textAlign: "center",
       padding: 16
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(7px,1.4vw,11px)"
+      fontSize: F(13)
     }
   }, "🔄 AQUARIUMMON WECHSELN"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(4px,.8vw,7px)",
+      color: "#94a3b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       textAlign: "center",
       marginBottom: 4
     }
@@ -11672,7 +11544,7 @@ function BattleScreen({
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         color: m.color,
-        fontSize: "clamp(5px,.9vw,8px)"
+        fontSize: F(11)
       }
     }, monLabel(m), active ? " (aktiv)" : fainted ? " (K.O.)" : ""), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -11691,20 +11563,21 @@ function BattleScreen({
       }
     })), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#475569",
-        fontSize: "clamp(4px,.7vw,6px)",
+        color: "#94a3b8",
+        fontFamily: TXT_FONT, fontSize: F(13),
         marginTop: 2
       }
     }, m.hp, "/", m.maxHp, " HP")), canPick && /*#__PURE__*/React.createElement("span", {
       style: {
         color: "#7dd3fc",
-        fontSize: "clamp(6px,1vw,9px)"
+        fontSize: F(12)
       }
     }, "►"));
   })), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowSwitch(false),
+    "data-back": "",
     style: {
-      ...G("#0a0a14", "#475569"),
+      ...G("#0a0a14", "#94a3b8"),
       marginTop: 6
     }
   }, "← Abbrechen")));
@@ -11721,22 +11594,24 @@ function GameOverScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "#020c18",
       gap: 16
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#ef4444",
-      fontSize: "clamp(14px,3vw,28px)"
+      fontSize: F(26)
     }
   }, "GAME OVER"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#64748b",
-      fontSize: "clamp(6px,1vw,9px)"
+      color: "#a3b3c7",
+      fontSize: F(12)
     }
   }, "Deine Aquariummon erschöpft..."), /*#__PURE__*/React.createElement("button", {
     onClick: onBack,
+    "data-primary": "",
     style: {
       ...G("#041624", "#38bdf8"),
       marginTop: 8
@@ -11753,7 +11628,8 @@ function CreditsScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "radial-gradient(#041a2e,#020c18)",
       gap: 12,
       padding: 24,
@@ -11766,12 +11642,12 @@ function CreditsScreen({
   }, "🏆"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#fbbf24",
-      fontSize: "clamp(10px,2vw,18px)"
+      fontSize: F(18)
     }
   }, "TEAM ANGLER BESIEGT!"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(6px,1.2vw,10px)",
+      fontSize: F(13),
       lineHeight: 2.2
     }
   }, "Dr. Haken ist Geschichte — der Bodensee ist gerettet!"), /*#__PURE__*/React.createElement("div", {
@@ -11795,19 +11671,20 @@ function CreditsScreen({
   })))), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#22d3ee",
-      fontSize: "clamp(6px,1.1vw,9px)",
+      fontSize: F(12),
       lineHeight: 1.9,
       marginTop: 6,
       maxWidth: 380
     }
   }, "🌊 Doch in der Mitte des Sees regt sich etwas Gewaltiges... Ein legendärer Schatten ist erwacht!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(4px,.8vw,7px)",
+      color: "#94a3b8",
+      fontFamily: TXT_FONT, fontSize: F(13),
       lineHeight: 1.7
     }
   }, "Vollende das Seebuch und gehe zum Steg in der Seemitte."), /*#__PURE__*/React.createElement("button", {
     onClick: onRestart,
+    "data-primary": "",
     style: {
       ...G("#041624", "#38bdf8"),
       marginTop: 12
@@ -11825,13 +11702,13 @@ function LegendScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "radial-gradient(ellipse at 50% 45%,#06303a,#020c18)",
       gap: 14,
       padding: 24,
       textAlign: "center",
-      position: "relative",
-      overflow: "hidden"
+      position: "relative"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -11844,19 +11721,19 @@ function LegendScreen({
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#22d3ee",
-      fontSize: "clamp(12px,2.6vw,24px)",
+      fontSize: F(22),
       textShadow: "0 0 24px #0891b2"
     }
   }, "DER BESTE ANGLER"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#fde047",
-      fontSize: "clamp(9px,1.8vw,15px)",
+      fontSize: F(17),
       textShadow: "0 0 16px #ca8a04"
     }
   }, "🏅 DU BIST DER BESTE ANGLER", /*#__PURE__*/React.createElement("br", null), "AM BODENSEE!"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(6px,1.2vw,10px)",
+      fontSize: F(13),
       lineHeight: 2,
       maxWidth: 420
     }
@@ -11870,6 +11747,7 @@ function LegendScreen({
     }
   }, /*#__PURE__*/React.createElement("button", {
     onClick: onContinue,
+    "data-primary": "",
     style: {
       ...G("#041a0c", "#4ade80")
     }
@@ -11890,7 +11768,8 @@ function RivalEndScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "radial-gradient(ellipse at 50% 45%,#241033,#020c18)",
       gap: 14,
       padding: 24,
@@ -11903,18 +11782,19 @@ function RivalEndScreen({
   }, "🥷"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#c084fc",
-      fontSize: "clamp(11px,2.3vw,20px)",
+      fontSize: F(20),
       textShadow: "0 0 20px #7c3aed"
     }
   }, "RIVALE YURI"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#e9d5ff",
-      fontSize: "clamp(6px,1.3vw,11px)",
+      fontSize: F(13),
       lineHeight: 2,
       maxWidth: 440
     }
   }, "„Stark — aber noch nicht stark genug. Trainiere deine Aquariummon, entwickle sie weiter und fordere mich erneut heraus.\""), /*#__PURE__*/React.createElement("button", {
     onClick: onContinue,
+    "data-primary": "",
     style: {
       ...G("#041624", "#c084fc"),
       marginTop: 10
@@ -11931,7 +11811,8 @@ function RivalWinScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "radial-gradient(ellipse at 50% 45%,#0a2a1a,#020c18)",
       gap: 14,
       padding: 24,
@@ -11944,26 +11825,27 @@ function RivalWinScreen({
   }, "🏆"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#fde047",
-      fontSize: "clamp(11px,2.4vw,22px)",
+      fontSize: F(20),
       textShadow: "0 0 22px #ca8a04"
     }
   }, "RIVALE YURI BEZWUNGEN!"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#e9d5ff",
-      fontSize: "clamp(6px,1.3vw,11px)",
+      fontSize: F(13),
       lineHeight: 2,
       maxWidth: 440
     }
   }, "Yuri: „Unglaublich... du bist der wahre Champion des Bodensees!\""), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#a3e635",
-      fontSize: "clamp(6px,1.2vw,10px)",
+      fontSize: F(13),
       lineHeight: 1.9,
       maxWidth: 440,
       marginTop: 4
     }
   }, "💬 Über Feedback würde ich mich sehr freuen — damit es künftig noch mehr zu erleben gibt!"), /*#__PURE__*/React.createElement("button", {
     onClick: onContinue,
+    "data-primary": "",
     style: {
       ...G("#041a0c", "#4ade80"),
       marginTop: 10
@@ -11992,7 +11874,8 @@ function EvolveScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "radial-gradient(ellipse at 50% 45%,#0b1e3a,#020c18)",
       gap: 16,
       padding: 24,
@@ -12002,7 +11885,7 @@ function EvolveScreen({
   }, /*#__PURE__*/React.createElement("style", null, `@keyframes evoFlash{0%{filter:brightness(1)}50%{filter:brightness(6) saturate(0)}100%{filter:brightness(1)}}@keyframes evoSpin{0%{transform:scale(1) rotate(0)}100%{transform:scale(1.08) rotate(360deg)}}`), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#a5b4fc",
-      fontSize: "clamp(8px,1.6vw,13px)"
+      fontSize: F(15)
     }
   }, phase < 2 ? "⭐ Entwicklung..." : "✨ Entwicklung abgeschlossen!"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -12015,17 +11898,18 @@ function EvolveScreen({
   })), phase === 2 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     style: {
       color: MONS[toKey].color,
-      fontSize: "clamp(9px,1.9vw,15px)",
+      fontSize: F(17),
       textShadow: `0 0 14px ${MONS[toKey].color}`
     }
   }, MONS[fromKey].name, " → ", MONS[toKey].name, "!"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#7dd3fc",
-      fontSize: "clamp(5px,1vw,8px)",
+      fontSize: F(11),
       lineHeight: 1.8
     }
   }, MONS[toKey].type, " · HP", MONS[toKey].maxHp, " ATK", MONS[toKey].atk, " DEF", MONS[toKey].def), /*#__PURE__*/React.createElement("button", {
     onClick: onDone,
+    "data-primary": "",
     style: {
       ...G("#041a0c", "#4ade80"),
       marginTop: 6
@@ -12051,7 +11935,8 @@ function ParoleScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "radial-gradient(ellipse at 50% 55%,#062040,#020c18)",
       gap: 14,
       padding: 22,
@@ -12064,7 +11949,7 @@ function ParoleScreen({
   }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(6px,1.3vw,10px)",
+      fontSize: F(13),
       lineHeight: 1.9,
       maxWidth: 400
     }
@@ -12079,7 +11964,7 @@ function ParoleScreen({
       border: "2px solid #1e5a8a",
       color: "#e0f2fe",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(9px,1.8vw,14px)",
+      fontSize: 16,
       padding: "10px 16px",
       outline: "none",
       width: 220,
@@ -12090,7 +11975,7 @@ function ParoleScreen({
   }), err && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#f87171",
-      fontSize: "clamp(5px,.9vw,7px)"
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, err), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -12099,10 +11984,12 @@ function ParoleScreen({
     }
   }, /*#__PURE__*/React.createElement("button", {
     onClick: go,
+    "data-primary": "",
     style: G("#041a0c", "#4ade80")
   }, "▶ Bestätigen"), /*#__PURE__*/React.createElement("button", {
     onClick: onCancel,
-    style: G("#0a0a14", "#475569")
+    "data-back": "",
+    style: G("#0a0a14", "#94a3b8")
   }, "← Zurück")));
 }
 
@@ -13419,10 +13306,18 @@ function AquariumMon() {
       width: "100%",
       height: "100dvh",
       overflow: "hidden",
+      // Karten füllen den ganzen Bildschirm, alles andere bleibt neben Kamera-Aussparung und Gestenleiste
+      padding: ["overworld", "city", "underwater"].includes(scr) ? 0 : `${safe("top", 0)} ${safe("right", 0)} ${safe("bottom", 0)} ${safe("left", 0)}`,
       fontFamily: "'Press Start 2P',monospace",
+      lineHeight: 1.4,
       background: "#020c18"
     }
-  }, /*#__PURE__*/React.createElement("style", null, `@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0e4a7a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}`), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
+  }, /*#__PURE__*/React.createElement("style", null, `@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
+html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde047;outline-offset:2px}
+.amon-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;max-width:640px}.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-height:600px){.amon-type{display:none}}
+@media (max-width:560px){.amon-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-height:480px) and (min-width:561px){.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(4,minmax(0,1fr))}}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0e4a7a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}`), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
     onNewGame: startNew,
     onLoad: loadGame,
     savedName: savedName
@@ -13529,6 +13424,7 @@ function AquariumMon() {
     onJuke: k => setPlayer(p => p && !(p.jukebox || []).includes(k) ? { ...p, jukebox: [...(p.jukebox || []), k] } : p),
     here: curCity ? curCity.id : null,
     onVolume: v => setPlayer(p => p ? { ...p, volume: v } : p),
+    onFast: f => setPlayer(p => p ? { ...p, battleFast: f } : p),
     onAdvent: openAdvent,
     onNick: renameMon,
     onQuiz: answerQuiz,
@@ -13548,15 +13444,18 @@ function AquariumMon() {
   }), toast && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
-      top: "calc(env(safe-area-inset-top, 0px) + 10px)",
-      left: "50%",
-      transform: "translateX(-50%)",
+      // Karte: unter der Anzeige. Sonst unten, damit Kopfzeile und Reiter frei bleiben
+      ...(["overworld", "city", "underwater"].includes(scr) && !showMenu && !showShop ? { top: safe("top", 104) } : { bottom: safe("bottom", 14) }),
+      left: 0,
+      right: 0,
+      margin: "0 auto",
+      width: "fit-content",
       zIndex: 300,
       background: "rgba(2,12,24,.95)",
       border: "1px solid #a78bfa",
       color: "#ddd6fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
+      ...TXT(15),
+      pointerEvents: "none",
       padding: "8px 14px",
       borderRadius: 6,
       whiteSpace: "normal",
@@ -13571,6 +13470,8 @@ function AquariumMon() {
     onDone: transDone
   }));
 }
+SETTINGS.load();
+INPUT.init();
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(AquariumMon));
 }catch(e){var el=document.getElementById('err');el.style.display='flex';el.textContent='Fehler beim Start: '+e.message;}
 </script>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Spielt die wichtigsten Abläufe in einem echten Browser durch:
-// neues Spiel, alter Spielstand, Kampf und Angeln. Alle laufen gleichzeitig.
+// neues Spiel, alter Spielstand, Kampf, Angeln, Tastatur, Gamepad und Touch. Alle laufen gleichzeitig.
 // Aufruf: node tests/browser.mjs [ordner-für-screenshots]
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -26,11 +26,14 @@ const mount = "ReactDOM.createRoot(document.getElementById('root')).render(React
 assert.equal(html.split(mount).length, 2, "Startzeile der App nicht gefunden");
 const benchFile = join(root, ".test-bench.html");
 writeFileSync(benchFile, html.replace(mount, () =>
-  "window.T = { BattleScreen, FishingScreen, CityInterior, CITIES, mkMon, show: (C, p) => ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(C, p)) };"));
+  "window.T = { INPUT, BattleScreen, FishingScreen, CityInterior, CITIES, mkMon, show: (C, p) => ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(C, p)) };"));
 
 const game = pathToFileURL(join(root, "index.html")).href, bench = pathToFileURL(benchFile).href;
 const readSave = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("aquamon_save")));
 const waitSave = (page) => page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("aquamon_save") || "null"); return s && s.dailyLast; });
+
+// Punkt auf der Minikarte: waagerechte Position der Figur in Prozent
+const dotX = (page) => page.evaluate(() => parseFloat([...document.querySelectorAll("div")].find((d) => d.style.left.endsWith("%") && d.style.top.endsWith("%")).style.left));
 
 const flows = {
   async "neues Spiel bis zur Oberwelt"(page) {
@@ -69,8 +72,8 @@ const flows = {
     assert.deepEqual(s.landmarks, ["konstanz:imperia"]);
     await menu.click();
     await page.getByText("Altstand").first().waitFor();
-    // Der Datenschutzhinweis steht unten im Erfolge-Reiter
-    await page.getByRole("button", { name: "🏅" }).first().click();
+    // Der Datenschutzhinweis steht unten in den Optionen
+    await page.getByRole("tab", { name: "Optionen" }).click();
     const link = page.getByRole("link", { name: "Datenschutz" });
     await link.scrollIntoViewIfNeeded();
     assert.match(await link.getAttribute("href"), /\/datenschutz\.html$/);
@@ -119,6 +122,93 @@ const flows = {
     assert.ok(key && size > 0);
     assert.equal(perfect, true);
   },
+  async "nur Tastatur: neues Spiel, laufen, Menü, Schriftgröße"(page) {
+    await page.goto(game);
+    const key = async (k, n = 1) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await page.waitForTimeout(60); } };
+    await page.getByRole("button", { name: /NEUES SPIEL/ }).waitFor();
+    await key("Enter");
+    await page.locator("input").waitFor();
+    await page.keyboard.type("Wasd");
+    await key("Enter");
+    const pick = page.getByRole("button", { name: /Barschi/ });
+    for (let i = 0; i < 60 && !(await pick.count()); i++) await key("Enter");
+    await key("ArrowRight", 2);
+    await key("Enter");
+    await key("ArrowDown");
+    await key("Enter");
+    const menu = page.getByRole("button", { name: /MENÜ/ });
+    for (let i = 0; i < 60 && !(await menu.count()); i++) await key("Enter");
+    await waitSave(page);
+    assert.equal((await readSave(page)).name, "Wasd");
+    await page.waitForTimeout(400);
+    const x = await dotX(page);
+    await page.keyboard.down("d"); await page.waitForTimeout(500); await page.keyboard.up("d");
+    assert.ok((await dotX(page)) > x, "Figur läuft nicht nach rechts");
+    await key("Escape");
+    const opts = page.getByRole("tab", { name: "Optionen" });
+    await opts.waitFor();
+    for (let i = 0; i < 12 && (await opts.getAttribute("aria-selected")) !== "true"; i++) {
+      await key("ArrowRight");
+      if (await page.evaluate(() => document.activeElement.textContent.includes("Optionen"))) await key("Enter");
+      else if (i === 1) await key("ArrowDown");
+    }
+    assert.equal(await opts.getAttribute("aria-selected"), "true");
+    const still = await dotX(page); // im Menü darf die Figur nicht laufen
+    await key("ArrowDown"); await key("ArrowDown");
+    assert.equal(await dotX(page), still);
+    await page.getByRole("button", { name: "Sehr groß" }).click();
+    await page.reload();
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ts")), "1.4");
+  },
+  async "Gamepad: laufen, Menü öffnen, Reiter wechseln, zurück"(page) {
+    await page.addInitScript(() => {
+      window.pad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+      navigator.getGamepads = () => [window.pad];
+    });
+    const press = async (i) => { for (const v of [true, false]) { await page.evaluate(([i, v]) => { pad.buttons[i].pressed = v; }, [i, v]); await page.waitForTimeout(90); } };
+    await page.goto(game);
+    await page.evaluate(() => localStorage.setItem("aquamon_save", JSON.stringify({ name: "Pad", gender: "m", caught: ["karpfi"], team: [{ key: "karpfi", name: "Karpfi", type: "Wasser", color: "#38bdf8", hp: 40, maxHp: 45, atk: 12, def: 15, spd: 8, moves: ["Schwanzflosse"] }] })));
+    await page.reload();
+    await page.getByRole("button", { name: /LADEN/ }).waitFor();
+    await press(0); // A lädt den Spielstand
+    await page.getByRole("button", { name: /MENÜ/ }).waitFor();
+    await page.waitForTimeout(700);
+    const x = await dotX(page);
+    await page.evaluate(() => { pad.axes[0] = 1; }); await page.waitForTimeout(500); await page.evaluate(() => { pad.axes[0] = 0; });
+    assert.ok((await dotX(page)) > x, "Figur läuft nicht mit dem Stick");
+    await press(9); // Start
+    await page.getByRole("tab", { name: "Team" }).waitFor();
+    await press(5); // RB
+    assert.equal(await page.getByRole("tab", { name: "Tasche" }).getAttribute("aria-selected"), "true");
+    await press(1); // B
+    assert.equal(await page.getByRole("tab").count(), 0);
+  },
+  "Handy: Steuerkreuz, Drehen, nichts ragt hinaus": Object.assign(async (page) => {
+    await page.goto(bench);
+    await page.evaluate(() => { T.INPUT.init(); T.show(T.CityInterior, { city: T.CITIES[0], player: { team: [T.mkMon("karpfi")], landmarks: [], items: {}, gender: "w" }, beaten: false,
+      onArena() {}, onCenter() {}, onFish() {}, onExit() {}, onMenu() {}, onSeestern() {}, onLandmark() {}, onTree() {} }); });
+    const pad = page.getByRole("group", { name: "Steuerkreuz" });
+    await pad.waitFor();
+    const send = (type, dx) => pad.evaluate((el, [type, dx]) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "touch", pointerId: 7, pressure: .5, buttons: 1, clientX: r.left + r.width / 2 + dx, clientY: r.top + r.height / 2 })); }, [type, dx]);
+    await send("pointerdown", 45);
+    assert.deepEqual(await page.evaluate(() => T.INPUT.move()), { x: 1, y: 0 });
+    await send("pointermove", -45); // ohne Absetzen in die Gegenrichtung
+    assert.deepEqual(await page.evaluate(() => T.INPUT.move()), { x: -1, y: 0 });
+    await send("pointerup", -45);
+    assert.deepEqual(await page.evaluate(() => T.INPUT.move()), { x: 0, y: 0 });
+    for (const [width, height] of [[390, 844], [844, 390], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(200);
+      const bad = await page.evaluate(() => {
+        const c = document.querySelector("canvas"), dpr = Math.min(2, devicePixelRatio), out = [];
+        if (Math.abs(c.width - innerWidth * dpr) > 2 || Math.abs(c.height - innerHeight * dpr) > 2) out.push(`Karte ${c.width}x${c.height}`);
+        const box = (s) => document.querySelector(s).getBoundingClientRect(), a = box("[data-pad]"), m = box("[data-menu]");
+        if (a.left < 0 || a.bottom > innerHeight || m.right > innerWidth || m.height < 40) out.push("Bedienelemente");
+        return out;
+      });
+      assert.deepEqual(bad, [], `${width}x${height}`);
+    }
+  }, { phone: true }),
   async "Konstanz mit Karpfi-Brunnen wird gezeichnet"(page) {
     await page.goto(bench);
     await page.evaluate(() => T.show(T.CityInterior, { city: T.CITIES[0], player: { team: [T.mkMon("karpfi")], landmarks: [], items: {}, gender: "w" }, beaten: [],
@@ -133,7 +223,7 @@ const browser = await chromium.launch();
 let failed = 0;
 try {
   await Promise.all(Object.entries(flows).map(async ([name, flow], i) => {
-    const page = await (await browser.newContext({ viewport: { width: 900, height: 600 } })).newPage();
+    const page = await (await browser.newContext(flow.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 900, height: 600 } })).newPage();
     page.setDefaultTimeout(15000);
     const errors = [], external = [];
     page.on("pageerror", (e) => errors.push(e.message));

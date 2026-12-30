@@ -34,6 +34,7 @@ function DialogueScreen({
   };
   return /*#__PURE__*/React.createElement("div", {
     onClick: click,
+    "data-primary": "",
     style: {
       width: "100%",
       height: "100%",
@@ -61,8 +62,8 @@ function DialogueScreen({
     }
   }, ico), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#1e4a7a",
-      fontSize: "clamp(5px,.8vw,7px)"
+      color: "#8fa8c4",
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, "[", state.idx + 1, "/", state.events.length, "]")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -76,15 +77,16 @@ function DialogueScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(6px,1.2vw,10px)",
+      fontSize: F(13),
       marginBottom: "10px"
     }
   }, spkRaw === "PLAYER" ? playerGender === "f" ? "👧" : "👦" : ico, " ", spk), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#e0f2fe",
-      fontSize: "clamp(7px,1.3vw,11px)",
-      lineHeight: 2,
-      minHeight: "44px"
+      fontFamily: TXT_FONT,
+      fontSize: F(18),
+      lineHeight: 1.55,
+      minHeight: "5em"
     }
   }, shown, !done && /*#__PURE__*/React.createElement("span", {
     style: {
@@ -93,7 +95,7 @@ function DialogueScreen({
   }, "|")), /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "right",
-      fontSize: "clamp(5px,.8vw,8px)",
+      fontSize: F(11),
       color: "#38bdf8",
       marginTop: "8px",
       opacity: done ? 1 : 0

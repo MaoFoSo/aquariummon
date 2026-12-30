@@ -26,8 +26,8 @@ function ShellGame({ player, onDig }) {
   const left = SHELL_DIGS - picks.length;
   const last = picks.length ? SHELL_PRIZE[field[picks[picks.length - 1]]] : null;
   return E("div", { style: { width: "100%", maxWidth: 360, padding: 8, marginBottom: 8, background: "#1a1408", border: "1px solid #d9a85a66", borderRadius: 5 } },
-    E("div", { style: { color: "#fcd34d", fontSize: "clamp(5px,.95vw,8px)", marginBottom: 4 } }, "🐚 Muschelsuche am Ufer"),
-    E("div", { style: { color: "#94a3b8", fontSize: "clamp(3.5px,.65vw,6px)", lineHeight: 1.8, marginBottom: 6 } },
+    E("div", { style: { color: "#fcd34d", fontSize: F(11), marginBottom: 4 } }, "🐚 Muschelsuche am Ufer"),
+    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
       left > 0 ? "Grab " + left + "× in den Sand – irgendwo steckt eine Seeperle!" : "Für heute ist alles umgegraben. Morgen spült der See Neues an.",
       last ? " Zuletzt: " + last.txt + "." : ""),
     E("div", { style: { display: "grid", gridTemplateColumns: "repeat(9, 1fr)", gap: 4 } },
@@ -36,7 +36,7 @@ function ShellGame({ player, onDig }) {
         const can = !open && left > 0;
         return E("button", { key: i, disabled: !can, onClick: () => can && onDig && onDig(i), title: open ? SHELL_PRIZE[f].txt : "Sandhügel", style: { height: 30, padding: 0, background: open ? "#2a2010" : "#3b2f14", border: "1px solid " + (open ? "#78716c" : "#d9a85a"), borderRadius: 4, fontSize: 15, cursor: can ? "pointer" : "default", opacity: !open && !can ? .45 : 1 } }, open ? SHELL_PRIZE[f].ico : "🟫");
       })),
-    E("div", { style: { color: "#64748b", fontSize: "clamp(3.5px,.6vw,6px)", marginTop: 5 } }, "Gefunden insgesamt: ", player.shellTotal || 0, " Muscheln & Perlen"));
+    E("div", { style: { color: "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), marginTop: 5 } }, "Gefunden insgesamt: ", player.shellTotal || 0, " Muscheln & Perlen"));
 }
 function SkipGame({ player, onThrow }) {
   const E = React.createElement;
@@ -62,15 +62,15 @@ function SkipGame({ player, onThrow }) {
     setRes(n);
     onThrow && onThrow(n);
   };
-  const txt = { fontSize: "clamp(3.5px,.6vw,6px)", lineHeight: 1.8 };
+  const txt = { fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8 };
   return E("div", { style: { padding: 8, marginBottom: 8, background: "#0a1a2a", border: "1px solid #94a3b866", borderRadius: 5 } },
-    E("div", { style: { color: "#cbd5e1", fontSize: "clamp(5px,.9vw,8px)", marginBottom: 5 } }, "🪨 Steine flitschen", " · Bester Wurf: ", player.skipBest || 0, " Sprünge"),
+    E("div", { style: { color: "#cbd5e1", fontSize: F(11), marginBottom: 5 } }, "🪨 Steine flitschen", " · Bester Wurf: ", player.skipBest || 0, " Sprünge"),
     E("div", { style: { position: "relative", height: 12, background: "#0e2a4a", borderRadius: 3, overflow: "hidden", marginBottom: 6 } },
       E("div", { style: { position: "absolute", left: "38%", width: "24%", top: 0, bottom: 0, background: "#16a34a66" } }),
       E("div", { style: { position: "absolute", left: "47%", width: "6%", top: 0, bottom: 0, background: "#4ade80aa" } }),
       E("div", { style: { position: "absolute", left: `calc(${(res === null ? pos : posRef.current) * 100}% - 2px)`, width: 4, top: 0, bottom: 0, background: "#fbbf24" } })),
-    res !== null && E("div", { style: { color: "#7dd3fc", fontSize: "clamp(6px,1.1vw,10px)", letterSpacing: 2, marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden" } }, "🪨", "〰".repeat(res) || "💦", res ? "" : " plumps"),
-    E("button", { onClick: doThrow, style: { ...G("#020c18", "#cbd5e1"), fontSize: "clamp(4px,.8vw,7px)", padding: "6px 10px" } }, res === null ? "🪨 WERFEN!" : "↺ Neuer Stein"),
+    res !== null && E("div", { style: { color: "#7dd3fc", fontSize: F(13), letterSpacing: 2, marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden" } }, "🪨", "〰".repeat(res) || "💦", res ? "" : " plumps"),
+    E("button", { onClick: doThrow, style: { ...G("#020c18", "#cbd5e1"), fontSize: F(10), padding: "6px 10px" } }, res === null ? "🪨 WERFEN!" : "↺ Neuer Stein"),
     E("div", { style: { color: "#94a3b8", ...txt, marginTop: 5 } },
       res !== null ? (res === 0 ? "Plumps – versunken! " : res + (res === 1 ? " Sprung! " : " Sprünge! ")) : "",
       left > 0 ? "Belohnte Würfe heute: " + left + " (je Sprung 💰" + SKIP_PERLEN + ")" : "Für heute gibt es keine Perlen mehr – üben geht immer!",

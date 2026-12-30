@@ -36,15 +36,17 @@ function CharacterScreen({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
+      overflowY: "auto",
       background: "radial-gradient(ellipse at 50% 70%,#062040,#020c18)",
+      textAlign: "center",
       padding: 20,
       gap: 14
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(9px,2vw,16px)",
+      fontSize: F(17),
       textShadow: "0 0 20px #0284c7",
       marginBottom: 4
     }
@@ -58,6 +60,8 @@ function CharacterScreen({
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
+      flexWrap: "wrap",
+      justifyContent: "center",
       gap: 8
     }
   }, ["m", "f"].map(g => /*#__PURE__*/React.createElement("button", {
@@ -69,9 +73,9 @@ function CharacterScreen({
     style: {
       background: gender === g ? "#062040" : "#020c18",
       border: `2px solid ${gender === g ? g === "f" ? "#f472b6" : "#38bdf8" : "#1e3a5a"}`,
-      color: gender === g ? g === "f" ? "#f9a8d4" : "#38bdf8" : "#334155",
+      color: gender === g ? g === "f" ? "#f9a8d4" : "#38bdf8" : "#8fa1b8",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(6px,1.1vw,9px)",
+      fontSize: F(12),
       padding: "8px 14px",
       cursor: "pointer",
       borderRadius: 4
@@ -85,8 +89,8 @@ function CharacterScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#475569",
-      fontSize: "clamp(5px,.9vw,8px)"
+      color: "#94a3b8",
+      fontSize: F(11)
     }
   }, "DEIN NAME (max 12 Zeichen)"), /*#__PURE__*/React.createElement("input", {
     value: name,
@@ -100,17 +104,24 @@ function CharacterScreen({
       border: "2px solid #1e5a8a",
       color: "#e0f2fe",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(9px,1.8vw,14px)",
+      fontSize: 16,
       padding: "10px 16px",
       outline: "none",
       width: 220,
       textAlign: "center",
       borderRadius: 2
     }
-  }), err && /*#__PURE__*/React.createElement("div", {
+  }), React.createElement("button", {
+    onClick: () => {
+      AUDIO.sfx("click");
+      setErr("");
+      setName(n => { const l = ["Marina", "Finn", "Nele", "Jonas", "Mila", "Luca", "Ronja", "Till"].filter(x => x !== n); return l[Math.floor(Math.random() * l.length)]; });
+    },
+    style: { ...TXT(14), background: "none", border: "1px solid #24425f", borderRadius: 6, color: "#a3b8cc", padding: "6px 14px" }
+  }, "🎲 Name vorschlagen"), err && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#f87171",
-      fontSize: "clamp(5px,.8vw,7px)"
+      fontFamily: TXT_FONT, fontSize: F(13)
     }
   }, err)), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
@@ -118,16 +129,18 @@ function CharacterScreen({
       AUDIO.sfx("click");
       submit();
     },
+    "data-primary": "",
     style: {
       background: "#062040",
       border: "2px solid #38bdf8",
       color: "#38bdf8",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(8px,1.4vw,11px)",
+      fontSize: F(13),
       padding: "12px 28px",
       cursor: "pointer",
       boxShadow: "0 0 20px #0284c750",
-      marginTop: 4
+      marginTop: 4,
+      flex: "0 0 auto"
     }
   }, "▶ ABENTEUER STARTEN"));
 }

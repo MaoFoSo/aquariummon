@@ -6,16 +6,18 @@ function StarterScreen({
 }) {
   const starters = ["karpfi", "barschi", "forellius"];
   const [sel, setSel] = useState(null);
+  useAutoFocus();
   return /*#__PURE__*/React.createElement("div", {
+    "data-scroll": "",
     style: {
       width: "100%",
       height: "100%",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "safe center",
       background: "radial-gradient(ellipse at 50% 60%,#062040,#020c18)",
-      padding: 18,
+      padding: 14,
       gap: 12,
       overflowY: "auto"
     }
@@ -27,7 +29,7 @@ function StarterScreen({
   }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#38bdf8",
-      fontSize: "clamp(7px,1.4vw,11px)",
+      fontSize: F(13),
       textAlign: "center",
       lineHeight: 1.9,
       maxWidth: 420
@@ -53,7 +55,7 @@ function StarterScreen({
         border: `2px solid ${on ? mon.color : "#1e3a5a"}`,
         borderRadius: 8,
         padding: "10px 8px",
-        width: 104,
+        width: F(112),
         cursor: "pointer",
         display: "flex",
         flexDirection: "column",
@@ -72,12 +74,12 @@ function StarterScreen({
     })), /*#__PURE__*/React.createElement("div", {
       style: {
         color: mon.color,
-        fontSize: "clamp(6px,1.1vw,9px)"
+        fontSize: F(12)
       }
     }, mon.name), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#64748b",
-        fontSize: "clamp(4px,.7vw,6px)",
+        color: "#a3b3c7",
+        fontFamily: TXT_FONT, fontSize: F(13),
         lineHeight: 1.5,
         textAlign: "center"
       }
@@ -90,12 +92,13 @@ function StarterScreen({
       }
     },
     disabled: !sel,
+    "data-primary": "",
     style: {
       background: "#062040",
       border: `2px solid ${sel ? "#4ade80" : "#1e3a5a"}`,
-      color: sel ? "#4ade80" : "#334155",
+      color: sel ? "#4ade80" : "#8fa1b8",
       fontFamily: "'Press Start 2P',monospace",
-      fontSize: "clamp(8px,1.4vw,11px)",
+      fontSize: F(13),
       padding: "12px 26px",
       cursor: sel ? "pointer" : "default",
       marginTop: 4,

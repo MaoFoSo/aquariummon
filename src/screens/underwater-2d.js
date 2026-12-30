@@ -295,7 +295,7 @@ function UnderwaterScreen2D({
     ...UW_POS.pos
   });
   const facingRef = useRef(UW_POS.facing);
-  const keysRef = useRef({});
+  useWalker();
   const stepRef = useRef(0);
   const lastTRef = useRef({
     x: Math.floor(UW_POS.pos.x / UTS),
@@ -313,69 +313,23 @@ function UnderwaterScreen2D({
     msgTRef.current = setTimeout(() => setMsg(""), ms);
   }
   useEffect(() => {
-    const dn = e => {
-      keysRef.current[e.key] = true;
-      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key) && e.preventDefault();
-    };
-    const up = e => {
-      keysRef.current[e.key] = false;
-    };
-    window.addEventListener("keydown", dn);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", dn);
-      window.removeEventListener("keyup", up);
-    };
-  }, []);
-  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    let frame = 0;
+    const view = makeView(canvas), ctx = view.ctx, clock = makeClock();
     const SPEED = 1.8; // unter Wasser etwas langsamer
-    const loop = () => {
-      frame++;
-      const k = keysRef.current;
-      let dx = 0,
-        dy = 0;
-      if (!lockRef.current) {
-        if (k["ArrowLeft"] || k["a"] || k["A"]) {
-          dx = -SPEED;
-          facingRef.current = "left";
-        }
-        if (k["ArrowRight"] || k["d"] || k["D"]) {
-          dx = SPEED;
-          facingRef.current = "right";
-        }
-        if (k["ArrowUp"] || k["w"] || k["W"]) {
-          dy = -SPEED;
-          facingRef.current = "up";
-        }
-        if (k["ArrowDown"] || k["s"] || k["S"]) {
-          dy = SPEED;
-          facingRef.current = "down";
-        }
-        if (dx && dy) {
-          dx *= .707;
-          dy *= .707;
-        }
-      }
-      const moving = !!(dx || dy);
+    const loop = now => {
+      const { f, frame } = clock(now);
+      const dir = lockRef.current ? { x: 0, y: 0 } : INPUT.move();
+      facingRef.current = facingOf(dir, facingRef.current);
+      const moving = !!(dir.x || dir.y);
       if (moving) {
-        const nx = posRef.current.x + dx,
-          ny = posRef.current.y + dy;
-        const ok = [[nx - 9, ny - 5], [nx + 9, ny - 5], [nx - 9, ny + 9], [nx + 9, ny + 9]].every(([cx, cy]) => {
+        const next = walkStep(posRef.current, dir, SPEED * f, (cx, cy) => {
           const t2 = UW_MAP[Math.floor(cy / UTS)]?.[Math.floor(cx / UTS)];
           return t2 !== undefined && !U_SOLID.has(t2);
         });
-        if (ok) {
-          posRef.current = {
-            x: nx,
-            y: ny
-          };
+        if (next) {
+          const { x: nx, y: ny } = next;
+          posRef.current = next;
           UW_POS.pos = {
             ...posRef.current
           };
@@ -420,15 +374,14 @@ function UnderwaterScreen2D({
           }
         }
       }
-      const W = canvas.width,
-        H = canvas.height;
+      view.begin(UW_W * UTS, UW_H * UTS);
+      const { W, H } = view;
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, "#0b4a6b");
       bg.addColorStop(1, "#041d30");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
-      const camX = Math.max(0, Math.min(posRef.current.x - W / 2, Math.max(0, UW_W * UTS - W)));
-      const camY = Math.max(0, Math.min(posRef.current.y - H / 2, Math.max(0, UW_H * UTS - H)));
+      const [camX, camY] = view.cam(posRef.current);
       const sx = Math.floor(camX / UTS),
         sy = Math.floor(camY / UTS),
         ex = Math.ceil((camX + W) / UTS) + 1,
@@ -451,43 +404,11 @@ function UnderwaterScreen2D({
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      view.close();
+    };
   }, []);
-  const K = k => v => {
-    keysRef.current[k] = v;
-  };
-  const dBtn = (k, lbl) => /*#__PURE__*/React.createElement("button", {
-    onTouchStart: e => {
-      e.preventDefault();
-      K(k)(true);
-    },
-    onTouchEnd: e => {
-      e.preventDefault();
-      K(k)(false);
-    },
-    onMouseDown: () => K(k)(true),
-    onMouseUp: () => K(k)(false),
-    onMouseLeave: () => K(k)(false),
-    style: {
-      width: 46,
-      height: 46,
-      background: "rgba(2,20,36,.8)",
-      border: "1px solid #0e7490",
-      color: "#67e8f9",
-      fontSize: 20,
-      borderRadius: 8,
-      cursor: "pointer",
-      userSelect: "none",
-      WebkitUserSelect: "none",
-      WebkitTouchCallout: "none",
-      WebkitTapHighlightColor: "transparent",
-      touchAction: "none",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center"
-    }
-  }, lbl);
-  const found = (player.chests || []).length;
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
@@ -498,107 +419,21 @@ function UnderwaterScreen2D({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
+    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
-      height: "100%"
+      height: "100%",
+      touchAction: "none"
     }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 8,
-      left: 8,
-      background: "rgba(2,20,36,.85)",
-      border: "1px solid #0e7490",
-      padding: "5px 8px",
-      borderRadius: 4,
-      display: "flex",
-      gap: 4,
-      alignItems: "center"
-    }
-  }, player.team.map((m, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      filter: `drop-shadow(0 0 3px ${m.color})`,
-      opacity: m.hp > 0 ? 1 : .35
-    }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
-    monKey: m.key,
-    size: 20
-  }))), /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#67e8f9",
-      fontSize: "clamp(5px,.9vw,7px)",
-      marginLeft: 4
-    }
-  }, "🎁 ", found, "/", UW_CHESTS.length)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "calc(env(safe-area-inset-top, 0px) + 42px)",
-      left: "50%",
-      transform: "translateX(-50%)",
-      pointerEvents: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#a5f3fc",
-      fontSize: "clamp(9px,2vw,15px)",
-      letterSpacing: "3px",
-      textShadow: "0 2px 0 #082f49, 0 0 14px #06b6d4"
-    }
-  }, "UNTERWASSERWELT")), /*#__PURE__*/React.createElement("button", {
-    onClick: onMenu,
-    style: {
-      position: "absolute",
-      top: 8,
-      right: 8,
-      background: "rgba(2,20,36,.85)",
-      border: "1px solid #0e7490",
-      color: "#67e8f9",
-      fontSize: "clamp(5px,1vw,8px)",
-      fontFamily: "inherit",
-      padding: "5px 8px",
-      cursor: "pointer",
-      borderRadius: 4
-    }
-  }, "📋 MENÜ"), msg && /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: "38%",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(2,20,36,.93)",
-      border: "1px solid #0e7490",
-      padding: "8px 16px",
-      color: "#e0f2fe",
-      fontSize: "clamp(6px,1.2vw,10px)",
-      fontFamily: "'Press Start 2P',monospace",
-      whiteSpace: "nowrap",
-      borderRadius: 4
-    }
-  }, msg), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
-      left: 16,
-      display: "grid",
-      gridTemplateColumns: "46px 46px 46px",
-      gridTemplateRows: "46px 46px 46px",
-      gap: 3,
-      touchAction: "none",
-      WebkitUserSelect: "none",
-      userSelect: "none",
-      WebkitTouchCallout: "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", null), dBtn("ArrowUp", "↑"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowLeft", "←"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowRight", "→"), /*#__PURE__*/React.createElement("div", null), dBtn("ArrowDown", "↓"), /*#__PURE__*/React.createElement("div", null)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      bottom: 8,
-      right: 8,
-      color: "#155e75",
-      fontSize: "clamp(4px,.7vw,6px)",
-      textAlign: "right",
-      lineHeight: 1.8
-    }
-  }, "🌿 Seegras = Begegnung", /*#__PURE__*/React.createElement("br", null), "🎁 Truhen suchen", /*#__PURE__*/React.createElement("br", null), "▲ Licht = Auftauchen"));
+  }), React.createElement(HudBox, {
+    title: "UNTERWASSERWELT",
+    titleCol: "#a5f3fc",
+    team: player.team,
+    extra: "🎁 " + (player.chests || []).length + "/" + UW_CHESTS.length,
+    tone: "water"
+  }), React.createElement(MenuButton, { onMenu, tone: "water" }), React.createElement(MapMessage, { msg, tone: "water" }), React.createElement(TouchPad, { tone: "water" }), React.createElement(MapHints, {
+    lines: ["🌿 Seegras: Begegnung", "🎁 Truhen suchen", "▲ Licht: Auftauchen"],
+    tone: "water"
+  }));
 }

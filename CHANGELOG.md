@@ -10,6 +10,19 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v62 · 2026-12-30 · Steuerung und Bedienung
+
+**Version 0.62.** Das Spiel lässt sich jetzt auf Handy, Tablet und Computer gleich gut bedienen.
+
+- **Steuerkreuz:** Auf Touch-Geräten wechselst du die Richtung, ohne den Daumen abzusetzen. Du kannst auch den Finger auf die Karte halten, dann läuft die Figur dorthin.
+- **Tastatur und Gamepad:** Das ganze Spiel lässt sich ohne Maus spielen, auch Menüs, Kämpfe und Gespräche.
+- **Lesbare Schrift:** Alle Texte sind deutlich größer, Erklärungen stehen in einer klaren Schrift.
+- **Karten:** Städte, Oberwelt und Unterwasserwelt füllen jeden Bildschirm und passen sich beim Drehen an. Das Lauftempo ist auf allen Geräten gleich, und an Wänden gleitet die Figur entlang.
+- **Menü:** Alle Reiter sind beschriftet. Neu ist der Reiter **Optionen** mit Schriftgröße, Steuerkreuz, Kampftempo, Ton und Musikbox.
+- **Behoben:** Aquariummon in der 3D-Unterwasserwelt konnten als schwarze Kästen erscheinen.
+
+**So findest du es:** Menü → ⚙️ Optionen. Dort stehen auch alle Tasten und der Datenschutzhinweis.
+
 ## v61 · 2026-12-30 · Fundament für 2.0
 
 **Version 0.61.** Dieses Update räumt vor allem hinter den Kulissen auf und bereitet die großen Neuerungen bei Steuerung und Grafik vor. Ab jetzt zeigt das Spiel die Version als 0.61 an.
