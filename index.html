@@ -83,9 +83,11 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v58 · 2026-12-28 · NEU: Heimathafen – im 🗺️ Atlas eine Stadt mit gemeisterter Arena per 🏠 zum Heimathafen machen; die Fähre dorthin ist kostenlos. Neuer Erfolg „Heimathafen“.
    v59 · 2026-12-29 · NEU: Fang-Vorschau – am Angelplatz steht, welche Arten dort gerade beißen (inkl. Wetter- und Tageszeit-Gästen), markiert mit ✓ gefangen / 👁 gesichtet / ❓ unbekannt. Neuer Erfolg „Revierkenner“ für alle Arten einer Stadt.
    v60 · 2026-12-30 · NEU: Spielzeit-Uhr – die gesamte Spielzeit wird minutengenau gezählt (nur bei sichtbarem Spiel) und steht in der Reisebilanz; nach jeder Stunde am Stück erinnert ein freundlicher Pausen-Hinweis. Neuer Erfolg „Seeveteran“ für 10 Stunden.
+   v61 · 2026-12-30 · Version 0.61: Fundament für 2.0 – Quelltext in Modulen, automatische Tests; das Center heißt jetzt Seestation, im Hafen von Konstanz steht der Karpfi-Brunnen, Datenschutzhinweis im Menü unter 🏅.
 */
 try{
-const GAME_VERSION = "v60";
+const GAME_VERSION = "v61"; // laufende Nummer für Tag, Archivordner und Prüfungen
+const VERSION_LABEL = "0." + GAME_VERSION.slice(1); // so steht die Version im Spiel, z. B. 0.61
 const {
   useState,
   useEffect,
@@ -1322,7 +1324,7 @@ const ACHIEVEMENTS = [
   {id:"glueckspilz",ico:"✨",name:"Glückspilz",desc:"Fange ein schillerndes Aquariummon.",test:p=>(p.shinyCount||0)>=1},
   {id:"zeitreisender",ico:"⏰",name:"Zeitreisender",desc:"Fange alle 4 Tageszeit-Gäste (Haubi, Läufi, Zanderan, Welsio).",test:p=>Object.keys(TIME_GUESTS).reduce((a,ph)=>a.concat(TIME_GUESTS[ph]),[]).every(k=>(p.caught||[]).includes(k))},
   {id:"serienfaenger",ico:"🎯",name:"Serienfänger",desc:"Fange insgesamt 25 Aquariummon (Fangbuch im 📖 Seebuch).",test:p=>(p.catchTotal||0)>=25},
-  {id:"schnaeppchen",ico:"🏷️",name:"Schnäppchenjäger",desc:"Kaufe 10 Angebote des Tages im Aquariummon-Center.",test:p=>(p.dealCount||0)>=10},
+  {id:"schnaeppchen",ico:"🏷️",name:"Schnäppchenjäger",desc:"Kaufe 10 Angebote des Tages in der Seestation.",test:p=>(p.dealCount||0)>=10},
   {id:"sonntagskind",ico:"🌟",name:"Sonntagskind",desc:"Fange am Wochenende ein schillerndes Aquariummon.",test:p=>(p.weekendShiny||0)>=1},
   {id:"seebaer",ico:"⚓",name:"Seebär",desc:"Spiele an 7 verschiedenen Tagen (Reisebilanz im 🎒-Tab).",test:p=>(p.playDays||0)>=7},
   {id:"tuerchen",ico:"🎄",name:"Türchenöffner",desc:"Öffne 12 Türchen im Adventskalender (🎒-Tab, Dezember).",test:p=>(p.advent||[]).length>=12},
@@ -1336,7 +1338,7 @@ const ACHIEVEMENTS = [
   {id:"faehrgast",ico:"⛴️",name:"Fährgast",desc:"Reise 3-mal mit der Fähre (🗺️ Atlas).",test:p=>(p.ferryCount||0)>=3},
   {id:"trainingsfleiss",ico:"🏋️",name:"Trainingsfleiß",desc:"Trainiere deine Aquariummon 10-mal (TEAM-Tab).",test:p=>(p.trainTotal||0)>=10},
   {id:"musikfreund",ico:"🎶",name:"Musikfreund",desc:"Hör dir 5 verschiedene Stücke in der Musikbox an (Menü unten).",test:p=>(p.jukebox||[]).length>=5},
-  {id:"gluecksritter",ico:"🎡",name:"Glücksritter",desc:"Drehe 7-mal am Glücksrad im Aquariummon-Center.",test:p=>(p.wheelCount||0)>=7},
+  {id:"gluecksritter",ico:"🎡",name:"Glücksritter",desc:"Drehe 7-mal am Glücksrad in der Seestation.",test:p=>(p.wheelCount||0)>=7},
   {id:"chronist",ico:"📔",name:"Chronist",desc:"Sammle 20 Einträge im Abenteuer-Tagebuch.",test:p=>(p.journal||[]).length>=20},
   {id:"wunscherfueller",ico:"📌",name:"Wunscherfüller",desc:"Fange 3 Aquariummon von deiner Merkliste.",test:p=>(p.wishDone||0)>=3},
   {id:"sparfuchs",ico:"🏦",name:"Sparfuchs",desc:"Spare 500 Perlen im Perlen-Sparbuch an.",test:p=>(p.bankBest||0)>=500},
@@ -1344,7 +1346,7 @@ const ACHIEVEMENTS = [
   {id:"arenastammgast",ico:"🏟️",name:"Arena-Stammgast",desc:"Gewinne 5 Revanche-Kämpfe in den Arenen.",test:p=>(p.rematchCount||0)>=5},
   {id:"tagwerk",ico:"✅",name:"Fleißiges Tagwerk",desc:"Schließe den Tagesplan an 5 Tagen ab.",test:p=>(p.planCount||0)>=5},
   {id:"titeltraeger",ico:"🏷️",name:"Titelträger",desc:"Wähle einen Erfolg als Ehrentitel (🏅-Tab → 🏷️).",test:p=>!!p.title},
-  {id:"picknickfreund",ico:"🧺",name:"Picknickfreund",desc:"Benutze 5 Picknickkörbe (Aquariummon-Center).",test:p=>(p.picnicCount||0)>=5},
+  {id:"picknickfreund",ico:"🧺",name:"Picknickfreund",desc:"Benutze 5 Picknickkörbe (Seestation).",test:p=>(p.picnicCount||0)>=5},
   {id:"ruhigehand",ico:"🎯",name:"Ruhige Hand",desc:"Schaffe beim Angeln eine Fehlerfrei-Serie von 5.",test:p=>(p.fishStreakBest||0)>=5},
   {id:"kampferprobt",ico:"🥈",name:"Kampferprobt",desc:"Ein Aquariummon gewinnt 25 Kämpfe (🥈 im TEAM-Tab).",test:p=>[...(p.team||[]),...(p.box||[])].some(m=>(m.wins||0)>=25)},
   {id:"prositneujahr",ico:"🎆",name:"Prosit Neujahr",desc:"Hole dir zum Jahreswechsel (31.12.–2.1.) das Neujahrsgeschenk ab.",test:p=>(p.nyYear||0)>0},
@@ -1646,7 +1648,7 @@ function planItems(p) {
     ["❓", "Seequiz beantworten", p.quizDay === t, "🎒-Tab"],
     ["🪨", "Steine flitschen (3 Würfe)", skipLeft(p) <= 0, "🎒-Tab"],
     ["🐚", "Muschelsuche (3 Grabungen)", shellPicks(p).length >= SHELL_DIGS, "🎒-Tab"],
-    ["🎡", "Glücksrad drehen", !wheelFree(p), "Aquariummon-Center"]
+    ["🎡", "Glücksrad drehen", !wheelFree(p), "Seestation"]
   ];
   const extra = [["📜", "Tagesauftrag: " + MONS[questTarget(t)].name + " fangen", p.questDone === t, "Fundort im Seebuch"]];
   const st = adventState();
@@ -1930,6 +1932,91 @@ async function deleteSave() {
     localStorage.removeItem("aquamon_save");
   } catch {}
 }
+/* Ergänzt fehlende Felder in älteren Spielständen. Verändert nichts, was schon da ist.
+   Neue Spielstand-Felder hier mit Standardwert eintragen. */
+function migrateSave(s) {
+  // backfill new fields for old saves (Box, Level/XP)
+  const fix = m => ({
+    level: 1,
+    xp: 0,
+    ...m,
+    maxHp: m.maxHp || scaleStat(MONS[m.key]?.maxHp || 40, m.level || 1)
+  });
+  const merged = {
+    seen: s.caught ? [...s.caught] : [],
+    baits: [],
+    waloxUnlocked: false,
+    waloxDefeated: false,
+    box: [],
+    musicOn: true,
+    sfxOn: true,
+    items: {
+      heiltrank: 3
+    },
+    perlen: 100,
+    chests: [],
+    achSeen: [],
+    landmarks: [],
+    dailyLast: "",
+    dailyStreak: 0,
+    dexRewards: [],
+    questDone: "",
+    questCount: 0,
+    shinyCount: 0,
+    catchTotal: 0,
+    catchLog: {},
+    fishRecords: {},
+    dealDay: "",
+    dealBought: 0,
+    dealCount: 0,
+    achClaimed: [],
+    weekendShiny: 0,
+    playDays: 0,
+    advent: [],
+    quizDay: "",
+    quizPick: -1,
+    quizCount: 0,
+    moonCatch: 0,
+    bottles: [],
+    skipDay: "",
+    skipThrows: 0,
+    skipBest: 0,
+    treeDay: "",
+    treeCities: [],
+    wheelDay: "",
+    wheelCount: 0,
+    journal: [],
+    wishList: [],
+    wishDone: 0,
+    bank: 0,
+    bankDay: "",
+    bankInterest: 0,
+    bankBest: 0,
+    shellDay: "",
+    shellPicks: [],
+    shellTotal: 0,
+    arenaWins: {},
+    rematchDay: {},
+    rematchCount: 0,
+    planDay: "",
+    planCount: 0,
+    title: "",
+    picnicCount: 0,
+    fishStreak: 0,
+    fishStreakBest: 0,
+    nyYear: 0,
+    homeCity: "",
+    playMinutes: 0,
+    ...s
+  };
+  merged.items = {
+    ...(merged.items || {})
+  };
+  if ((merged.baits || []).includes("insekt")) merged.items.tauchmaske = 1; // Tauchmaske für bestehende Stände
+  merged.team = (merged.team || []).map(fix);
+  merged.box = (merged.box || []).map(fix);
+  return merged;
+}
 
 /* ═══════════════════════════════════════════════════ MAP ENGINE ═══ */
 const MAP_W = 58,
@@ -2050,7 +2137,7 @@ const SOLID = new Set([T_TREE, T_HOUSE, T_WATER, K_WALL, K_LAND, K_ROCK]);
 
 /* ═══ STADTPLÄNE (an echten Grundrissen orientiert) ═══ */
 const CITY_PLANS = {
-  // KONSTANZ — Hafen im Osten, Imperia auf der Mole, Münster & Konzil in der Altstadt
+  // KONSTANZ — Hafen im Osten, Karpfi-Brunnen auf der Mole, Münster & Konzil in der Altstadt
   konstanz: {
     plan: ["####################", "#..,,,,,,,,,,,,,,~~#", "#.LLL,,,,,,,,,LL,~~#", "#.LLL,,,,,,,,,LL,~~#", "#..A.,,,,,,,,,,,,b~#", "#,,,,,,,,,,,,,,,,bL#", "#,,,,,,,,,,,,,,,,bP#", "#,HH,,,,,,,,,HHH,~~#", "#,HH,,,,,,,,,HHH,~~#", "#,,C,,,,,,,,,,S,,~~#", "#,,,,,,,,,,,,,,,,,~#", "#.ff,,,,,,,,,,,ff,.#", "#.....,,,,,,,,.....#", "#.........X........#", "####################"],
     marks: [{
@@ -2072,8 +2159,8 @@ const CITY_PLANS = {
       y: 5,
       w: 1,
       h: 1,
-      kind: "imperia",
-      label: "Imperia"
+      kind: "imperia", // alte interne ID, steht so in Spielständen – nicht umbenennen
+      label: "Karpfi-Brunnen"
     }],
     lamps: [[6, 5], [13, 5], [6, 10], [13, 10]]
   },
@@ -2198,7 +2285,7 @@ const LANDMARKS_TOTAL = LANDMARK_IDS.length;
 const LANDMARK_FACTS = {
   "konstanz:muenster": "Das Konstanzer Münster prägt die Altstadt seit dem Mittelalter – sein neugotischer Turmhelm stammt aus dem 19. Jahrhundert.",
   "konstanz:konzil": "Im Konzilgebäude am Hafen soll 1417 der Papst gewählt worden sein – zur Zeit des Konstanzer Konzils (1414–1418).",
-  "konstanz:imperia": "Die Imperia ist rund 9 Meter hoch und dreht sich langsam um die eigene Achse – seit 1993 grüßt sie im Hafen.",
+  "konstanz:imperia": "Den Karpfi-Brunnen gibt es nur im Spiel. Echt ist aber: In Konstanz fließt der Rhein aus dem Obersee weiter in den Untersee.",
   "ueberling:muenster": "Das Münster St. Nikolaus ist eine spätgotische Kirche – berühmt für ihren riesigen Holzaltar.",
   "fhafen:zeppelin": "Das Luftschiff-Museum erzählt die Geschichte der großen Luftschiffe, die einst in Friedrichshafen gebaut wurden.",
   "fhafen:moleturm": "Der Moleturm wacht über die Hafeneinfahrt von Friedrichshafen und zeigt Schiffen den Weg.",
@@ -2278,9 +2365,14 @@ function drawCityTile(ctx, t, px, py, S, fr, gx = 0, gy = 0) {
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(px + 1, py + S * .28, S - 2, 2);
     const pulse = .55 + Math.sin(fr * .06) * .3;
-    ctx.fillStyle = `rgba(239,68,68,${pulse})`;
-    ctx.fillRect(px + S * .42, py + S * .4, S * .16, S * .45);
-    ctx.fillRect(px + S * .28, py + S * .53, S * .44, S * .16);
+    // Anker als Zeichen der Seestation (bewusst kein rotes Kreuz: geschütztes Zeichen)
+    ctx.fillStyle = `rgba(3,105,161,${pulse + .15})`;
+    ctx.fillRect(px + S * .41, py + S * .36, S * .18, S * .1);
+    ctx.fillRect(px + S * .46, py + S * .46, S * .08, S * .42);
+    ctx.fillRect(px + S * .34, py + S * .5, S * .32, S * .07);
+    ctx.fillRect(px + S * .28, py + S * .8, S * .44, S * .08);
+    ctx.fillRect(px + S * .22, py + S * .68, S * .08, S * .14);
+    ctx.fillRect(px + S * .7, py + S * .68, S * .08, S * .14);
   } else if (t === K_EXIT) {
     drawTile(ctx, T_PATH, px, py, S, fr, gx, gy);
     ctx.fillStyle = "rgba(253,224,71,.25)";
@@ -2431,30 +2523,31 @@ function drawLandmark(ctx, kind, x, y, w, h, fr) {
     ctx.fillStyle = "#e5e7eb";
     ctx.fillRect(x + W * .44, y + H * .7, W * .12, H * .3);
   } else if (kind === "imperia") {
-    // Imperia-Statue auf dem Sockel
+    // Karpfi-Brunnen (eigene Erfindung): goldener Fisch auf einem Becken, der Wasser speit
     ctx.fillStyle = "#57534e";
-    ctx.fillRect(x + W * .2, y + H * .7, W * .6, H * .3);
-    const rot = Math.sin(fr * .012) * 2;
-    ctx.save();
-    ctx.translate(cx, y + H * .7);
-    ctx.rotate(rot * Math.PI / 180);
-    ctx.fillStyle = "#d6d3d1";
-    ctx.beginPath();
-    ctx.moveTo(-W * .16, 0);
-    ctx.lineTo(-W * .07, -H * .42);
-    ctx.lineTo(W * .07, -H * .42);
-    ctx.lineTo(W * .16, 0);
-    ctx.fill();
-    ctx.fillStyle = "#e7e5e4";
-    ctx.beginPath();
-    ctx.arc(0, -H * .5, W * .1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#fbbf24";
-    ctx.fillRect(-W * .2, -H * .4, W * .12, H * .08);
-    ctx.fillRect(W * .08, -H * .4, W * .12, H * .08);
-    ctx.restore();
+    ctx.fillRect(x + W * .1, y + H * .74, W * .8, H * .26);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(x + W * .16, y + H * .72, W * .68, H * .08);
     ctx.fillStyle = "#a8a29e";
-    ctx.fillRect(x + W * .28, y + H * .66, W * .44, H * .06);
+    ctx.fillRect(x + W * .42, y + H * .46, W * .16, H * .28);
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.ellipse(cx, y + H * .32, W * .24, H * .16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + W * .3, y + H * .32);
+    ctx.lineTo(x + W * .08, y + H * .16);
+    ctx.lineTo(x + W * .08, y + H * .48);
+    ctx.fill();
+    ctx.fillStyle = "#b45309";
+    ctx.fillRect(x + W * .42, y + H * .13, W * .16, H * .06);
+    ctx.fillStyle = "#1c1917";
+    ctx.fillRect(x + W * .6, y + H * .25, W * .06, H * .06);
+    ctx.fillStyle = "#bae6fd";
+    for (let i = 0; i < 4; i++) {
+      const t = (fr * .02 + i / 4) % 1;
+      ctx.fillRect(x + W * (.74 + t * .1), y + H * (.32 + t * t * .4), W * .05, H * .06);
+    }
   } else if (kind === "zeppelin") {
     // Luftschiff-Museum mit Luftschiff
     ctx.fillStyle = "#57534e";
@@ -6490,7 +6583,7 @@ function TitleScreen({
       marginTop: "16px",
       opacity: .7
     }
-  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", GAME_VERSION)));
+  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)));
 }
 
 /* ═══════════════════════════════════════════════════ DIALOGUE ═══ */
@@ -7131,13 +7224,13 @@ function CityInterior({
               }
             } else if (tile === K_CENTER && !lockRef.current) {
               lockRef.current = true;
-              showMsg("✚ Deine Aquariummon sind vollständig erholt!", 2400);
+              showMsg("⚓ Deine Aquariummon sind vollständig erholt!", 2400);
               onCenter();
               setTimeout(() => lockRef.current = false, 1200);
             } else if (tile === K_PIER && !lockRef.current) {
               if ((liveRef.current.rods || 0) <= 0) {
                 AUDIO.sfx("deny");
-                showMsg("🎣 Keine Angelwürfe mehr! Im Center auffüllen (✚).", 3000);
+                showMsg("🎣 Keine Angelwürfe mehr! In der Seestation auffüllen (⚓).", 3000);
               } else if (liveRef.current.team.length >= 3 && (liveRef.current.box?.length || 0) >= BOX_MAX) {
                 AUDIO.sfx("deny");
                 showMsg("🐟 Box voll! Lass erst ein Aquariummon frei (Menü → Box).", 3000);
@@ -7192,7 +7285,7 @@ function CityInterior({
         if (t2 !== K_ARENA && t2 !== K_CENTER && t2 !== K_SEESTERN) continue;
         const lx = tx2 * KTS - camX + KTS / 2,
           ly = ty2 * KTS - camY - 3;
-        const txt = t2 === K_ARENA ? beaten ? "ARENA ✓" : "ARENA" : t2 === K_CENTER ? "CENTER" : "Prof. Seestern";
+        const txt = t2 === K_ARENA ? beaten ? "ARENA ✓" : "ARENA" : t2 === K_CENTER ? "SEESTATION" : "Prof. Seestern";
         const col = t2 === K_ARENA ? beaten ? "#4ade80" : "#f87171" : t2 === K_CENTER ? "#7dd3fc" : "#c4b5fd";
         const tw = ctx.measureText(txt).width;
         ctx.fillStyle = "rgba(2,12,24,.72)";
@@ -7356,7 +7449,7 @@ function CityInterior({
       textAlign: "right",
       lineHeight: 1.8
     }
-  }, "⚔ Arena · ✚ Center", /*#__PURE__*/React.createElement("br", null), "🎣 Steg = Angeln", /*#__PURE__*/React.createElement("br", null), "▼ Süden = Ausgang"));
+  }, "⚔ Arena · ⚓ Seestation", /*#__PURE__*/React.createElement("br", null), "🎣 Steg = Angeln", /*#__PURE__*/React.createElement("br", null), "▼ Süden = Ausgang"));
 }
 
 /* ═══════════════════════════════════════════════════ UNTERWASSERWELT ═══ */
@@ -9117,7 +9210,7 @@ function ShopScreen({
       fontSize: "clamp(8px,1.6vw,13px)",
       marginTop: 6
     }
-  }, "✚ AQUARIUMMON-CENTER"), /*#__PURE__*/React.createElement("div", {
+  }, "⚓ SEESTATION"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#4ade80",
       fontSize: "clamp(5px,1vw,8px)"
@@ -9637,7 +9730,7 @@ function MenuScreen({
       textAlign: "center",
       padding: 12
     }
-  }, "Keine Items. Im Center kannst du einkaufen."), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).map(k => {
+  }, "Keine Items. In der Seestation kannst du einkaufen."), Object.keys(ITEMS).filter(k => ((player.items || {})[k] || 0) > 0).map(k => {
     const it = ITEMS[k],
       n = player.items[k];
     const targets = it.heal ? player.team.map((m, i) => ({
@@ -10081,7 +10174,11 @@ function MenuScreen({
               React.createElement("span", { style: { color: "#7dd3fc", fontSize: "clamp(3.5px,.6vw,6px)" } }, pr[0], "/", pr[1])); })()),
           on && !claimed.includes(a.id) && onClaimAch ? React.createElement("button", { onClick: () => onClaimAch([a.id]), style: { ...G("#1f1405", "#fbbf24"), fontSize: "clamp(4px,.75vw,7px)", padding: "5px 7px" } }, "+", ACH_REWARD, " 💰") : on && React.createElement("span", { style: { color: "#4ade80", fontSize: "clamp(6px,1vw,10px)" } }, "✓"));
       }),
-      React.createElement("div", { style: { color: "#1e3a5a", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 8 } }, "AquariumMon ", GAME_VERSION));
+      React.createElement("div", { style: { color: "#1e3a5a", fontSize: "clamp(3.5px,.6vw,6px)", textAlign: "center", marginTop: 8 } }, "AquariumMon ", VERSION_LABEL),
+      // Volle Adresse, damit der Link auch in Archivkopien und heruntergeladenen Dateien stimmt
+      React.createElement("div", { style: { textAlign: "center" } }, React.createElement("a", {
+        href: "https://maofoso.github.io/aquariummon/datenschutz.html", target: "_blank", rel: "noopener",
+        style: { display: "inline-block", color: "#64748b", fontSize: 9, padding: 10 } }, "Datenschutz")));
   })(), tab === "atlas" && (() => {
     const E = React.createElement;
     return E("div", { style: { width: "100%", maxWidth: 360 } },
@@ -12208,7 +12305,7 @@ function AquariumMon() {
     setTimeout(() => showToast(`🎁 Tagesgeschenk! Tag ${streak} in Folge: 💰+${r.perlen}${extra}`, 4200), 0);
     setTimeout(() => showToast("📜 Neuer Tagesauftrag: Fange " + MONS[questTarget(today)].name + "! (Menü → 🎒)", 4200), 4500);
     if (isWeekend()) setTimeout(() => showToast(weekendText(), 4200), 13500);
-    setTimeout(() => { const dk = dealKey(today); showToast("🏷️ Angebot des Tages im Aquariummon-Center: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰", 4200); }, 9000);
+    setTimeout(() => { const dk = dealKey(today); showToast("🏷️ Angebot des Tages in der Seestation: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰", 4200); }, 9000);
   }, [player, scr]);
 
   // Spielzeit-Uhr (v60): jede Minute bei sichtbarem Spiel zählen
@@ -12428,89 +12525,10 @@ function AquariumMon() {
       };
       OW.facing = s.owFacing || "left";
     }
-    // backfill new fields for old saves (Box, Level/XP)
-    const fix = m => ({
-      level: 1,
-      xp: 0,
-      ...m,
-      maxHp: m.maxHp || scaleStat(MONS[m.key]?.maxHp || 40, m.level || 1)
-    });
-    const merged = {
-      seen: s.caught ? [...s.caught] : [],
-      baits: [],
-      waloxUnlocked: false,
-      waloxDefeated: false,
-      box: [],
-      musicOn: true,
-      sfxOn: true,
-      items: {
-        heiltrank: 3
-      },
-      perlen: 100,
-      chests: [],
-      achSeen: [],
-      landmarks: [],
-      dailyLast: "",
-      dailyStreak: 0,
-      dexRewards: [],
-      questDone: "",
-      questCount: 0,
-      shinyCount: 0,
-      catchTotal: 0,
-      catchLog: {},
-      fishRecords: {},
-      dealDay: "",
-      dealBought: 0,
-      dealCount: 0,
-      achClaimed: [],
-      weekendShiny: 0,
-      playDays: 0,
-      advent: [],
-      quizDay: "",
-      quizPick: -1,
-      quizCount: 0,
-      moonCatch: 0,
-      bottles: [],
-      skipDay: "",
-      skipThrows: 0,
-      skipBest: 0,
-      treeDay: "",
-      treeCities: [],
-      wheelDay: "",
-      wheelCount: 0,
-      journal: [],
-      wishList: [],
-      wishDone: 0,
-      bank: 0,
-      bankDay: "",
-      bankInterest: 0,
-      bankBest: 0,
-      shellDay: "",
-      shellPicks: [],
-      shellTotal: 0,
-      arenaWins: {},
-      rematchDay: {},
-      rematchCount: 0,
-      planDay: "",
-      planCount: 0,
-      title: "",
-      picnicCount: 0,
-      fishStreak: 0,
-      fishStreakBest: 0,
-      nyYear: 0,
-      homeCity: "",
-      playMinutes: 0,
-      ...s
-    };
-    merged.items = {
-      ...(merged.items || {})
-    };
-    if ((merged.baits || []).includes("insekt")) merged.items.tauchmaske = 1; // Tauchmaske für bestehende Stände
+    const merged = migrateSave(s);
     AUDIO.setMusic(merged.musicOn !== false);
     AUDIO.setSfx(merged.sfxOn !== false);
     AUDIO.setVolume(merged.volume || 1);
-    merged.team = (merged.team || []).map(fix);
-    merged.box = (merged.box || []).map(fix);
     setPlayer(merged);
     go("overworld");
   }

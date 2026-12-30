@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+// Spielt die wichtigsten Abläufe in einem echten Browser durch:
+// neues Spiel, alter Spielstand, Kampf und Angeln. Alle laufen gleichzeitig.
+// Aufruf: node tests/browser.mjs [ordner-für-screenshots]
+import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require("playwright"));
+} catch {
+  if (process.env.CI) { console.error("✗ Playwright fehlt"); process.exit(1); }
+  console.log("⚠ Playwright nicht installiert – Browser-Abläufe übersprungen.");
+  process.exit(0);
+}
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const shots = process.argv[2];
+const html = readFileSync(join(root, "index.html"), "utf8");
+// Testseite: gleiches Spiel, aber statt der App werden einzelne Bildschirme bereitgestellt.
+const mount = "ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(AquariumMon));";
+assert.equal(html.split(mount).length, 2, "Startzeile der App nicht gefunden");
+const benchFile = join(root, ".test-bench.html");
+writeFileSync(benchFile, html.replace(mount, () =>
+  "window.T = { BattleScreen, FishingScreen, CityInterior, CITIES, mkMon, show: (C, p) => ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(C, p)) };"));
+
+const game = pathToFileURL(join(root, "index.html")).href, bench = pathToFileURL(benchFile).href;
+const readSave = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("aquamon_save")));
+const waitSave = (page) => page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("aquamon_save") || "null"); return s && s.dailyLast; });
+
+const flows = {
+  async "neues Spiel bis zur Oberwelt"(page) {
+    await page.goto(game);
+    assert.equal(await page.getByText("Datenschutz").count(), 0);
+    await page.getByRole("button", { name: /NEUES SPIEL/ }).click();
+    await page.locator("input").fill("Testkind");
+    await page.getByRole("button", { name: /ABENTEUER STARTEN/ }).click();
+    // Dialoge per Klick weiterschalten, bis die Starterwahl erscheint
+    const pick = page.getByRole("button", { name: /Barschi/ });
+    for (let i = 0; i < 60 && !(await pick.count()); i++) { await page.mouse.click(450, 300); await page.waitForTimeout(80); }
+    await pick.click();
+    await page.getByRole("button", { name: /Barschi wählen/ }).click();
+    const menu = page.getByRole("button", { name: /MENÜ/ });
+    for (let i = 0; i < 60 && !(await menu.count()); i++) { await page.mouse.click(450, 300); await page.waitForTimeout(80); }
+    await menu.waitFor();
+    await waitSave(page);
+    const s = await readSave(page);
+    assert.equal(s.name, "Testkind");
+    assert.equal(s.team[0].key, "barschi");
+  },
+  async "alter Spielstand lädt und bleibt erhalten"(page) {
+    await page.goto(game);
+    await page.evaluate(() => localStorage.setItem("aquamon_save", JSON.stringify({
+      name: "Altstand", gender: "w", caught: ["karpfi"], beaten: ["konstanz"], perlen: 777,
+      landmarks: ["konstanz:imperia"], team: [{ key: "karpfi", name: "Karpfi", type: "Wasser", color: "#38bdf8", hp: 40, maxHp: 45, atk: 12, def: 15, spd: 8, moves: ["Schwanzflosse"] }],
+    })));
+    await page.reload();
+    await page.getByRole("button", { name: /LADEN — Altstand/ }).click();
+    const menu = page.getByRole("button", { name: /MENÜ/ });
+    await menu.waitFor();
+    await waitSave(page);
+    const s = await readSave(page);
+    assert.ok(s.perlen >= 777);
+    assert.equal(s.team[0].level, 1);
+    assert.deepEqual(s.landmarks, ["konstanz:imperia"]);
+    await menu.click();
+    await page.getByText("Altstand").first().waitFor();
+    // Der Datenschutzhinweis steht unten im Erfolge-Reiter
+    await page.getByRole("button", { name: "🏅" }).first().click();
+    const link = page.getByRole("link", { name: "Datenschutz" });
+    await link.scrollIntoViewIfNeeded();
+    assert.match(await link.getAttribute("href"), /\/datenschutz\.html$/);
+  },
+  async "Kampf bis zum Sieg"(page) {
+    await page.goto(bench);
+    await page.evaluate(() => {
+      const enemy = { ...T.mkMon("schnecki"), hp: 60, maxHp: 60 };
+      T.show(T.BattleScreen, { data: { enemies: [enemy] }, player: { team: [T.mkMon("zanderan", 3)], box: [], items: {}, battleFast: true },
+        onWin: (...a) => { window.won = a; }, onLose: () => { window.lost = true; }, onUseItem() {}, onFast() {} });
+    });
+    const attack = page.locator("button:enabled", { hasText: "⚡" }).first();
+    for (let i = 0; i < 20 && !(await page.evaluate(() => window.won || window.lost)); i++) {
+      await attack.click({ timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(150);
+    }
+    await page.waitForFunction(() => window.won, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.lost), undefined);
+    assert.deepEqual(await page.evaluate(() => window.won[3]), [0]); // beteiligtes Aquariummon
+  },
+  async "Angeln: zwei Treffer ergeben einen Fang"(page) {
+    await page.goto(bench);
+    await page.evaluate(() => T.show(T.FishingScreen, { city: T.CITIES[0], onCaught: (...a) => { window.caught = a; }, onBack() {}, onEscape: () => { window.escaped = true; } }));
+    await page.getByRole("button", { name: /Angel auswerfen/ }).click();
+    // Zieht, sobald der Zeiger sicher in der grünen Zone steht
+    await page.evaluate(() => new Promise((done, fail) => {
+      const end = performance.now() + 20000;
+      let armed = true;
+      const step = () => {
+        const btn = [...document.querySelectorAll("button")].find((b) => b.textContent.includes("ZIEHEN"));
+        if ([...document.querySelectorAll("button")].some((b) => b.textContent.includes("Zum Team"))) return done();
+        if (performance.now() > end) return fail(new Error("kein Fang in 20 Sekunden"));
+        if (!btn) armed = true;
+        else if (armed) {
+          const bars = [...document.querySelectorAll("div")].filter((d) => d.style.left.endsWith("%") && d.style.top !== "" && d.style.bottom !== "");
+          const zone = bars.find((d) => d.style.width.endsWith("%")), hand = bars.find((d) => d.style.width === "6px");
+          const s = parseFloat(zone.style.left), w = parseFloat(zone.style.width), p = parseFloat(hand.style.left);
+          if (p > s + 5 && p < s + w - 5) { armed = false; btn.click(); setTimeout(() => { armed = true; }, 700); }
+        }
+        requestAnimationFrame(step);
+      };
+      step();
+    }));
+    await page.getByRole("button", { name: /Zum Team/ }).click();
+    const [key, size, perfect] = await page.evaluate(() => window.caught);
+    assert.ok(key && size > 0);
+    assert.equal(perfect, true);
+  },
+  async "Konstanz mit Karpfi-Brunnen wird gezeichnet"(page) {
+    await page.goto(bench);
+    await page.evaluate(() => T.show(T.CityInterior, { city: T.CITIES[0], player: { team: [T.mkMon("karpfi")], landmarks: [], items: {}, gender: "w" }, beaten: [],
+      onArena() {}, onCenter() {}, onFish() {}, onExit() {}, onMenu() {}, onSeestern() {}, onLandmark() {}, onTree() {} }));
+    await page.waitForTimeout(500);
+    const colors = await page.evaluate(() => { const c = document.querySelector("canvas"); return new Set(new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer)).size; });
+    assert.ok(colors > 20, "Stadtbild ist leer");
+  },
+};
+
+const browser = await chromium.launch();
+let failed = 0;
+try {
+  await Promise.all(Object.entries(flows).map(async ([name, flow], i) => {
+    const page = await (await browser.newContext({ viewport: { width: 900, height: 600 } })).newPage();
+    page.setDefaultTimeout(15000);
+    const errors = [], external = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url())) external.push(r.url()); });
+    try {
+      await flow(page);
+      const shown = await page.evaluate(() => { const e = document.getElementById("err"); return getComputedStyle(e).display !== "none" ? e.textContent : ""; });
+      assert.equal(shown, "");
+      assert.deepEqual(errors, []);
+      assert.deepEqual(external, []);
+      console.log("✓ " + name);
+    } catch (e) {
+      failed++;
+      console.error("✗ " + name + "\n  " + e.message + (errors.length ? "\n  JS-Fehler: " + errors.join("; ") : ""));
+    }
+    if (shots) await page.screenshot({ path: join(shots, `ablauf-${i}.png`) }).catch(() => {});
+  }));
+} finally {
+  await browser.close();
+  rmSync(benchFile, { force: true });
+}
+process.exit(failed ? 1 : 0);

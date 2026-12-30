@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AquariumMon</title>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head>
+<body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#020c18;color-scheme:dark}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+#root{width:100%;height:100%}
+*{-webkit-tap-highlight-color:transparent}
+button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);color:#f87171;font:13px monospace;padding:24px;text-align:center}
+</style>
+<div id="root"></div>
+<div id="err"></div>
+<script src="vendor/react-18.2.0.production.min.js"></script>
+<script src="vendor/react-dom-18.2.0.production.min.js"></script>
+<script src="vendor/three-r128.min.js"></script>
+<script>
+/*{{CHANGELOG}}*/
+try{
+/*{{SPIEL}}*/
+}catch(e){var el=document.getElementById('err');el.style.display='flex';el.textContent='Fehler beim Start: '+e.message;}
+</script>
+
+</body></html>
