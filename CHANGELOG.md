@@ -10,6 +10,13 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v64 · 2026-12-30 · Kein Textmenü beim langen Drücken
+
+**Version 0.64.** Wer auf dem Handy den Finger länger auf Karte, Steuerkreuz oder Texte hält, soll kein Menü zum Kopieren oder Einfügen mehr sehen.
+
+- Texte und Bilder im Spiel lassen sich nicht mehr versehentlich markieren.
+- In Eingabefeldern, zum Beispiel beim Namen oder beim Spielstand-Code, geht Markieren und Einfügen weiter wie gewohnt.
+
 ## v63 · 2026-12-30 · Als App, ohne Internet, auf jedem Gerät
 
 **Version 0.63.** AquariumMon lässt sich jetzt wie eine App installieren, läuft ohne Internet, und dein Spielstand kann auf ein anderes Gerät umziehen.

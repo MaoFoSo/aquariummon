@@ -18,8 +18,9 @@
 :root{--bg:#020c18;color-scheme:dark;padding:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 #root{width:100%;height:100%}
-*{-webkit-tap-highlight-color:transparent}
-button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Langes Drücken gehört zum Spielen: nur Eingabefelder haben ein Textmenü */
+*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
 #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);color:#f87171;font:13px monospace;padding:24px;text-align:center}
 </style>
 <div id="root"></div>
@@ -92,9 +93,10 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
    v61 · 2026-12-30 · Version 0.61: Fundament für 2.0 – Quelltext in Modulen, automatische Tests; das Center heißt jetzt Seestation, im Hafen von Konstanz steht der Karpfi-Brunnen, Datenschutzhinweis im Menü unter 🏅.
    v62 · 2026-12-30 · Version 0.62: Steuerung und Bedienung – ein gemeinsames Steuerkreuz, durchgehend Tastatur, Maus und Gamepad, große lesbare Schrift, Karten füllen jeden Bildschirm, beschriftete Menü-Reiter und neuer Reiter ⚙️ Optionen.
    v63 · 2026-12-30 · NEU: Als App installierbar und ohne Internet spielbar; Spielstand als Datei oder Code sichern und auf anderen Geräten übernehmen; vorheriger Spielstand bleibt als Sicherheitskopie
+   v64 · 2026-12-30 · Behoben: langes Drücken auf dem Handy öffnet kein Menü zum Kopieren oder Einfügen mehr
 */
 try{
-const GAME_VERSION = "v63"; // laufende Nummer für Tag, Archivordner und Prüfungen
+const GAME_VERSION = "v64"; // laufende Nummer für Tag, Archivordner und Prüfungen
 const VERSION_LABEL = "0." + GAME_VERSION.slice(1); // so steht die Version im Spiel, z. B. 0.62
 const {
   useState,
@@ -368,6 +370,16 @@ const INPUT = {
       this.lastEl = null;
       this.setMode(e.pointerType === "mouse" ? "mouse" : "touch");
     }, true);
+    // Langes Drücken darf kein Menü zum Markieren, Kopieren oder Einfügen öffnen (außer in Eingabefeldern)
+    const field = e => e.target.closest && e.target.closest("input,textarea");
+    const block = e => { if (!field(e)) e.preventDefault(); };
+    document.addEventListener("selectstart", block);
+    document.addEventListener("contextmenu", e => { if (e.pointerType !== "mouse") block(e); });
+    // Karten und Steuerkreuz: iPhones fragen sonst trotzdem nach
+    document.addEventListener("touchstart", e => {
+      const el = e.target;
+      if (e.cancelable && el.closest && (el.closest("[data-pad]") || el.tagName === "CANVAS" && el.style.touchAction === "none")) e.preventDefault();
+    }, { passive: false });
     window.addEventListener("gamepadconnected", () => this.startPolling());
     this.startPolling();
   }

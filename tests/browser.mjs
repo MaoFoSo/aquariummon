@@ -254,6 +254,49 @@ const flows = {
     await press(1); // B
     assert.equal(await page.getByRole("tab").count(), 0);
   },
+  "Handy: langes Drücken öffnet kein Textmenü": Object.assign(async (page) => {
+    await page.goto(game);
+    await page.evaluate((m) => localStorage.setItem("aquamon_save", JSON.stringify({ name: "Testfisch", gender: "m", caught: ["karpfi"], team: [m] })),
+      { key: "karpfi", name: "Karpfi", type: "Wasser", color: "#38bdf8", hp: 40, maxHp: 45, atk: 12, def: 15, spd: 8, moves: ["Schwanzflosse"] });
+    await page.reload();
+    // Der Testbrowser zeigt selbst kein Textmenü, deshalb werden die Sperren geprüft
+    const blocked = async (where, touch) => assert.deepEqual(await page.evaluate((touch) => {
+      const bad = [], root = document.getElementById("root");
+      const free = (el, type, init) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, ...init }));
+      for (const el of root.querySelectorAll("*")) {
+        if (el.matches("input,textarea,style")) continue;
+        if (getComputedStyle(el).userSelect !== "none") bad.push("markierbar: " + el.tagName);
+        if (free(el, "contextmenu", { pointerType: "touch" }) || free(el, "selectstart")) bad.push("Menü: " + el.tagName);
+      }
+      for (const q of touch) {
+        const el = document.querySelector(q), t = new Touch({ identifier: 1, target: el, clientX: 200, clientY: 400 });
+        if (el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [t], changedTouches: [t] }))) bad.push("Berührung: " + q);
+      }
+      return [...new Set(bad)];
+    }, touch), [], where);
+    await blocked("Titelbild", []);
+    await page.getByRole("button", { name: /LADEN/ }).tap();
+    await page.getByRole("button", { name: /MENÜ/ }).waitFor();
+    await blocked("Karte", ["canvas[style*='touch-action']", "[data-pad]"]);
+    // Finger halten: laufen geht weiter
+    const before = await readSave(page);
+    const cdp = await page.context().newCDPSession(page), b = await page.getByRole("group", { name: "Steuerkreuz" }).boundingBox();
+    await page.waitForTimeout(700);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height - 10 }] });
+    await page.waitForTimeout(700);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.getByRole("button", { name: /MENÜ/ }).tap();
+    await page.getByRole("button", { name: /Speichern/ }).tap();
+    const after = await readSave(page);
+    assert.ok(after.owX !== before.owX || after.owY !== before.owY, "Figur lief nicht");
+    await page.getByRole("tab", { name: "Optionen" }).tap();
+    await blocked("Menü", []);
+    // In Eingabefeldern muss Markieren und Einfügen weiter gehen
+    await page.getByRole("button", { name: /Code einfügen/ }).click();
+    const box = page.getByRole("textbox", { name: "Spielstand-Code" });
+    await box.fill("AQM1");
+    assert.deepEqual(await box.evaluate((e) => [getComputedStyle(e).userSelect, e.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true })), e.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType: "touch" }))]), ["text", true, true]);
+  }, { phone: true }),
   "Handy: Steuerkreuz, Drehen, nichts ragt hinaus": Object.assign(async (page) => {
     await page.goto(bench);
     await page.evaluate(() => { T.INPUT.init(); T.show(T.CityInterior, { city: T.CITIES[0], player: { team: [T.mkMon("karpfi")], landmarks: [], items: {}, gender: "w" }, beaten: false,
