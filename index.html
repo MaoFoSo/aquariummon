@@ -5319,10 +5319,10 @@ function lookHill(c, x0, x1, base) {
   lookShape(c, "#e2584a", "#4a4d6b", .8, lookOval(gx, gy - 27, 2.2));
 }
 /* ═══════════════════════════════════════════════════ NEUER STIL: SPIELFIGUR ═══
-   Passt zu den Porträts in people.js: Taucherbrille auf der Stirn, Kapuzenjacke, Rucksack */
+   Passt zu den Porträts in people.js: Anglerhut mit Köder, Weste mit Taschen, Rute und Rucksack */
 const LOOK_HERO = {
-  m: { hair: "#6b3f22", hairL: "#a86a3a", coat: "#f28a35", trim: "#2c5fa8", mask: "#e8503f", pants: "#33466f", shoe: "#e8503f", bag: "#2f8f86" },
-  f: { hair: "#b4512a", hairL: "#e88a50", coat: "#17a08f", trim: "#f0688c", mask: "#7a5ad0", pants: "#4a3f78", shoe: "#ffd257", bag: "#f0a03c" }
+  m: { hair: "#6b3f22", hairL: "#a86a3a", shirt: "#fff1d6", coat: "#2f74d0", pants: "#5b5238", shoe: "#8a5632", bag: "#c9743a" },
+  f: { hair: "#b4512a", hairL: "#e88a50", shirt: "#ffd9e2", coat: "#17a08f", pants: "#4a4f78", shoe: "#8a5632", bag: "#e0903c" }
 };
 function drawLookPlayer(ctx, px, py, facing, moving, fr, gender, dive) {
   const girl = gender === "f" || gender === "w", P = LOOK_HERO[girl ? "f" : "m"], side = facing === "left" || facing === "right", back = facing === "up";
@@ -5335,30 +5335,41 @@ function drawLookPlayer(ctx, px, py, facing, moving, fr, gender, dive) {
   ctx.translate(px, py + 1);
   if (facing === "left") ctx.scale(-1, 1); // Seitenansicht ist nach rechts gezeichnet
   const sh = (fill, path, lw = 1.2) => lookShape(ctx, fill, line, lw, path), hue = (c, x0 = -8, x1 = 8) => lookGrad(ctx, x0, -10, x1, 4, lookMix(c, "#ffffff", .32), c, lookMix(c, "#2a1a50", .28));
-  // Beine und Turnschuhe
-  for (const k of side ? [-1, 1] : [-1, 1]) {
+  // Angelrute über der Schulter (beim Tauchen bleibt sie oben)
+  const rod = () => {
+    if (dive) return;
+    const x0 = side ? -9 : back ? -7 : 7, x1 = side ? -15 : back ? -15 : 15, w = Math.sin(t) * (moving ? .8 : 0);
+    const p = c => { c.moveTo(x0, 1 - bob); c.quadraticCurveTo((x0 + x1) / 2, -20 - bob, x1 + w, -38 - bob); };
+    lookShape(ctx, null, line, 3, p);
+    lookShape(ctx, null, "#c98a4a", 1.5, p);
+    lookShape(ctx, "#e2483e", line, 1, lookOval(x0 + (x1 - x0) * .16, -6 - bob, 2.6));
+    lookShape(ctx, null, "rgba(255,255,255,.85)", .7, c => { const s = x1 > 0 ? 1 : -1; c.moveTo(x1 + w, -38 - bob); c.quadraticCurveTo(x1 + s * 5, -34 - bob, x1 + s * 4 + w * 2, -26 - bob); });
+    lookShape(ctx, "#e2483e", line, .8, lookOval(x1 + (x1 > 0 ? 4 : -4) + w * 2, -24.6 - bob, 1.7));
+  };
+  if (!back) rod();
+  // Beine und Stiefel
+  for (const k of [-1, 1]) {
     const lx = side ? k * sw * 4.8 - 2.5 : k * 3.8 - 2.5, up = side ? Math.max(0, k * sw) * 1.8 : Math.max(0, k * sw) * 3.2;
     sh(P.pants, lookBox(lx, 1.5, 5, 8.5 - up, 1.8));
     sh(P.shoe, lookBox(lx - .8, 8 - up, side ? 8 : 6.6, 4.4, 2.1));
-    lookShape(ctx, "#fff", null, 0, lookBox(lx - .2, 10.9 - up, side ? 6.8 : 5.4, 1, .5));
   }
   ctx.translate(0, -bob);
   if (side) sh(hue(P.bag, -11, -4), lookBox(-11.2, -10, 7.4, 11.5, 3));
-  const arm = (x, a) => { ctx.save(); ctx.translate(x, -7.6); ctx.rotate(a); sh(skin, lookOval(0, 9.8, 2.3)); sh(hue(P.coat, -3, 3), lookBox(-2.6, -.6, 5.2, 9, 2.6)); lookShape(ctx, P.trim, line, .7, lookBox(-2.6, 6.2, 5.2, 2.2, 1)); ctx.restore(); };
+  const arm = (x, a) => { ctx.save(); ctx.translate(x, -7.6); ctx.rotate(a); sh(skin, lookOval(0, 9.8, 2.3)); sh(hue(P.shirt, -3, 3), lookBox(-2.6, -.6, 5.2, 9, 2.6)); ctx.restore(); };
   if (side) arm(1, sw * .8); else { arm(-7.9, sw * .5 + .18); arm(7.9, sw * .5 - .18); }
-  // Kapuzenjacke
-  sh(hue(P.coat), c => { c.moveTo(-5.4, -11); c.quadraticCurveTo(-8.4, -6, -7.6, 3.2); c.quadraticCurveTo(0, 5.4, 7.6, 3.2); c.quadraticCurveTo(8.4, -6, 5.4, -11); c.closePath(); });
-  lookShape(ctx, P.trim, line, .8, c => { c.moveTo(-7.8, .6); c.quadraticCurveTo(0, 2.8, 7.8, .6); c.lineTo(7.6, 3.3); c.quadraticCurveTo(0, 5.4, -7.6, 3.3); c.closePath(); });
+  // Weste mit Taschen
+  sh(hue(P.coat), c => { c.moveTo(-5.4, -11); c.quadraticCurveTo(-8.4, -6, -7.6, 3.4); c.quadraticCurveTo(0, 5.6, 7.6, 3.4); c.quadraticCurveTo(8.4, -6, 5.4, -11); c.closePath(); });
   if (back) {
     sh(hue(P.bag, -6, 6), lookBox(-5.8, -9.8, 11.6, 11.4, 3.4));
     sh(lookMix(P.bag, "#ffffff", .22), lookBox(-3.7, -4.6, 7.4, 4.8, 1.6), .9);
   } else if (!side) {
-    lookShape(ctx, null, "#ffe9a8", 1.1, c => { c.moveTo(0, -8.6); c.lineTo(0, 1.4); });
-    lookShape(ctx, null, line, 2.6, c => { for (const k of [-1, 1]) { c.moveTo(k * 4.8, -9.6); c.quadraticCurveTo(k * 6, -6, k * 5.4, -2.4); } });
-    lookShape(ctx, null, P.bag, 1.5, c => { for (const k of [-1, 1]) { c.moveTo(k * 4.8, -9.6); c.quadraticCurveTo(k * 6, -6, k * 5.4, -2.4); } });
+    lookShape(ctx, P.shirt, line, .8, lookPoly([[-3.2, -11], [3.2, -11], [.7, -4], [.7, 4.4], [-.7, 4.4], [-.7, -4]]));
+    for (const k of [-6.4, 2]) { lookShape(ctx, lookMix(P.coat, "#ffffff", .16), line, .8, lookBox(k, -2.8, 4.4, 4.8, 1)); lookShape(ctx, "#ffe28a", line, .6, lookBox(k - .2, -3.2, 4.8, 1.8, .7)); }
+  } else {
+    lookShape(ctx, lookMix(P.coat, "#ffffff", .16), line, .8, lookBox(2.4, -2.8, 4, 4.8, 1));
   }
   if (side) arm(-.4, -sw * .8);
-  sh(hue(P.trim), lookBox(side ? -6.4 : -6.2, -11.8, side ? 11 : 12.4, 4.2, 2.1));
+  if (back) rod();
   // Pferdeschwanz schwingt mit
   const tail = Math.sin(t * .5) * (moving ? 2.4 : .7), hairG = lookGrad(ctx, -9, -28, 9, -10, P.hairL, P.hair, lookMix(P.hair, "#2a1a50", .4));
   if (girl) {
@@ -5386,15 +5397,16 @@ function drawLookPlayer(ctx, px, py, facing, moving, fr, gender, dive) {
     sh(hairG, side ? c => { c.moveTo(-6, -17); c.quadraticCurveTo(-9, -29, 2, -28.5); c.quadraticCurveTo(9.500, -27.500, 9.2, -19); c.lineTo(6.6, -20.4); c.lineTo(5.6, -17.6); c.lineTo(2.4, -20.4); c.lineTo(.6, -17); c.lineTo(-2.4, -19); c.closePath(); }
       : c => { c.moveTo(-9.4, -15); c.quadraticCurveTo(-11, -29.5, 0, -29); c.quadraticCurveTo(11, -29.5, 9.4, -15); c.lineTo(7.2, -19.8); c.lineTo(4.4, -17.8); c.lineTo(1.8, -20.2); c.lineTo(-1.2, -17.6); c.lineTo(-4, -20.2); c.lineTo(-7.2, -17.4); c.closePath(); });
   }
-  if (!girl) sh(hairG, side ? lookPoly([[-6.4, -25.8], [-9.6, -29], [-3.4, -28.6], [-3, -32], [1.6, -28.8]]) : lookPoly([[-5.6, -27.2], [-6.6, -31], [-1.4, -28.8], [1.4, -32.6], [3.4, -28.6], [7.4, -30], [6.4, -26.4]]));
-  // Taucherbrille (beim Tauchen sitzt sie vor den Augen)
+  if (!girl && dive) sh(hairG, side ? lookPoly([[-6.4, -25.8], [-9.6, -29], [-3.4, -28.6], [-3, -32], [1.6, -28.8]]) : lookPoly([[-5.6, -27.2], [-6.6, -31], [-1.4, -28.8], [1.4, -32.6], [3.4, -28.6], [7.4, -30], [6.4, -26.4]]));
   if (dive) return ctx.restore();
-  lookShape(ctx, null, line, 3.4, c => { c.moveTo(-9.6, -21.6); c.quadraticCurveTo(0, back ? -19.4 : -25, 9.6, -21.6); });
-  lookShape(ctx, null, lookMix(P.mask, "#2a1a50", .25), 2, c => { c.moveTo(-9.4, -21.6); c.quadraticCurveTo(0, back ? -19.4 : -25, 9.4, -21.6); });
+  // Anglerhut mit Band und Köder
+  const hat = "#d9a659", hatG = lookGrad(ctx, -10, -33, 11, -20, "#ffe3a6", hat, "#9c6a34");
+  sh(hatG, c => { c.moveTo(-8.2, -22); c.quadraticCurveTo(-8.6, -33.5, 0, -33.5); c.quadraticCurveTo(8.6, -33.5, 8.2, -22); c.closePath(); });
+  lookShape(ctx, P.coat, line, .8, c => { c.moveTo(-8.4, -26.6); c.quadraticCurveTo(0, -24, 8.4, -26.6); c.lineTo(8.5, -22.8); c.quadraticCurveTo(0, -20.4, -8.5, -22.8); c.closePath(); });
+  sh(hatG, side ? lookOval(1.6, -21.8, 13, 2.8, .05) : lookOval(0, -21.8, 13.4, back ? 2.7 : 3.1));
   if (!back) {
-    sh(P.mask, side ? lookBox(1.6, -26.4, 8.4, 6.6, 2.8) : lookBox(-7.6, -27, 15.2, 6.8, 3.2), 1.1);
-    lookShape(ctx, "#a9ecff", line, .7, side ? lookBox(3.2, -25.2, 5.4, 4.2, 1.8) : lookBox(-6, -25.7, 12, 4.2, 2));
-    lookShape(ctx, "#fff", null, 0, side ? lookPoly([[4.4, -24.8], [6, -24.8], [4.8, -21.8], [3.8, -21.8]]) : lookPoly([[-4.4, -25.2], [-2, -25.2], [-3.6, -22], [-5.2, -22]]));
+    lookShape(ctx, "#ff7a4a", line, .8, lookOval(5, -27.6, 1.5, 2.9, .35));
+    lookShape(ctx, "#ffd257", line, .7, lookOval(-4, -24.6, 2.2, 1.3));
   }
   ctx.restore();
 }
@@ -8893,16 +8905,18 @@ function LookTitle({
   savedName
 }) {
   useAutoFocus(savedName);
-  const [transfer, setTransfer] = useState(false);
+  const [transfer, setTransfer] = useState(false), [splash, setSplash] = useState(false);
   const E = React.createElement, logo = (txt, size, col) => E("div", { style: { fontFamily: LOOK_FONT, fontSize: size, fontWeight: 600, lineHeight: 1.02, color: col, WebkitTextStroke: "calc(.17em) #1d2c4d", paintOrder: "stroke fill", letterSpacing: ".01em", filter: "drop-shadow(0 .07em 0 rgba(29,44,77,.55))" } }, txt);
-  const swim = (key, w, pos, flip, d) => E("div", { "aria-hidden": true, style: { position: "absolute", ...pos, animation: `monIdle 2.2s ease-in-out ${d}s infinite alternate`, zIndex: 0 } }, E(LookStand, { size: w }), E(MonSprite, { monKey: key, size: w, flip, idle: true }));
+  // Gimmick: Wer einen Fisch antippt, landet im klassischen Stil
+  const dive = () => { AUDIO.unlock(); AUDIO.sfx("catch"); setTimeout(() => SETTINGS.set("look", "alt"), 320); setSplash(true); };
+  const swim = (key, w, pos, flip, d, fish) => E(fish ? "button" : "div", { ...(fish ? { onClick: dive, "aria-label": MONS[key].name + " antippen: klassischer Stil" } : { "aria-hidden": true }), key, style: { position: "absolute", ...pos, background: "none", border: "none", padding: 0, zIndex: fish ? 2 : 0, transition: "transform .3s ease-in, opacity .3s ease-in", transform: splash && fish ? "translateY(38%) scale(.7)" : "none", opacity: splash && fish ? 0 : 1 } }, E("div", { style: { animation: `monIdle 2.2s ease-in-out ${d}s infinite alternate` } }, E(LookStand, { size: w }), E(MonSprite, { monKey: key, size: w, flip, idle: true })));
   const w = Math.max(84, Math.min(230, window.innerWidth / 3.6, window.innerHeight / 3.4));
   return E("div", {
     style: { width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }
-  }, E(LookBackdrop), swim("karpfi", w, { left: "5%", bottom: "9%" }, true, 0), swim("hechtus", w * .92, { right: "5%", bottom: "13%" }, false, -.8), swim("eisvogi", w * .62, { right: "13%", top: "15%" }, false, -1.4),
+  }, E(LookBackdrop),
   E("div", {
     style: { zIndex: 1, textAlign: "center", padding: 20, userSelect: "none", maxWidth: "100%" }
-  }, logo("AquariumMon", "clamp(40px, min(12.4vw, 15vh), 104px)", "#ffd257"), E("div", { style: { display: "inline-block", ...LOOK_PAPER, borderRadius: 999, color: "#1f6f95", fontSize: F(14), padding: "5px 18px", margin: "10px 0 26px" } }, "Bodensee-Abenteuer"), /*#__PURE__*/React.createElement("div", {
+  }, logo("AquariumMon", "clamp(40px, min(12.4vw, 15vh), 104px)", "#ffd257"), E("div", { style: { height: "clamp(18px, 5vh, 44px)" } }), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       flexDirection: "column",
@@ -8949,17 +8963,7 @@ function LookTitle({
       setTransfer(true);
     },
     style: { ...TXT(14), background: "rgba(255,250,236,.92)", border: "2px solid #233a63", borderRadius: 13, color: "#1d2c4d", padding: "6px 14px", marginTop: 6 }
-  }, "🔁 Spielstand übertragen")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "inline-block",
-      color: "#1d2c4d",
-      background: "rgba(255,250,236,.85)",
-      borderRadius: 999,
-      padding: "3px 12px",
-      fontFamily: TXT_FONT, fontSize: FT(13),
-      marginTop: "16px"
-    }
-  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
+  }, "🔁 Spielstand übertragen"))), swim("karpfi", w, { left: "5%", bottom: "9%" }, true, 0, true), swim("hechtus", w * .92, { right: "5%", bottom: "13%" }, false, -.8, true), swim("eisvogi", w * .62, { right: "13%", top: "15%" }, false, -1.4), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
 }
 
 /* Titelbild der Versionen bis 0.64, zu sehen im klassischen Stil */
@@ -9087,7 +9091,11 @@ function ClassicTitle({
       marginTop: "16px",
       opacity: .7
     }
-  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
+  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), React.createElement("button", {
+    onClick: () => { AUDIO.unlock(); AUDIO.sfx("catch"); SETTINGS.set("look", "buch"); },
+    "aria-label": "Karpfi antippen: Bilderbuchstil",
+    style: { position: "absolute", bottom: "7%", left: `${(t * .35 + 20) % 124 - 12}%`, background: "none", border: "none", padding: 0, zIndex: 2 }
+  }, React.createElement(MonSprite, { monKey: "karpfi", size: 72, flip: true, idle: true })), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
 }
 
 /* ═══════════════════════════════════════════════════ DIALOGUE ═══ */
@@ -13025,24 +13033,27 @@ function lpEyes(col, mood) {
   }).join("");
 }
 function lpBrows(col, mood) {
-  const [a, b, w] = { böse: [90, 101, 6.500], cool: [93, 97, 5], froh: [92, 91, 4.600], mild: [94, 90, 6] }[mood];
+  const [a, b, w] = { böse: [90, 101, 6.500], cool: [93, 97, 5], froh: [95, 93, 4.600], mild: [94, 90, 6] }[mood];
   return [101, 139].map((x, i) => { const s = i ? -1 : 1; return lpP(`M${x - s * 12} ${a}Q${x} ${(a + b) / 2 - 5} ${x + s * 11} ${b}`, "none", w + 2.400) + lpP(`M${x - s * 12} ${a}Q${x} ${(a + b) / 2 - 5} ${x + s * 11} ${b}`, "none", w - 1, col); }).join("");
 }
-/* Taucherbrille auf der Stirn */
-const lpMask = (c) => lpP("M74 76Q120 52 166 76", "none", 11) + lpP("M74 76Q120 52 166 76", "none", 6.500, lookMix(c, "#2a1a50", .25)) + lpP("M82 60Q120 44 158 60Q163 78 152 84Q136 86 128 78Q120 72 112 78Q104 86 88 84Q77 78 82 60Z", c, 3.400) + lpP("M89 63Q120 51 151 63Q154 74 148 78Q137 79 130 72Q120 66 110 72Q103 79 92 78Q86 74 89 63Z", "#a9ecff", 2.400) + lpP("M94 65L103 61L97 75Q92 75 92 72ZM109 59L114 58L107 69L103 72Z", "#fff", 0, "", 'opacity=".85"');
-const lpZip = lpP("M120 200V264", "none", 5) + lpP("M120 200V264", "none", 2, "#ffe28a");
+/* Anglerhut mit Ködern im Band */
+const lpHat = band => `<g transform="translate(0 -9)">` + lpP("M72 74C70 6 170 6 168 74Z", "url(#A)", 3.600) + lpP("M89 46Q93 32 108 28", "none", 4, "#ffffff", 'opacity=".4"') + lpP("M71 56Q120 70 169 56L169 76Q120 88 71 76Z", band, 3) + lpP("M38 84Q52 62 82 66Q120 76 158 66Q188 62 202 84Q162 95 120 95Q78 95 38 84Z", "url(#A)", 3.600) + lpP("M54 80Q66 71 84 73", "none", 3.200, "#ffffff", 'opacity=".4"')
+  + lpP("M146 62q-9 -12 2 -24q11 12 -2 24M147 60q12 -8 18 -2q-6 9 -18 4", "#ff7a4a", 2.600) + lpO(148, 48, 2.400, 2.400, "#fff") + lpP("M146 63q-2 11 6 11q6 -1 4 -7", "none", 2.800) + lpO(98, 69, 7, 4.500, "#ffd257", 2.400) + lpP("M91 69l-6 -4v8z", "#ffd257", 2.200) + lpO(101, 68, 1.300, 1.300, LP_LINE) + "</g>";
+/* Angelrute über der Schulter, s = Seite */
+const lpRod = (x0, x1) => lpP(`M${x0} 262L${x1} -4`, "none", 8) + lpP(`M${x0} 262L${x1} -4`, "none", 3.600, "#c98a4a") + lpP(`M${x0} 262L${x0 + (x1 - x0) * .2} 209`, "none", 13) + lpP(`M${x0} 262L${x0 + (x1 - x0) * .2} 209`, "none", 8, "#4a5578") + [.42, .62, .82].map(t => lpO(x0 + (x1 - x0) * t, 262 - 266 * t, 4.500, 4.500, "none", 2.600)).join("") + lpO(x0 + (x1 - x0) * .27, 191, 12, 12, "#e2483e", 3.200) + lpO(x0 + (x1 - x0) * .27, 191, 4.500, 4.500, "#ffe28a", 2);
+/* Anglerweste mit Taschen über dem Hemd */
+const lpVest = () => lpP(LP_BODY, "url(#K)") + lpP("M100 188L120 212L140 188L132 184H108Z", "url(#K)") + lpP("M98 189L82 194Q70 226 74 264H116L118 224Z", "url(#B)") + lpP("M142 189L158 194Q170 226 166 264H124L122 224Z", "url(#B)") + lpP("M82 194Q56 202 48 214Q60 236 62 264H76Q72 226 82 194ZM158 194Q184 202 192 214Q180 236 178 264H164Q168 226 158 194Z", "url(#B)")
+  + lpP("M80 222h28v22h-28zM132 222h28v22h-28z", "url(#B)", 2.800) + lpP("M79 221h30v8h-30zM131 221h30v8h-30z", "#ffe28a", 2.600) + lpP("M136 221q3 -12 9 -11q5 2 1 8", "none", 2.600);
 /* Jede Person: Haut, Augen, Stimmung, Mund und eigene Teile hinter (h) und vor (v) dem Gesicht, k = Kleidung */
 const LOOK_PEOPLE = {
   junge: { skin: "#f6c79c", eye: "#2f7fd0", hair: "#6b3f22", mood: "froh", lips: "grin", bg: ["#bfeaff", "#5fb8e6"],
-    h: lpP("M70 122C56 92 62 46 98 38C140 22 184 50 172 122L162 132L78 132Z", "url(#H)"),
-    k: () => lpP(LP_BODY, "url(#K)") + lpP("M78 196Q84 214 120 224Q156 214 162 196L176 206Q168 238 120 246Q72 238 64 206Z", "url(#B)") + lpZip + lpP("M50 222Q42 240 42 264M190 222Q198 240 198 264", "none", 3) + lpP("M58 246h28v18h-28z", lookMix("#f28a35", "#2a1a50", .2), 2.600),
-    kc: "#f28a35", bc: "#2c5fa8",
-    v: lpP("M80 104C72 92 74 74 84 66C80 82 90 88 88 98C98 92 104 82 104 72C108 84 118 88 122 90C122 82 128 76 134 72C132 84 142 92 152 98C150 88 160 82 156 66C168 76 168 92 160 104C168 100 176 84 168 58C160 30 124 22 104 32C98 26 86 28 82 36C66 42 60 66 66 84C68 94 74 102 80 104Z", "url(#H)") + lpP("M86 48Q98 36 114 36M140 38Q154 44 160 58", "none", 4, "#ffffff", 'opacity=".35"') + lpMask("#e8503f") },
+    h: lpRod(184, 216) + lpP("M70 122C62 96 68 66 98 58H142C172 66 178 96 172 122L162 132L78 132Z", "url(#H)"),
+    k: lpVest, kc: "#fff1d6", bc: "#2f74d0", ac: "#d9a659",
+    v: lpP("M80 106C68 92 70 70 80 62H160C170 70 172 92 160 106C158 98 154 94 150 92L142 97L134 90L124 97L114 90L104 97L94 90Q84 96 80 106Z", "url(#H)") + lpHat("#2f74d0") },
   maedchen: { skin: "#f8cda6", eye: "#1f9a86", hair: "#b4512a", mood: "froh", lips: "grin", bg: ["#ffe3c4", "#ff9f7c"],
-    h: lpP("M160 62C206 40 224 92 206 132C200 156 212 172 222 176C196 186 172 170 172 140C172 116 164 100 156 92Z", "url(#H)") + lpP("M182 74Q202 96 192 136", "none", 4, "#ffffff", 'opacity=".3"') + lpP("M70 126C56 92 64 44 104 36C146 26 180 56 170 126Z", "url(#H)") + lpP("M156 62Q170 54 178 66Q180 82 166 86Q154 80 156 62Z", "#ffd257"),
-    k: () => lpP(LP_BODY, "url(#K)") + lpP("M80 196Q86 212 120 220Q154 212 160 196L174 205Q166 234 120 242Q74 234 66 205Z", "url(#B)") + lpZip + lpP("M50 222Q42 240 42 264M190 222Q198 240 198 264", "none", 3) + lpP("M150 244l5 9 10 1-7 7 2 10-10-5-10 5 2-10-7-7 10-1z", "#ffd257", 2.400),
-    kc: "#17a08f", bc: "#f0688c",
-    v: lpP("M78 108C66 84 72 54 92 44C120 26 168 42 166 84C166 94 164 102 162 108C158 94 148 84 138 76C128 88 104 94 90 88C84 94 80 100 78 108Z", "url(#H)") + lpP("M76 98Q68 126 78 146Q86 132 84 104Z", "url(#H)") + lpP("M90 56Q106 42 126 44", "none", 4, "#ffffff", 'opacity=".4"') + lpMask("#7a5ad0") },
+    h: lpRod(56, 24) + lpP("M160 62C206 40 224 92 206 132C200 156 212 172 222 176C196 186 172 170 172 140C172 116 164 100 156 92Z", "url(#H)") + lpP("M182 74Q202 96 192 136", "none", 4, "#ffffff", 'opacity=".3"') + lpP("M70 126C56 92 64 44 104 36C146 26 180 56 170 126Z", "url(#H)") + lpP("M156 62Q170 54 178 66Q180 82 166 86Q154 80 156 62Z", "#ffd257"),
+    k: lpVest, kc: "#ffd9e2", bc: "#17a08f", ac: "#d9a659",
+    v: lpP("M78 108C66 84 72 54 92 44C120 26 168 42 166 84C166 94 164 102 162 108C158 94 148 84 138 76C128 88 104 94 90 88C84 94 80 100 78 108Z", "url(#H)") + lpP("M76 98Q68 126 78 146Q86 132 84 104Z", "url(#H)") + lpP("M90 56Q106 42 126 44", "none", 4, "#ffffff", 'opacity=".4"') + lpHat("#17a08f") },
   seestern: { skin: "#f3c39a", eye: "#3b78b8", hair: "#e9edf4", mood: "mild", lips: "", bg: ["#d6f3e4", "#6fc5b0"],
     h: lpP("M74 128C52 130 44 108 56 96C40 84 52 60 68 62C66 40 92 28 104 38C118 22 142 26 146 40C164 32 182 48 174 66C196 70 198 94 184 100C196 114 184 132 166 128Z", "url(#H)"),
     k: () => lpP(LP_BODY, "url(#K)") + lpP("M98 190L120 232L142 190L132 184H108Z", "#5fb3d9") + lpP("M115 204h10l4 10-9 38-9-38z", "#ee7a3a", 2.800) + lpP("M98 188Q78 200 84 232L112 264H62M142 188Q162 200 156 232L128 264H178", "url(#K)") + lpP("M160 236h28v22h-28z", "#e4eaf4", 2.600) + lpP("M166 240v-14M173 240v-17", "none", 4.500) + lpP("M166 240v-14", "none", 2.200, "#e8503f") + lpP("M173 240v-17", "none", 2.200, "#3b78d0") + lpP("M64 226l5 9 10 1-7 7 2 10-10-5-10 5 2-10-7-7 10-1z", "#ff9a45", 2.600),
@@ -13091,7 +13102,7 @@ function lookPersonSvg(who, bust) {
   const key = who + (bust ? 1 : 0);
   if (lookPersonCache[key]) return lookPersonCache[key];
   const p = LOOK_PEOPLE[who], u = c => `lp-${who}-${bust ? 1 : 0}-${c}`;
-  const defs = lpG("H", p.hair) + lpG("K", p.kc) + lpG("B", p.bc) + (p.rc ? lpG("R", p.rc) : "") + lpG("S", p.skin, .3, .16) + `<clipPath id="F"><path d="${LP_FACE}"/></clipPath><linearGradient id="W" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg[0]}"/><stop offset="1" stop-color="${p.bg[1]}"/></linearGradient>`;
+  const defs = lpG("H", p.hair) + lpG("K", p.kc) + lpG("B", p.bc) + (p.rc ? lpG("R", p.rc) : "") + (p.ac ? lpG("A", p.ac) : "") + lpG("S", p.skin, .3, .16) + `<clipPath id="F"><path d="${LP_FACE}"/></clipPath><linearGradient id="W" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg[0]}"/><stop offset="1" stop-color="${p.bg[1]}"/></linearGradient>`;
   const body = (bust ? "" : `<rect width="240" height="260" fill="url(#W)"/>` + lpO(66, 52, 74, 74, "#fff", 0, "", 'opacity=".28"') + lpO(196, 236, 92, 70, "#fff", 0, "", 'opacity=".12"'))
     + p.h + lpP("M100 146V176Q120 194 140 176V146Z", lookMix(p.skin, "#8a3f5c", .22)) + `<g transform="translate(-9.600 -25) scale(1.080 1)">` + p.k() + "</g>"
     + lpO(76, 114, 9, 12, "url(#S)", 3.200) + lpO(164, 114, 9, 12, "url(#S)", 3.200)

@@ -23,24 +23,27 @@ function lpEyes(col, mood) {
   }).join("");
 }
 function lpBrows(col, mood) {
-  const [a, b, w] = { böse: [90, 101, 6.500], cool: [93, 97, 5], froh: [92, 91, 4.600], mild: [94, 90, 6] }[mood];
+  const [a, b, w] = { böse: [90, 101, 6.500], cool: [93, 97, 5], froh: [95, 93, 4.600], mild: [94, 90, 6] }[mood];
   return [101, 139].map((x, i) => { const s = i ? -1 : 1; return lpP(`M${x - s * 12} ${a}Q${x} ${(a + b) / 2 - 5} ${x + s * 11} ${b}`, "none", w + 2.400) + lpP(`M${x - s * 12} ${a}Q${x} ${(a + b) / 2 - 5} ${x + s * 11} ${b}`, "none", w - 1, col); }).join("");
 }
-/* Taucherbrille auf der Stirn */
-const lpMask = (c) => lpP("M74 76Q120 52 166 76", "none", 11) + lpP("M74 76Q120 52 166 76", "none", 6.500, lookMix(c, "#2a1a50", .25)) + lpP("M82 60Q120 44 158 60Q163 78 152 84Q136 86 128 78Q120 72 112 78Q104 86 88 84Q77 78 82 60Z", c, 3.400) + lpP("M89 63Q120 51 151 63Q154 74 148 78Q137 79 130 72Q120 66 110 72Q103 79 92 78Q86 74 89 63Z", "#a9ecff", 2.400) + lpP("M94 65L103 61L97 75Q92 75 92 72ZM109 59L114 58L107 69L103 72Z", "#fff", 0, "", 'opacity=".85"');
-const lpZip = lpP("M120 200V264", "none", 5) + lpP("M120 200V264", "none", 2, "#ffe28a");
+/* Anglerhut mit Ködern im Band */
+const lpHat = band => `<g transform="translate(0 -9)">` + lpP("M72 74C70 6 170 6 168 74Z", "url(#A)", 3.600) + lpP("M89 46Q93 32 108 28", "none", 4, "#ffffff", 'opacity=".4"') + lpP("M71 56Q120 70 169 56L169 76Q120 88 71 76Z", band, 3) + lpP("M38 84Q52 62 82 66Q120 76 158 66Q188 62 202 84Q162 95 120 95Q78 95 38 84Z", "url(#A)", 3.600) + lpP("M54 80Q66 71 84 73", "none", 3.200, "#ffffff", 'opacity=".4"')
+  + lpP("M146 62q-9 -12 2 -24q11 12 -2 24M147 60q12 -8 18 -2q-6 9 -18 4", "#ff7a4a", 2.600) + lpO(148, 48, 2.400, 2.400, "#fff") + lpP("M146 63q-2 11 6 11q6 -1 4 -7", "none", 2.800) + lpO(98, 69, 7, 4.500, "#ffd257", 2.400) + lpP("M91 69l-6 -4v8z", "#ffd257", 2.200) + lpO(101, 68, 1.300, 1.300, LP_LINE) + "</g>";
+/* Angelrute über der Schulter, s = Seite */
+const lpRod = (x0, x1) => lpP(`M${x0} 262L${x1} -4`, "none", 8) + lpP(`M${x0} 262L${x1} -4`, "none", 3.600, "#c98a4a") + lpP(`M${x0} 262L${x0 + (x1 - x0) * .2} 209`, "none", 13) + lpP(`M${x0} 262L${x0 + (x1 - x0) * .2} 209`, "none", 8, "#4a5578") + [.42, .62, .82].map(t => lpO(x0 + (x1 - x0) * t, 262 - 266 * t, 4.500, 4.500, "none", 2.600)).join("") + lpO(x0 + (x1 - x0) * .27, 191, 12, 12, "#e2483e", 3.200) + lpO(x0 + (x1 - x0) * .27, 191, 4.500, 4.500, "#ffe28a", 2);
+/* Anglerweste mit Taschen über dem Hemd */
+const lpVest = () => lpP(LP_BODY, "url(#K)") + lpP("M100 188L120 212L140 188L132 184H108Z", "url(#K)") + lpP("M98 189L82 194Q70 226 74 264H116L118 224Z", "url(#B)") + lpP("M142 189L158 194Q170 226 166 264H124L122 224Z", "url(#B)") + lpP("M82 194Q56 202 48 214Q60 236 62 264H76Q72 226 82 194ZM158 194Q184 202 192 214Q180 236 178 264H164Q168 226 158 194Z", "url(#B)")
+  + lpP("M80 222h28v22h-28zM132 222h28v22h-28z", "url(#B)", 2.800) + lpP("M79 221h30v8h-30zM131 221h30v8h-30z", "#ffe28a", 2.600) + lpP("M136 221q3 -12 9 -11q5 2 1 8", "none", 2.600);
 /* Jede Person: Haut, Augen, Stimmung, Mund und eigene Teile hinter (h) und vor (v) dem Gesicht, k = Kleidung */
 const LOOK_PEOPLE = {
   junge: { skin: "#f6c79c", eye: "#2f7fd0", hair: "#6b3f22", mood: "froh", lips: "grin", bg: ["#bfeaff", "#5fb8e6"],
-    h: lpP("M70 122C56 92 62 46 98 38C140 22 184 50 172 122L162 132L78 132Z", "url(#H)"),
-    k: () => lpP(LP_BODY, "url(#K)") + lpP("M78 196Q84 214 120 224Q156 214 162 196L176 206Q168 238 120 246Q72 238 64 206Z", "url(#B)") + lpZip + lpP("M50 222Q42 240 42 264M190 222Q198 240 198 264", "none", 3) + lpP("M58 246h28v18h-28z", lookMix("#f28a35", "#2a1a50", .2), 2.600),
-    kc: "#f28a35", bc: "#2c5fa8",
-    v: lpP("M80 104C72 92 74 74 84 66C80 82 90 88 88 98C98 92 104 82 104 72C108 84 118 88 122 90C122 82 128 76 134 72C132 84 142 92 152 98C150 88 160 82 156 66C168 76 168 92 160 104C168 100 176 84 168 58C160 30 124 22 104 32C98 26 86 28 82 36C66 42 60 66 66 84C68 94 74 102 80 104Z", "url(#H)") + lpP("M86 48Q98 36 114 36M140 38Q154 44 160 58", "none", 4, "#ffffff", 'opacity=".35"') + lpMask("#e8503f") },
+    h: lpRod(184, 216) + lpP("M70 122C62 96 68 66 98 58H142C172 66 178 96 172 122L162 132L78 132Z", "url(#H)"),
+    k: lpVest, kc: "#fff1d6", bc: "#2f74d0", ac: "#d9a659",
+    v: lpP("M80 106C68 92 70 70 80 62H160C170 70 172 92 160 106C158 98 154 94 150 92L142 97L134 90L124 97L114 90L104 97L94 90Q84 96 80 106Z", "url(#H)") + lpHat("#2f74d0") },
   maedchen: { skin: "#f8cda6", eye: "#1f9a86", hair: "#b4512a", mood: "froh", lips: "grin", bg: ["#ffe3c4", "#ff9f7c"],
-    h: lpP("M160 62C206 40 224 92 206 132C200 156 212 172 222 176C196 186 172 170 172 140C172 116 164 100 156 92Z", "url(#H)") + lpP("M182 74Q202 96 192 136", "none", 4, "#ffffff", 'opacity=".3"') + lpP("M70 126C56 92 64 44 104 36C146 26 180 56 170 126Z", "url(#H)") + lpP("M156 62Q170 54 178 66Q180 82 166 86Q154 80 156 62Z", "#ffd257"),
-    k: () => lpP(LP_BODY, "url(#K)") + lpP("M80 196Q86 212 120 220Q154 212 160 196L174 205Q166 234 120 242Q74 234 66 205Z", "url(#B)") + lpZip + lpP("M50 222Q42 240 42 264M190 222Q198 240 198 264", "none", 3) + lpP("M150 244l5 9 10 1-7 7 2 10-10-5-10 5 2-10-7-7 10-1z", "#ffd257", 2.400),
-    kc: "#17a08f", bc: "#f0688c",
-    v: lpP("M78 108C66 84 72 54 92 44C120 26 168 42 166 84C166 94 164 102 162 108C158 94 148 84 138 76C128 88 104 94 90 88C84 94 80 100 78 108Z", "url(#H)") + lpP("M76 98Q68 126 78 146Q86 132 84 104Z", "url(#H)") + lpP("M90 56Q106 42 126 44", "none", 4, "#ffffff", 'opacity=".4"') + lpMask("#7a5ad0") },
+    h: lpRod(56, 24) + lpP("M160 62C206 40 224 92 206 132C200 156 212 172 222 176C196 186 172 170 172 140C172 116 164 100 156 92Z", "url(#H)") + lpP("M182 74Q202 96 192 136", "none", 4, "#ffffff", 'opacity=".3"') + lpP("M70 126C56 92 64 44 104 36C146 26 180 56 170 126Z", "url(#H)") + lpP("M156 62Q170 54 178 66Q180 82 166 86Q154 80 156 62Z", "#ffd257"),
+    k: lpVest, kc: "#ffd9e2", bc: "#17a08f", ac: "#d9a659",
+    v: lpP("M78 108C66 84 72 54 92 44C120 26 168 42 166 84C166 94 164 102 162 108C158 94 148 84 138 76C128 88 104 94 90 88C84 94 80 100 78 108Z", "url(#H)") + lpP("M76 98Q68 126 78 146Q86 132 84 104Z", "url(#H)") + lpP("M90 56Q106 42 126 44", "none", 4, "#ffffff", 'opacity=".4"') + lpHat("#17a08f") },
   seestern: { skin: "#f3c39a", eye: "#3b78b8", hair: "#e9edf4", mood: "mild", lips: "", bg: ["#d6f3e4", "#6fc5b0"],
     h: lpP("M74 128C52 130 44 108 56 96C40 84 52 60 68 62C66 40 92 28 104 38C118 22 142 26 146 40C164 32 182 48 174 66C196 70 198 94 184 100C196 114 184 132 166 128Z", "url(#H)"),
     k: () => lpP(LP_BODY, "url(#K)") + lpP("M98 190L120 232L142 190L132 184H108Z", "#5fb3d9") + lpP("M115 204h10l4 10-9 38-9-38z", "#ee7a3a", 2.800) + lpP("M98 188Q78 200 84 232L112 264H62M142 188Q162 200 156 232L128 264H178", "url(#K)") + lpP("M160 236h28v22h-28z", "#e4eaf4", 2.600) + lpP("M166 240v-14M173 240v-17", "none", 4.500) + lpP("M166 240v-14", "none", 2.200, "#e8503f") + lpP("M173 240v-17", "none", 2.200, "#3b78d0") + lpP("M64 226l5 9 10 1-7 7 2 10-10-5-10 5 2-10-7-7 10-1z", "#ff9a45", 2.600),
@@ -89,7 +92,7 @@ function lookPersonSvg(who, bust) {
   const key = who + (bust ? 1 : 0);
   if (lookPersonCache[key]) return lookPersonCache[key];
   const p = LOOK_PEOPLE[who], u = c => `lp-${who}-${bust ? 1 : 0}-${c}`;
-  const defs = lpG("H", p.hair) + lpG("K", p.kc) + lpG("B", p.bc) + (p.rc ? lpG("R", p.rc) : "") + lpG("S", p.skin, .3, .16) + `<clipPath id="F"><path d="${LP_FACE}"/></clipPath><linearGradient id="W" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg[0]}"/><stop offset="1" stop-color="${p.bg[1]}"/></linearGradient>`;
+  const defs = lpG("H", p.hair) + lpG("K", p.kc) + lpG("B", p.bc) + (p.rc ? lpG("R", p.rc) : "") + (p.ac ? lpG("A", p.ac) : "") + lpG("S", p.skin, .3, .16) + `<clipPath id="F"><path d="${LP_FACE}"/></clipPath><linearGradient id="W" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg[0]}"/><stop offset="1" stop-color="${p.bg[1]}"/></linearGradient>`;
   const body = (bust ? "" : `<rect width="240" height="260" fill="url(#W)"/>` + lpO(66, 52, 74, 74, "#fff", 0, "", 'opacity=".28"') + lpO(196, 236, 92, 70, "#fff", 0, "", 'opacity=".12"'))
     + p.h + lpP("M100 146V176Q120 194 140 176V146Z", lookMix(p.skin, "#8a3f5c", .22)) + `<g transform="translate(-9.600 -25) scale(1.080 1)">` + p.k() + "</g>"
     + lpO(76, 114, 9, 12, "url(#S)", 3.200) + lpO(164, 114, 9, 12, "url(#S)", 3.200)

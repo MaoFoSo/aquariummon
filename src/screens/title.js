@@ -10,16 +10,18 @@ function LookTitle({
   savedName
 }) {
   useAutoFocus(savedName);
-  const [transfer, setTransfer] = useState(false);
+  const [transfer, setTransfer] = useState(false), [splash, setSplash] = useState(false);
   const E = React.createElement, logo = (txt, size, col) => E("div", { style: { fontFamily: LOOK_FONT, fontSize: size, fontWeight: 600, lineHeight: 1.02, color: col, WebkitTextStroke: "calc(.17em) #1d2c4d", paintOrder: "stroke fill", letterSpacing: ".01em", filter: "drop-shadow(0 .07em 0 rgba(29,44,77,.55))" } }, txt);
-  const swim = (key, w, pos, flip, d) => E("div", { "aria-hidden": true, style: { position: "absolute", ...pos, animation: `monIdle 2.2s ease-in-out ${d}s infinite alternate`, zIndex: 0 } }, E(LookStand, { size: w }), E(MonSprite, { monKey: key, size: w, flip, idle: true }));
+  // Gimmick: Wer einen Fisch antippt, landet im klassischen Stil
+  const dive = () => { AUDIO.unlock(); AUDIO.sfx("catch"); setTimeout(() => SETTINGS.set("look", "alt"), 320); setSplash(true); };
+  const swim = (key, w, pos, flip, d, fish) => E(fish ? "button" : "div", { ...(fish ? { onClick: dive, "aria-label": MONS[key].name + " antippen: klassischer Stil" } : { "aria-hidden": true }), key, style: { position: "absolute", ...pos, background: "none", border: "none", padding: 0, zIndex: fish ? 2 : 0, transition: "transform .3s ease-in, opacity .3s ease-in", transform: splash && fish ? "translateY(38%) scale(.7)" : "none", opacity: splash && fish ? 0 : 1 } }, E("div", { style: { animation: `monIdle 2.2s ease-in-out ${d}s infinite alternate` } }, E(LookStand, { size: w }), E(MonSprite, { monKey: key, size: w, flip, idle: true })));
   const w = Math.max(84, Math.min(230, window.innerWidth / 3.6, window.innerHeight / 3.4));
   return E("div", {
     style: { width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }
-  }, E(LookBackdrop), swim("karpfi", w, { left: "5%", bottom: "9%" }, true, 0), swim("hechtus", w * .92, { right: "5%", bottom: "13%" }, false, -.8), swim("eisvogi", w * .62, { right: "13%", top: "15%" }, false, -1.4),
+  }, E(LookBackdrop),
   E("div", {
     style: { zIndex: 1, textAlign: "center", padding: 20, userSelect: "none", maxWidth: "100%" }
-  }, logo("AquariumMon", "clamp(40px, min(12.4vw, 15vh), 104px)", "#ffd257"), E("div", { style: { display: "inline-block", ...LOOK_PAPER, borderRadius: 999, color: "#1f6f95", fontSize: F(14), padding: "5px 18px", margin: "10px 0 26px" } }, "Bodensee-Abenteuer"), /*#__PURE__*/React.createElement("div", {
+  }, logo("AquariumMon", "clamp(40px, min(12.4vw, 15vh), 104px)", "#ffd257"), E("div", { style: { height: "clamp(18px, 5vh, 44px)" } }), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       flexDirection: "column",
@@ -66,15 +68,5 @@ function LookTitle({
       setTransfer(true);
     },
     style: { ...TXT(14), background: "rgba(255,250,236,.92)", border: "2px solid #233a63", borderRadius: 13, color: "#1d2c4d", padding: "6px 14px", marginTop: 6 }
-  }, "🔁 Spielstand übertragen")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "inline-block",
-      color: "#1d2c4d",
-      background: "rgba(255,250,236,.85)",
-      borderRadius: 999,
-      padding: "3px 12px",
-      fontFamily: TXT_FONT, fontSize: FT(13),
-      marginTop: "16px"
-    }
-  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
+  }, "🔁 Spielstand übertragen"))), swim("karpfi", w, { left: "5%", bottom: "9%" }, true, 0, true), swim("hechtus", w * .92, { right: "5%", bottom: "13%" }, false, -.8, true), swim("eisvogi", w * .62, { right: "13%", top: "15%" }, false, -1.4), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
 }

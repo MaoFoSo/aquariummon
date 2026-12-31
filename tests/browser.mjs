@@ -332,6 +332,14 @@ const flows = {
     await page.getByRole("button", { name: "Bilderbuch" }).tap();
     assert.equal(await farbe(), neu);
   }, { phone: true }),
+  async "Startbild: Fisch antippen wechselt den Stil"(page) {
+    await page.goto(game);
+    await page.getByRole("button", { name: "Karpfi antippen: klassischer Stil" }).click();
+    await page.getByText("ABENTEUER", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Karpfi antippen: Bilderbuchstil" }).dispatchEvent("click");
+    await page.getByText("AquariumMon", { exact: true }).waitFor();
+    assert.equal(await page.getByText(/Bodensee/).count(), 0);
+  },
   "Stilprobe: alle Stile in 2D": Object.assign((page) => stilprobe(page, ".stilprobe-2d", STILE, "2D", async (stil) => {
     if (stil === "Fotorealistisch") return page.locator("canvas[data-pos]").waitFor(); // dort dieselbe 3D-Welt von oben
     for (const zeit of ["Abend", "Nacht", "Tag"]) { await page.getByRole("combobox", { name: "Tageszeit" }).selectOption({ index: ["Tag", "Abend", "Nacht"].indexOf(zeit) }); await page.waitForTimeout(120); }

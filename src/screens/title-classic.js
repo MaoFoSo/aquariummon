@@ -124,5 +124,9 @@ function ClassicTitle({
       marginTop: "16px",
       opacity: .7
     }
-  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
+  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), React.createElement("button", {
+    onClick: () => { AUDIO.unlock(); AUDIO.sfx("catch"); SETTINGS.set("look", "buch"); },
+    "aria-label": "Karpfi antippen: Bilderbuchstil",
+    style: { position: "absolute", bottom: "7%", left: `${(t * .35 + 20) % 124 - 12}%`, background: "none", border: "none", padding: 0, zIndex: 2 }
+  }, React.createElement(MonSprite, { monKey: "karpfi", size: 72, flip: true, idle: true })), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
 }
