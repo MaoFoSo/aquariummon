@@ -1250,6 +1250,9 @@ function AquariumMon() {
     go("overworld");
   }
   const baitBonus = (player?.baits || []).reduce((s, bk) => s + (BAITS[bk]?.bonus || 0), 0);
+  // Meldungen nur, wo nichts gelesen oder gekämpft wird (nicht in Gesprächen, Kämpfen, Entwicklung, Abspann)
+  const free = x => ["title", "overworld", "city", "underwater", "fishing"].includes(x), busy = !free(scr) || !!trans && !free(trans.to) || !!evolving;
+  useEffect(() => { notices.current.setBusy(busy); }, [busy]);
   calmRef.current = !!player && ["overworld", "city", "underwater"].includes(scr) && !showMenu && !showShop && !trans && !evolving;
   // Bregenz (Finale) erst betretbar, wenn alle 4 anderen Köder gesammelt sind
   function cityEntryGate(city) {
@@ -1402,7 +1405,7 @@ function AquariumMon() {
     onClose: () => setShowShop(false),
     onSpin: spinWheel,
     onBank: bankOp
-  }), toast && /*#__PURE__*/React.createElement("div", {
+  }), toast && !busy && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
       // Karte: unter der Anzeige. Sonst unten, damit Kopfzeile und Reiter frei bleiben

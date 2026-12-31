@@ -48,3 +48,17 @@ test("Klassischer Stil übersetzt Papierfarben zurück, Artfarben bleiben", () =
 test("Alle sprechenden Personen haben ein Porträt", () => {
   assert.deepEqual(g.json(`[...DLGS.flat().map(d => d.spk), ...CITIES.map(c => c.boss.name)].filter(n => !LOOK_PEOPLE[lookPersonOf(n, "m")])`), []);
 });
+
+test("Beim Reden und Kämpfen erscheint keine Meldung, danach kommen sie der Reihe nach", () => {
+  const log = g.json(`(() => {
+    const out = []; let now = 0; const n = makeNotices(t => out.push([now, t]));
+    const run = (to, calm) => { for (; now < to; now += 200) n.tick(calm, now); };
+    n.say("vorher", 3000, now); run(400, true); n.setBusy(true, now);
+    n.say("EP", 2000, now); n.news("Neu", 3000); run(20000, false); n.setBusy(false, now); run(60000, true);
+    return out;
+  })()`);
+  const texte = log.filter((l) => l[1]);
+  assert.deepEqual(texte.map((l) => l[1]), ["vorher", "vorher", "EP", "Neu"]);
+  assert.ok(texte.slice(1).every((l) => l[0] > 20000));
+  assert.ok(log.some((l) => l[0] === 400 && l[1] === ""), "laufende Meldung verschwindet nicht");
+});

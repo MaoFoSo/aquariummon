@@ -68,5 +68,5 @@ function LookTitle({
       setTransfer(true);
     },
     style: { ...TXT(14), background: "rgba(255,250,236,.92)", border: "2px solid #233a63", borderRadius: 13, color: "#1d2c4d", padding: "6px 14px", marginTop: 6 }
-  }, "🔁 Spielstand übertragen"))), swim("karpfi", w, { left: "5%", bottom: "9%" }, true, 0, true), swim("hechtus", w * .92, { right: "5%", bottom: "13%" }, false, -.8, true), swim("eisvogi", w * .62, { right: "13%", top: "15%" }, false, -1.4), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
+  }, "🔁 Spielstand übertragen"))), swim("karpfi", w, { left: "5%", bottom: "9%" }, true, 0, true), swim("hechtus", w * .92, { right: "5%", bottom: "13%" }, false, -.8, true), swim("eisvogi", w * .62, { right: "13%", top: "15%" }, false, -1.4), E("div", { style: { position: "absolute", bottom: 10, left: 0, right: 0, textAlign: "center", fontFamily: LOOK_FONT, fontSize: FT(14), color: "#fffaec", textShadow: "0 1px 2px rgba(29,44,77,.7)", pointerEvents: "none" } }, "Version ", VERSION_LABEL), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
 }
