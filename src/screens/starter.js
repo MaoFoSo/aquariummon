@@ -15,7 +15,7 @@ function StarterScreen({
       fontSize: "clamp(40px,8vw,70px)",
       filter: "drop-shadow(0 3px 3px rgba(48,40,92,.22))"
     }
-  }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on ? React.createElement(LookPerson, { who: "seestern", size: 124 }) : "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#23709b",
       fontSize: F(13),

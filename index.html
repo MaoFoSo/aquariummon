@@ -16,6 +16,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{--bg:#f6edd8;color-scheme:light;padding:0}
+html[data-look=alt]{--bg:#020c18;color-scheme:dark}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 #root{width:100%;height:100%}
 /* Langes Drücken gehört zum Spielen: nur Eingabefelder haben ein Textmenü */
@@ -107,7 +108,7 @@ const {
 
 /* ═══════════════════════════════════════════════════ EINSTELLUNGEN ═══
    Gelten für dieses Gerät, nicht für den Spielstand (eigener Speicher-Schlüssel). */
-const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1, dive: "2d", gfx: "voll" };
+const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1, dive: "2d", gfx: "voll", look: "buch" };
 const SETTINGS = {
   v: { ...SETTINGS_DEFAULT },
   subs: new Set(),
@@ -121,6 +122,7 @@ const SETTINGS = {
       if ([1, 1.3].includes(s.padSize)) v.padSize = s.padSize;
       if (["2d", "3d"].includes(s.dive)) v.dive = s.dive;
       if (["voll", "sparsam"].includes(s.gfx)) v.gfx = s.gfx;
+      if (["buch", "alt"].includes(s.look)) v.look = s.look;
       this.v = v;
     } catch (e) {}
     this.apply();
@@ -132,6 +134,8 @@ const SETTINGS = {
     this.subs.forEach(f => f());
   },
   apply() {
+    LOOK.on = this.v.look !== "alt";
+    document.documentElement.dataset.look = this.v.look;
     // Auf sehr kleinen Handys passt die größte Schrift nicht neben die Knöpfe
     const max = Math.min(window.innerWidth, window.innerHeight) < 360 ? 1.15 : 1.4;
     document.documentElement.style.setProperty("--ts", Math.min(this.v.text, max));
@@ -148,7 +152,7 @@ function useSettings() {
 }
 
 /* ═══════════════════════════════════════════════════ STEUERUNG ═══
-   Eine Stelle für Tastatur, Touch, Maus und Gamepad.
+   Eine Stelle für Tastatur, Steuerkreuz, Maus und Gamepad.
    Auf Karten fragt der Bildschirm INPUT.move() ab. In Menüs und Kämpfen bewegt
    dieselbe Eingabe die Auswahl. Welche Knöpfe gemeint sind, steht am Element:
      data-layer    liegt über allem anderen (Menü, Shop, Auswahl im Kampf)
@@ -163,8 +167,6 @@ const INPUT = {
   keys: new Set(),
   pad: { x: 0, y: 0 },
   stick: { x: 0, y: 0 },
-  point: null, // gedrückte Maus/Finger auf der Karte
-  anchor: null, // Spielfigur auf dem Bildschirm
   walkers: 0, // aktive Kartenbildschirme
   mode: "mouse", // "touch" | "mouse" | "keys" | "pad"
   subs: new Set(),
@@ -190,17 +192,12 @@ const INPUT = {
     this.keys.clear();
     this.pad = { x: 0, y: 0 };
     this.stick = { x: 0, y: 0 };
-    this.point = null;
   },
   /* Laufrichtung als Vektor mit Länge 0 bis 1 */
   move() {
     if (!this.walking()) return { x: 0, y: 0 };
     let x = this.pad.x + this.stick.x, y = this.pad.y + this.stick.y;
     this.keys.forEach(k => { x += DIRS[k][0]; y += DIRS[k][1]; });
-    if (!x && !y && this.point && this.anchor) {
-      const dx = this.point.x - this.anchor.x, dy = this.point.y - this.anchor.y;
-      if (Math.hypot(dx, dy) > 16) { x = dx; y = dy; }
-    }
     const len = Math.hypot(x, y);
     return len > 1 ? { x: x / len, y: y / len } : { x, y };
   },
@@ -405,19 +402,6 @@ function useInputMode() {
   }, []);
   return INPUT.mode;
 }
-/* Gedrückt halten (Maus oder Finger): Figur läuft dorthin */
-const MAP_POINTER = {
-  onPointerDown: e => {
-    if (e.button) return;
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
-    INPUT.point = { x: e.clientX, y: e.clientY, id: e.pointerId };
-  },
-  onPointerMove: e => {
-    if (INPUT.point && INPUT.point.id === e.pointerId) INPUT.point = { x: e.clientX, y: e.clientY, id: e.pointerId };
-  },
-  onPointerUp: () => { INPUT.point = null; },
-  onPointerCancel: () => { INPUT.point = null; }
-};
 /* Tastatur und Gamepad: beim Öffnen eines Bildschirms (oder wenn sich deps ändern) gleich etwas auswählen */
 function useAutoFocus(...deps) {
   useEffect(() => {
@@ -430,6 +414,47 @@ function useAutoFocus(...deps) {
     }, 30);
     return () => clearTimeout(t);
   }, deps);
+}
+/* ═══════════════════════════════════════════════════ MELDUNGEN ═══
+   say():  Antwort auf etwas, das man gerade getan hat – erscheint sofort.
+   news(): Neuigkeit nebenbei – wartet, bis man in Ruhe auf einer Karte steht,
+           und kommt nur einzeln mit Pause dazwischen. */
+const NEWS_CALM = 2500, NEWS_GAP = 25000;
+function makeNotices(show) {
+  const n = {
+    queue: [], cur: null, calmSince: 0, nextNews: 0,
+    put(m, now) {
+      n.cur = { ...m, until: now + m.ms };
+      show(m.txt);
+      if (m.start) m.start();
+    },
+    say(txt, ms = 2600, now = Date.now()) {
+      // Unterbrochene Neuigkeit später noch einmal zeigen, wenn sie kaum zu lesen war
+      if (n.cur && n.cur.news && now < n.cur.until - n.cur.ms * .5) n.queue.unshift({ txt: n.cur.txt, ms: n.cur.ms, news: true });
+      n.put({ txt, ms }, now);
+      n.nextNews = Math.max(n.nextNews, now + ms + 1500);
+    },
+    news(txt, ms = 4200, start) {
+      if (!n.queue.some(m => m.txt === txt)) n.queue.push({ txt, ms, start, news: true });
+    },
+    clear() {
+      n.queue = [];
+      n.cur = null;
+      show("");
+    },
+    /* calm: Karte ist zu sehen und nichts liegt darüber */
+    tick(calm, now = Date.now()) {
+      if (n.cur && (now >= n.cur.until || n.cur.news && !calm)) {
+        if (n.cur.news) n.nextNews = Math.max(n.nextNews, now + NEWS_GAP);
+        n.cur = null;
+        show("");
+      }
+      if (!calm) { n.calmSince = 0; return; }
+      if (!n.calmSince) n.calmSince = now;
+      if (!n.cur && n.queue.length && now - n.calmSince >= NEWS_CALM && now >= n.nextNews) n.put(n.queue.shift(), now);
+    }
+  };
+  return n;
 }
 /* ═══════════════════════════════════════════════════ AUDIO (Chiptune) ═══
    Alles wird per Web Audio erzeugt – keine externen Dateien.
@@ -1992,11 +2017,13 @@ function planItems(p) {
   if (st.show && st.open > 0) { const day = new Date().getDate(); if (day <= 24) extra.push(["🎄", "Adventstürchen " + day + " öffnen", (p.advent || []).includes(st.year + "-" + day), "🎒-Tab"]); }
   if (isWinterMusic()) extra.push(["🌟", "Geschenk am Lichterbaum", p.treeDay === t, "in einer Stadt"]);
   if ((p.beaten || []).some(id => rematchReady(p, id))) extra.push(["🏟️", "Arena-Revanche (Bonus wartet)", false, "🗺️ Atlas zeigt wo"]);
-  return { must, extra };
+  const dk = dealKey(t), info = ["🏷️ Angebot in der Seestation: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰"];
+  if (isWeekend()) info.push(weekendText());
+  return { must, extra, info };
 }
 function planCard(p, onPlan) {
   const E = React.createElement;
-  const { must, extra } = planItems(p);
+  const { must, extra, info } = planItems(p);
   const doneN = must.filter(x => x[2]).length;
   const all = doneN === must.length;
   const claimed = p.planDay === todayStr();
@@ -2008,6 +2035,7 @@ function planCard(p, onPlan) {
     must.map(row),
     extra.length > 0 && E("div", { style: { color: "#56647f", fontFamily: TXT_FONT, fontSize: FT(13), margin: "5px 0 2px" } }, "Extras:"),
     extra.map((x, i) => row(x, "e" + i)),
+    info.map((x, i) => E("div", { key: "i" + i, style: { color: "#96590c", ...TXT(13), marginTop: 3 } }, x)),
     all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#fff0c4", "#96590c"), fontSize: F(10), padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
 }
 /* EHRENTITEL (v52): ein freigeschalteter Erfolg als Titel neben dem Namen */
@@ -4173,10 +4201,6 @@ function makeView(canvas) {
       const top = tall ? 84 * k : 0, bottom = tall ? padHeight() * k : 0;
       const snap = n => Math.round(n * v.s) / v.s;
       const x = snap(camAxis(pos.x, v.worldW, v.W)), y = snap(camAxis(pos.y, v.worldH, v.H - top - bottom) - top);
-      if (INPUT.point) {
-        const r = canvas.getBoundingClientRect();
-        INPUT.anchor = { x: r.left + (pos.x - x) * v.s / dpr, y: r.top + (pos.y - y) * v.s / dpr };
-      }
       return [x, y];
     },
     close() {
@@ -4203,6 +4227,10 @@ function walkStep(pos, dir, dist, free) {
   if (ok(nx, ny)) return { x: nx, y: ny };
   if (dir.x && ok(nx, pos.y)) return { x: nx, y: pos.y };
   if (dir.y && ok(pos.x, ny)) return { x: pos.x, y: ny };
+  // Knapp an einer Ecke hängen geblieben: seitlich daran vorbeischieben
+  if (!dir.x !== !dir.y) for (let d = 2; d <= 13; d++) for (const s of [-1, 1]) {
+    if (dir.x ? ok(nx, pos.y + s * d) && ok(pos.x, pos.y + s * dist) : ok(pos.x + s * d, ny) && ok(pos.x + s * dist, pos.y)) return dir.x ? { x: pos.x, y: pos.y + s * Math.min(d, dist) } : { x: pos.x + s * Math.min(d, dist), y: pos.y };
+  }
   return null;
 }
 const facingOf = (dir, old) => !dir.x && !dir.y ? old : Math.abs(dir.x) >= Math.abs(dir.y) ? dir.x < 0 ? "left" : "right" : dir.y < 0 ? "up" : "down";
@@ -4278,6 +4306,44 @@ function lookGlow(ctx, x, y, r, rgb, a) {
   g.addColorStop(1, `rgba(${rgb},0)`);
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+/* ═══ KLASSISCHER STIL ═══ Menüs sind mit den Farben des Bilderbuchstils geschrieben. Ist in den
+   Optionen „Klassisch“ gewählt, werden sie beim Zeichnen in die dunklen Farben und die
+   Pixelschrift der Versionen bis 0.64 übersetzt. */
+const CLASSIC_TEXT = { "#1d2c4d": "#e0f2fe", "#1f6f95": "#7dd3fc", "#23709b": "#38bdf8", "#187a8c": "#67e8f9", "#96590c": "#fbbf24", "#a5660c": "#fde047", "#2c7a45": "#4ade80", "#b8362f": "#f87171", "#7040b4": "#c084fc", "#5a35a0": "#c4b5fd", "#5a4ab8": "#a78bfa", "#2f5fae": "#93c5fd", "#5a6a8c": "#94a3b8", "#66748f": "#8fa1b8", "#56647f": "#a3b3c7", "#3f4d6b": "#cbd5e1", "#8b7d6a": "#78716c", "#4f7a1c": "#a3e635", "#a8366f": "#f9a8d4", "#d08a1c": "#f59e0b" };
+const CLASSIC_BACK = { "#f6edd8": "#020c18", "#fffaf0": "#041624", "#fffaec": "#020c18", "#fffdf5": "#0b1f33", "#f3ead6": "#041624", "#f6ecd6": "#041624", "#eaf6fb": "#041d30", "#d6eefb": "#062040", "#bfe4f8": "#0b3560", "#efe6d2": "#0a0a14", "#d9d2c2": "#0e1a2a", "#e9dfc8": "#0f172a", "#fff3cf": "#141004", "#fff0c4": "#1f1405", "#e4f6d8": "#041a0c", "#fde4da": "#1a0a0a", "#dfe8fb": "#172554", "#e2f1fa": "#04121f", "#eee4fb": "#1a0a2e", "#9db6ea": "#1e3a8a", "#e8a598": "#7f1d1d", "#ffe9a8": "#06303f" };
+const CLASSIC_LINE = { "#233a63": "#1e5a8a", "#d9c49c": "#1e3a5a", "#d9d2c2": "#1e293b", "#3a93a8": "#0e7490", "#3a93bf": "#0284c7" };
+const CLASSIC_WHOLE = {
+  "linear-gradient(#a7e3ea,#3fa3cf 60%,#2b83b8)": "#020c18", "linear-gradient(#c9f59a,#6cc24a)": "rgba(0,230,118,.22)",
+  "linear-gradient(#fffdf5,#f6ecd6)": "rgba(2,12,24,.95)", "0 4px 0 rgba(35,58,99,.55)": "none"
+};
+const classicMaps = { color: [CLASSIC_TEXT], background: [CLASSIC_BACK, CLASSIC_TEXT], border: [CLASSIC_LINE, CLASSIC_TEXT, CLASSIC_BACK] };
+const classicCache = new Map();
+function classicValue(key, v) {
+  const id = key + "|" + v;
+  if (classicCache.has(id)) return classicCache.get(id);
+  const maps = classicMaps[key.startsWith("border") ? "border" : key.startsWith("background") ? "background" : "color"];
+  const out = CLASSIC_WHOLE[v] || v.replace(/#[0-9a-f]{6}/gi, h => { h = h.toLowerCase(); for (const m of maps) if (m[h]) return m[h]; return h; })
+    .replace(/rgba\(255,250,236,/g, "rgba(2,12,24,").replace(/Fredoka,ui-rounded,system-ui,sans-serif/, "'Press Start 2P',monospace");
+  if (classicCache.size > 3000) classicCache.clear();
+  classicCache.set(id, out);
+  return out;
+}
+const CLASSIC_KEYS = /^(color|background|border|boxShadow|fontFamily|outline|textShadow)/;
+function classicStyle(style) {
+  const o = {};
+  for (const k in style) {
+    const v = style[k];
+    o[k] = typeof v === "string" && CLASSIC_KEYS.test(k) ? classicValue(k, v) : k === "borderRadius" && v >= 10 && v <= 18 ? Math.max(3, v - 7) : v;
+  }
+  return o;
+}
+{
+  const create = React.createElement;
+  React.createElement = function (type, props, ...kids) {
+    if (!LOOK.on && props && props.style && typeof type === "string") props = { ...props, style: classicStyle(props.style) };
+    return create(type, props, ...kids);
+  };
 }
 
 /* ═══════════════════════════════════════════════════ NEUER STIL: STADT ═══
@@ -5252,63 +5318,84 @@ function lookHill(c, x0, x1, base) {
   lookShape(c, null, "#4a4d6b", 2, k => { k.moveTo(gx, gy + 2); k.lineTo(gx, gy - 26); });
   lookShape(c, "#e2584a", "#4a4d6b", .8, lookOval(gx, gy - 27, 2.2));
 }
-
-/* ═══════════════════════════════════════════════════ NEUER STIL: SPIELFIGUR ═══ */
-function drawLookPlayer(ctx, px, py, facing, moving, fr, gender) {
-  const f = gender === "f" || gender === "w", side = facing === "left" || facing === "right", back = facing === "up";
-  const t = fr * .2, sw = moving ? Math.sin(t) : 0, bob = moving ? Math.abs(Math.cos(t)) * 1.5 : Math.sin(fr * .05) * .5;
-  const line = "#33263f", coat = f ? "#17a08f" : "#2f74d0", coatD = f ? "#0d6f6a" : "#1f4f9e", skin = "#f8cfa6", hair = f ? "#7a4526" : "#5a3a22", hat = "#e9b85a", band = f ? "#ee6f9b" : "#3f9a5c";
+/* ═══════════════════════════════════════════════════ NEUER STIL: SPIELFIGUR ═══
+   Passt zu den Porträts in people.js: Taucherbrille auf der Stirn, Kapuzenjacke, Rucksack */
+const LOOK_HERO = {
+  m: { hair: "#6b3f22", hairL: "#a86a3a", coat: "#f28a35", trim: "#2c5fa8", mask: "#e8503f", pants: "#33466f", shoe: "#e8503f", bag: "#2f8f86" },
+  f: { hair: "#b4512a", hairL: "#e88a50", coat: "#17a08f", trim: "#f0688c", mask: "#7a5ad0", pants: "#4a3f78", shoe: "#ffd257", bag: "#f0a03c" }
+};
+function drawLookPlayer(ctx, px, py, facing, moving, fr, gender, dive) {
+  const girl = gender === "f" || gender === "w", P = LOOK_HERO[girl ? "f" : "m"], side = facing === "left" || facing === "right", back = facing === "up";
+  const t = fr * .21, sw = moving ? Math.sin(t) : 0, bob = moving ? Math.abs(Math.cos(t)) * 1.8 : Math.sin(fr * .05) * .5, line = "#2b2340", skin = "#f6c79c";
   ctx.fillStyle = "rgba(48,40,92,.3)";
   ctx.beginPath();
-  ctx.ellipse(px + 3, py + 13, 11, 4, 0, 0, 7);
+  ctx.ellipse(px + 3, py + 13, 11 - bob, 4, 0, 0, 7);
   ctx.fill();
   ctx.save();
   ctx.translate(px, py + 1);
   if (facing === "left") ctx.scale(-1, 1); // Seitenansicht ist nach rechts gezeichnet
-  const sh = (fill, path, lw = 1.1) => lookShape(ctx, fill, line, lw, path);
-  // Beine und Stiefel
-  for (const k of [-1, 1]) {
-    const lx = side ? k * sw * 4.2 - 2.4 : k * 3.9 - 2.4, up = side ? Math.max(0, k * sw) * 1.4 : Math.max(0, k * sw) * 3;
-    sh("#46527a", lookBox(lx, 2, 5, 8 - up, 1.6));
-    sh("#8a5632", lookBox(lx - .8, 8 - up, side ? 7.6 : 6.6, 4.6, 2));
+  const sh = (fill, path, lw = 1.2) => lookShape(ctx, fill, line, lw, path), hue = (c, x0 = -8, x1 = 8) => lookGrad(ctx, x0, -10, x1, 4, lookMix(c, "#ffffff", .32), c, lookMix(c, "#2a1a50", .28));
+  // Beine und Turnschuhe
+  for (const k of side ? [-1, 1] : [-1, 1]) {
+    const lx = side ? k * sw * 4.8 - 2.5 : k * 3.8 - 2.5, up = side ? Math.max(0, k * sw) * 1.8 : Math.max(0, k * sw) * 3.2;
+    sh(P.pants, lookBox(lx, 1.5, 5, 8.5 - up, 1.8));
+    sh(P.shoe, lookBox(lx - .8, 8 - up, side ? 8 : 6.6, 4.4, 2.1));
+    lookShape(ctx, "#fff", null, 0, lookBox(lx - .2, 10.9 - up, side ? 6.8 : 5.4, 1, .5));
   }
   ctx.translate(0, -bob);
-  // Rucksack
-  if (back) sh("#d9824a", lookBox(-6, -10, 12, 11.5, 3.4));
-  if (side) sh("#d9824a", lookBox(-10.5, -9.5, 6.5, 11, 2.6));
-  // hinterer Arm
-  const arm = (x, a) => { ctx.save(); ctx.translate(x, -7.5); ctx.rotate(a); sh(coat, lookBox(-2.3, 0, 4.6, 8.4, 2.3)); sh(skin, lookOval(0, 9.4, 2.2)); ctx.restore(); };
-  if (side) arm(1, sw * .7); else { arm(-8, sw * .45 + .15); arm(8, sw * .45 - .15); }
-  // Jacke
-  sh(lookGrad(ctx, -8, 0, 8, 0, lookMix(coat, "#ffffff", .28), coat, coatD), c => { c.moveTo(-5.4, -11); c.quadraticCurveTo(-8.6, -6, -8, 3.4); c.quadraticCurveTo(0, 5.6, 8, 3.4); c.quadraticCurveTo(8.6, -6, 5.4, -11); c.closePath(); });
-  if (back) sh("#d9824a", lookBox(-5.6, -9.5, 11.2, 10.5, 3.2));
-  else if (!side) {
-    lookShape(ctx, null, "rgba(255,255,255,.85)", .9, c => { c.moveTo(0, -9.6); c.lineTo(0, 4); });
-    for (const k of [-5.8, 2]) lookShape(ctx, coatD, null, 0, lookBox(k, -3.2, 3.8, 3.8, .9));
-    lookShape(ctx, null, "#d9824a", 1.7, c => { c.moveTo(-5, -10); c.lineTo(-5.4, -4); c.moveTo(5, -10); c.lineTo(5.4, -4); });
+  if (side) sh(hue(P.bag, -11, -4), lookBox(-11.2, -10, 7.4, 11.5, 3));
+  const arm = (x, a) => { ctx.save(); ctx.translate(x, -7.6); ctx.rotate(a); sh(skin, lookOval(0, 9.8, 2.3)); sh(hue(P.coat, -3, 3), lookBox(-2.6, -.6, 5.2, 9, 2.6)); lookShape(ctx, P.trim, line, .7, lookBox(-2.6, 6.2, 5.2, 2.2, 1)); ctx.restore(); };
+  if (side) arm(1, sw * .8); else { arm(-7.9, sw * .5 + .18); arm(7.9, sw * .5 - .18); }
+  // Kapuzenjacke
+  sh(hue(P.coat), c => { c.moveTo(-5.4, -11); c.quadraticCurveTo(-8.4, -6, -7.6, 3.2); c.quadraticCurveTo(0, 5.4, 7.6, 3.2); c.quadraticCurveTo(8.4, -6, 5.4, -11); c.closePath(); });
+  lookShape(ctx, P.trim, line, .8, c => { c.moveTo(-7.8, .6); c.quadraticCurveTo(0, 2.8, 7.8, .6); c.lineTo(7.6, 3.3); c.quadraticCurveTo(0, 5.4, -7.6, 3.3); c.closePath(); });
+  if (back) {
+    sh(hue(P.bag, -6, 6), lookBox(-5.8, -9.8, 11.6, 11.4, 3.4));
+    sh(lookMix(P.bag, "#ffffff", .22), lookBox(-3.7, -4.6, 7.4, 4.8, 1.6), .9);
+  } else if (!side) {
+    lookShape(ctx, null, "#ffe9a8", 1.1, c => { c.moveTo(0, -8.6); c.lineTo(0, 1.4); });
+    lookShape(ctx, null, line, 2.6, c => { for (const k of [-1, 1]) { c.moveTo(k * 4.8, -9.6); c.quadraticCurveTo(k * 6, -6, k * 5.4, -2.4); } });
+    lookShape(ctx, null, P.bag, 1.5, c => { for (const k of [-1, 1]) { c.moveTo(k * 4.8, -9.6); c.quadraticCurveTo(k * 6, -6, k * 5.4, -2.4); } });
   }
-  if (side) arm(-.4, -sw * .7);
+  if (side) arm(-.4, -sw * .8);
+  sh(hue(P.trim), lookBox(side ? -6.4 : -6.2, -11.8, side ? 11 : 12.4, 4.2, 2.1));
+  // Pferdeschwanz schwingt mit
+  const tail = Math.sin(t * .5) * (moving ? 2.4 : .7), hairG = lookGrad(ctx, -9, -28, 9, -10, P.hairL, P.hair, lookMix(P.hair, "#2a1a50", .4));
+  if (girl) {
+    const tx = side ? -7.4 : back ? 0 : 8;
+    sh(hairG, back ? c => { c.moveTo(-3, -20); c.quadraticCurveTo(-6.500 + tail, -10, -2 + tail, -1.500); c.quadraticCurveTo(4 + tail, -4, 3.500, -20); c.closePath(); } : c => { const k = side ? -1 : 1; c.moveTo(tx - k, -24); c.quadraticCurveTo(tx + k * 9, -25, tx + k * 7 + tail, -13); c.quadraticCurveTo(tx + k * 7.5 + tail, -8, tx + k * 10 + tail, -5.500); c.quadraticCurveTo(tx + k * 1, -7, tx, -17); c.closePath(); });
+  }
   // Kopf
-  if (f) sh(hair, back || !side ? lookBox(-9.4, -22, 18.8, 13.5, 6) : lookBox(-9.6, -22, 10, 14, 4.6));
-  sh(back ? hair : lookGrad(ctx, -8, -24, 8, -10, "#ffe0bf", skin, "#eab488"), lookOval(0, -17, 8.8, 8.2));
+  if (!back) sh(hairG, side ? c => { c.moveTo(4, -26); c.quadraticCurveTo(-10.5, -28, -10, -17); c.quadraticCurveTo(-9.500, -10.500, -5, -9.500); c.lineTo(3, -13); c.closePath(); } : lookOval(0, -18.6, 9.9, 9));
+  sh(back ? hairG : lookGrad(ctx, -8, -24, 8, -9, "#ffe2c2", skin, "#e6ad82"), back ? c => { c.ellipse(0, -18, 9.8, 9.4, 0, 0, 7); } : lookOval(side ? 1 : 0, -16.6, side ? 8 : 8.7, 7.9));
   if (!back) {
-    const ex = side ? [3.2] : [-3.3, 3.3];
-    if (side) lookShape(ctx, hair, null, 0, c => { c.moveTo(-8.2, -20); c.quadraticCurveTo(-1, -23, -1.4, -15.5); c.quadraticCurveTo(-3.6, -11, -7, -12.4); c.closePath(); });
-    else for (const k of [-1, 1]) lookShape(ctx, hair, null, 0, c => { c.moveTo(k * 8.6, -20); c.quadraticCurveTo(k * 5.6, -20, k * 6.6, -14.5); c.quadraticCurveTo(k * 8.8, -15, k * 8.6, -20); });
-    const blink = fr % 190 < 6;
+    if (side) lookShape(ctx, "#eab488", "#a8674a", .8, lookOval(-3.6, -14.6, 1.4, 2));
+    const ex = side ? [4.4] : [-3.5, 3.5], blink = fr % 190 < 6;
     ex.forEach(x => {
-      if (blink) return lookShape(ctx, null, line, 1.1, c => { c.moveTo(x - 1.5, -15.6); c.lineTo(x + 1.5, -15.6); });
-      lookShape(ctx, "#2b2340", null, 0, lookOval(x, -15.8, 1.45, 2.05));
-      lookShape(ctx, "#ffffff", null, 0, lookOval(x - .5, -16.6, .62));
+      if (blink) return lookShape(ctx, null, line, 1.2, c => { c.moveTo(x - 1.8, -14.8); c.quadraticCurveTo(x, -14, x + 1.8, -14.8); });
+      lookShape(ctx, "#fff", line, .7, lookOval(x, -15, side ? 1.9 : 2.3, 2.9));
+      lookShape(ctx, girl ? "#1f9a86" : "#2f7fd0", null, 0, lookOval(x + .2, -14.7, 1.6, 2.3));
+      lookShape(ctx, "#1c1730", null, 0, lookOval(x + .2, -14.6, .95, 1.5));
+      lookShape(ctx, "#fff", null, 0, lookOval(x - .5, -15.8, .75));
     });
-    ctx.fillStyle = "rgba(240,110,110,.38)";
-    (side ? [4.4] : [-5.4, 5.4]).forEach(x => { ctx.beginPath(); ctx.ellipse(x, -12.9, 1.7, 1.1, 0, 0, 7); ctx.fill(); });
-    lookShape(ctx, null, "#a0563f", .9, c => { const m = side ? 4 : 0; c.moveTo(m - 1.4, -11.9); c.quadraticCurveTo(m, -10.7, m + 1.4, -11.9); });
+    ctx.fillStyle = "rgba(240,100,100,.36)";
+    (side ? [5] : [-5.8, 5.8]).forEach(x => { ctx.beginPath(); ctx.ellipse(x, -11.8, 1.7, 1.1, 0, 0, 7); ctx.fill(); });
+    const m = side ? 5.2 : 0;
+    lookShape(ctx, "#8a2f3c", line, .6, c => { c.moveTo(m - 1.700, -11.4); c.quadraticCurveTo(m, -11, m + 1.700, -11.4); c.quadraticCurveTo(m, -8.6, m - 1.700, -11.4); });
+    // Pony unter der Brille
+    sh(hairG, side ? c => { c.moveTo(-6, -17); c.quadraticCurveTo(-9, -29, 2, -28.5); c.quadraticCurveTo(9.500, -27.500, 9.2, -19); c.lineTo(6.6, -20.4); c.lineTo(5.6, -17.6); c.lineTo(2.4, -20.4); c.lineTo(.6, -17); c.lineTo(-2.4, -19); c.closePath(); }
+      : c => { c.moveTo(-9.4, -15); c.quadraticCurveTo(-11, -29.5, 0, -29); c.quadraticCurveTo(11, -29.5, 9.4, -15); c.lineTo(7.2, -19.8); c.lineTo(4.4, -17.8); c.lineTo(1.8, -20.2); c.lineTo(-1.2, -17.6); c.lineTo(-4, -20.2); c.lineTo(-7.2, -17.4); c.closePath(); });
   }
-  // Hut
-  sh(lookGrad(ctx, -9, -30, 9, -20, "#ffe7a8", hat, "#b9803a"), c => { c.moveTo(-7.2, -21); c.quadraticCurveTo(-7, -30.5, 0, -30.5); c.quadraticCurveTo(7, -30.5, 7.2, -21); c.closePath(); });
-  lookShape(ctx, band, line, .7, c => { c.moveTo(-7.3, -23.6); c.quadraticCurveTo(0, -21.4, 7.3, -23.6); c.lineTo(7.4, -20.8); c.quadraticCurveTo(0, -18.6, -7.4, -20.8); c.closePath(); });
-  sh(lookGrad(ctx, -12, 0, 12, 0, "#ffe7a8", hat, "#b9803a"), side ? lookOval(1.4, -20.6, 12, 2.5, .04) : lookOval(0, -20.6, 12, back ? 2.4 : 2.9));
+  if (!girl) sh(hairG, side ? lookPoly([[-6.4, -25.8], [-9.6, -29], [-3.4, -28.6], [-3, -32], [1.6, -28.8]]) : lookPoly([[-5.6, -27.2], [-6.6, -31], [-1.4, -28.8], [1.4, -32.6], [3.4, -28.6], [7.4, -30], [6.4, -26.4]]));
+  // Taucherbrille (beim Tauchen sitzt sie vor den Augen)
+  if (dive) return ctx.restore();
+  lookShape(ctx, null, line, 3.4, c => { c.moveTo(-9.6, -21.6); c.quadraticCurveTo(0, back ? -19.4 : -25, 9.6, -21.6); });
+  lookShape(ctx, null, lookMix(P.mask, "#2a1a50", .25), 2, c => { c.moveTo(-9.4, -21.6); c.quadraticCurveTo(0, back ? -19.4 : -25, 9.4, -21.6); });
+  if (!back) {
+    sh(P.mask, side ? lookBox(1.6, -26.4, 8.4, 6.6, 2.8) : lookBox(-7.6, -27, 15.2, 6.8, 3.2), 1.1);
+    lookShape(ctx, "#a9ecff", line, .7, side ? lookBox(3.2, -25.2, 5.4, 4.2, 1.8) : lookBox(-6, -25.7, 12, 4.2, 2));
+    lookShape(ctx, "#fff", null, 0, side ? lookPoly([[4.4, -24.8], [6, -24.8], [4.8, -21.8], [3.8, -21.8]]) : lookPoly([[-4.4, -25.2], [-2, -25.2], [-3.6, -22], [-5.2, -22]]));
+  }
   ctx.restore();
 }
 
@@ -5317,7 +5404,7 @@ function drawLookPlayer(ctx, px, py, facing, moving, fr, gender) {
    F(n)   runde Schrift für Überschriften und Knöpfe
    TXT(n) gut lesbare Schrift für Erklärungen, zum Einsetzen in style: { ...TXT(13) } */
 const FT = n => `calc(${n}px * var(--ts, 1))`;
-const F = n => FT(Math.round(n * 12.8) / 10);
+const F = n => FT(LOOK.on ? Math.round(n * 12.8) / 10 : n);
 const TXT_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 const TXT = n => ({ fontFamily: TXT_FONT, fontSize: FT(n), lineHeight: 1.45 });
 
@@ -8320,47 +8407,66 @@ const HUD_TONES = {
   water: { bg: "rgba(255,250,236,.93)", line: "#3a93a8", col: "#187a8c" }
 };
 const safe = (side, px) => `calc(env(safe-area-inset-${side}, 0px) + ${px}px)`;
-const PAD_BASE = 138;
+const PAD_BASE = 146, PAD_RIM = 20;
 const padVisible = () => SETTINGS.v.pad === "an" || SETTINGS.v.pad === "auto" && INPUT.mode === "touch";
-const padHeight = () => padVisible() ? PAD_BASE * SETTINGS.v.padSize + 24 : 0;
+const padHeight = () => padVisible() ? PAD_BASE * SETTINGS.v.padSize + PAD_RIM + 12 : 0;
 
-/* Steuerkreuz: eine Fläche, der Daumen kann ohne Absetzen die Richtung wechseln */
+/* Richtung aus der Daumenlage: gerade Richtungen haben 58°, schräge 32°. Die alte Richtung bleibt am
+   Rand etwas länger gültig, damit die Figur nicht hin und her springt. */
+function padDir(dx, dy, size, old = { x: 0, y: 0 }) {
+  if (Math.hypot(dx, dy) < size * (old.x || old.y ? .07 : .1)) return { x: 0, y: 0 };
+  const deg = Math.atan2(dy, dx) * 180 / Math.PI, off = a => Math.abs(((deg - a + 540) % 360) - 180);
+  if (old.x || old.y) {
+    const a = Math.atan2(old.y, old.x) * 180 / Math.PI;
+    if (off(a) < (old.x && old.y ? 16 : 29) + 6) return old;
+  }
+  for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (off(Math.atan2(y, x) * 180 / Math.PI) <= 29) return { x, y };
+  return { x: dx < 0 ? -1 : 1, y: dy < 0 ? -1 : 1 };
+}
+/* Steuerkreuz: eine Fläche, der Daumen darf rutschen und die Richtung ohne Absetzen wechseln.
+   Der unsichtbare Rand gehört dazu, so trifft man es auch ohne hinzusehen. */
 function TouchPad({ tone = "land" }) {
-  const set = useSettings();
+  const set = useSettings(), E = React.createElement;
   useInputMode();
   const [dir, setDir] = useState({ x: 0, y: 0 });
+  const [thumb, setThumb] = useState(null);
+  const dirRef = useRef(dir), finger = useRef(null);
   const show = padVisible();
   useEffect(() => () => { INPUT.pad = { x: 0, y: 0 }; }, [show]);
   if (!show) return null;
-  const t = HUD_TONES[tone], size = PAD_BASE * set.padSize;
-  const apply = d => { INPUT.pad = d; setDir(o => o.x === d.x && o.y === d.y ? o : d); };
+  const t = HUD_TONES[tone], size = PAD_BASE * set.padSize, rim = PAD_RIM;
+  const apply = d => { INPUT.pad = d; if (dirRef.current.x === d.x && dirRef.current.y === d.y) return; dirRef.current = d; setDir(d); };
   const read = e => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    if (Math.hypot(dx, dy) < size * .1) return { x: 0, y: 0 };
-    const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
-    return { x: Math.round(Math.cos(a)), y: Math.round(Math.sin(a)) };
+    const r = e.currentTarget.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy), k = Math.min(1, size * .3 / (len || 1));
+    setThumb({ x: dx * k, y: dy * k });
+    apply(padDir(dx, dy, size, dirRef.current));
   };
-  const stop = () => apply({ x: 0, y: 0 });
-  const arrow = (lbl, on, pos) => React.createElement("span", {
-    style: { position: "absolute", ...pos, width: size / 3, height: size / 3, display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: size * .15, color: on ? "#a5660c" : t.col, background: on ? "rgba(255,210,87,.45)" : "transparent", borderRadius: 10 }
-  }, lbl);
-  const mid = size / 3;
-  return React.createElement("div", {
+  const stop = e => { if (finger.current !== e.pointerId) return; finger.current = null; setThumb(null); apply({ x: 0, y: 0 }); };
+  const arm = (on, rot) => E("g", { transform: `rotate(${rot} 50 50)` },
+    E("path", { d: "M35 38V13Q35 4 44 4H56Q65 4 65 13V38L50 50Z", fill: on ? "#ffd257" : "transparent" }),
+    E("path", { d: "M50 11L58.500 23H41.500Z", fill: on ? "#8a4a0c" : t.col, stroke: on ? "#8a4a0c" : t.col, strokeWidth: 2.500, strokeLinejoin: "round" }));
+  const cross = "M35 13Q35 4 44 4H56Q65 4 65 13V35H87Q96 35 96 44V56Q96 65 87 65H65V87Q65 96 56 96H44Q35 96 35 87V65H13Q4 65 4 56V44Q4 35 13 35H35Z";
+  const paper = LOOK.on ? "#fffaec" : "#041624", edge = LOOK.on ? t.line : tone === "water" ? "#0e7490" : "#1e5a8a", active = dir.x || dir.y;
+  return E("div", {
     role: "group",
     "aria-label": "Steuerkreuz",
     "data-pad": "",
-    onPointerDown: e => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} apply(read(e)); },
-    onPointerMove: e => { if (e.pressure > 0 || e.buttons) apply(read(e)); },
+    onPointerDown: e => { e.preventDefault(); if (finger.current !== null) return; finger.current = e.pointerId; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} read(e); },
+    onPointerMove: e => { if (finger.current === e.pointerId) read(e); },
     onPointerUp: stop,
     onPointerCancel: stop,
     onLostPointerCapture: stop,
     onContextMenu: e => e.preventDefault(),
-    style: { position: "absolute", bottom: safe("bottom", 14), [set.padSide]: safe(set.padSide, 14), width: size, height: size, borderRadius: "50%",
-      background: t.bg, border: "2px solid " + t.line, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", zIndex: 5 }
-  }, arrow("▲", dir.y < 0, { top: 2, left: mid }), arrow("▼", dir.y > 0, { bottom: 2, left: mid }),
-    arrow("◀", dir.x < 0, { left: 2, top: mid }), arrow("▶", dir.x > 0, { right: 2, top: mid }));
+    style: { position: "absolute", bottom: safe("bottom", 0), [set.padSide]: safe(set.padSide, 0), width: size + rim * 2, height: size + rim * 2, padding: rim, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", zIndex: 5 }
+  }, E("svg", { viewBox: "0 0 100 104", width: size, height: size * 1.04, "aria-hidden": true, style: { display: "block", overflow: "visible", opacity: active ? 1 : .86, pointerEvents: "none" } },
+    E("circle", { cx: 50, cy: 50, r: 50, fill: LOOK.on ? "rgba(35,58,99,.2)" : "rgba(2,12,24,.45)" }),
+    E("path", { d: cross, transform: "translate(0 4)", fill: edge, stroke: edge, strokeWidth: 3 }),
+    E("g", { transform: active ? `translate(${dir.x * .8} ${1.600 + dir.y * .8})` : undefined },
+      E("path", { d: cross, fill: paper, stroke: edge, strokeWidth: 3 }),
+      arm(dir.y < 0, 0), arm(dir.x > 0, 90), arm(dir.y > 0, 180), arm(dir.x < 0, 270),
+      E("circle", { cx: 50, cy: 50, r: 13, fill: "none", stroke: edge, strokeWidth: 1.500, opacity: .35 }),
+      E("circle", { cx: 50 + (thumb ? thumb.x / size * 100 : 0), cy: 50 + (thumb ? thumb.y / size * 100 : 0), r: thumb ? 14 : 10, fill: thumb ? "#f28a35" : t.col, opacity: thumb ? .95 : .3, stroke: thumb ? edge : "none", strokeWidth: 2.500 }))));
 }
 function MenuButton({ onMenu, tone = "land" }) {
   const t = HUD_TONES[tone];
@@ -8372,7 +8478,7 @@ function MenuButton({ onMenu, tone = "land" }) {
   }, "📋 Menü");
 }
 /* Kasten oben links: Ort oder Name, Team, darunter Tageszeit und Wetter */
-function HudBox({ title, titleCol, team, extra, sky, tone = "land" }) {
+function HudBox({ title, titleCol, who, team, extra, sky, tone = "land" }) {
   const t = HUD_TONES[tone];
   const [, tick] = useState(0);
   useEffect(() => {
@@ -8384,8 +8490,9 @@ function HudBox({ title, titleCol, team, extra, sky, tone = "land" }) {
   return React.createElement("div", {
     style: { position: "absolute", top: safe("top", 8), left: safe("left", 8), maxWidth: "calc(100% - 30px - 118px * var(--ts, 1))", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5, pointerEvents: "none", zIndex: 4 }
   }, React.createElement("div", { style: { ...box, display: "flex", flexWrap: "wrap", gap: "4px 6px", alignItems: "center" } },
+    who && LOOK.on && React.createElement(LookPerson, { who, size: 30, style: { margin: "-2px 0 -2px -4px" } }),
     title && React.createElement("span", { style: { color: titleCol || "#96590c", fontSize: F(11), lineHeight: 1.4, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, title),
-    React.createElement("span", { style: { display: "inline-flex", gap: 4 } }, team.map((m, i) => React.createElement("span", { key: i, style: { filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`, opacity: m.hp > 0 ? 1 : .35 } },
+    React.createElement("span", { style: { display: "inline-flex", gap: 4, alignItems: "center" } }, team.map((m, i) => React.createElement("span", { key: i, style: { filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`, opacity: m.hp > 0 ? 1 : .35 } },
       React.createElement(MonSprite, { monKey: m.key, size: 22 })))),
     extra && React.createElement("span", { style: { ...TXT(13), color: t.col } }, extra)),
     sky && React.createElement("div", { style: { ...box, padding: "3px 8px", ...TXT(12), color: "#1d2c4d" } }, skyLabel()));
@@ -8545,6 +8652,16 @@ function CharacterScreen({
       raf = requestAnimationFrame(loop);
       const fr = clock(now).frame;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (!LOOK.on) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = "#041624";
+        ctx.fillRect(0, 0, 330, 330);
+        ctx.setTransform(4, 0, 0, 4, 0, 0);
+        ctx.fillStyle = "#92400e";
+        ctx.fillRect(18, 62, 46, 4);
+        drawPlayer(ctx, 41, 54, "down", false, 0, gender);
+        return;
+      }
       ctx.fillStyle = lookGrad(ctx, 0, 0, 0, 330, "#bfe6f7", "#e9f7ee", "#9fd47e", "#6fb258");
       ctx.fillRect(0, 0, 330, 330);
       ctx.setTransform(5.6, 0, 0, 5.6, 165, 196);
@@ -8569,7 +8686,7 @@ function CharacterScreen({
       fontSize: F(17),
       marginBottom: 4
     }
-  }, "CHARAKTER ERSTELLEN"), /*#__PURE__*/React.createElement("canvas", {
+  }, "CHARAKTER ERSTELLEN"), React.createElement("div", { style: { display: "flex", gap: 10, justifyContent: "center" } }, LOOK.on && React.createElement(LookPerson, { who: lookPersonOf("PLAYER", gender), size: "min(150px, 32vh)" }), /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
     style: {
       width: "min(150px, 32vh)",
@@ -8577,7 +8694,7 @@ function CharacterScreen({
       border: "2px solid #233a63",
       borderRadius: 18
     }
-  }), /*#__PURE__*/React.createElement("div", {
+  })), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       flexWrap: "wrap",
@@ -8683,7 +8800,7 @@ function StarterScreen({
       fontSize: "clamp(40px,8vw,70px)",
       filter: "drop-shadow(0 3px 3px rgba(48,40,92,.22))"
     }
-  }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on ? React.createElement(LookPerson, { who: "seestern", size: 124 }) : "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#23709b",
       fontSize: F(13),
@@ -8766,7 +8883,10 @@ function StarterScreen({
 }
 
 /* ═══════════════════════════════════════════════════ TITLE ═══ */
-function TitleScreen({
+function TitleScreen(props) {
+  return React.createElement(LOOK.on ? LookTitle : ClassicTitle, props);
+}
+function LookTitle({
   onNewGame,
   onLoad,
   onImport,
@@ -8842,6 +8962,134 @@ function TitleScreen({
   }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
 }
 
+/* Titelbild der Versionen bis 0.64, zu sehen im klassischen Stil */
+function ClassicTitle({
+  onNewGame,
+  onLoad,
+  onImport,
+  savedName
+}) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    const i = setInterval(() => setT(x => x + 1), 80);
+    return () => clearInterval(i);
+  }, []);
+  useAutoFocus(savedName);
+  const [transfer, setTransfer] = useState(false);
+  const blink = Math.floor(t / 7) % 2 === 0;
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: "100%",
+      height: "100%",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      background: "radial-gradient(ellipse at 50% 75%,#062040,#020c18)",
+      position: "relative",
+      overflow: "hidden"
+    }
+  }, [...Array(10)].map((_, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      position: "absolute",
+      bottom: `${(t * .35 + i * 11) % 108}%`,
+      left: `${8 + i * 9}%`,
+      width: `${3 + i % 4}px`,
+      height: `${3 + i % 4}px`,
+      borderRadius: "50%",
+      border: "1px solid #1e6a9a",
+      opacity: .25
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      zIndex: 1,
+      textAlign: "center",
+      padding: "20px",
+      userSelect: "none"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7dd3fc",
+      fontSize: "clamp(16px,3.2vw,28px)",
+      letterSpacing: "3px",
+      marginBottom: "4px",
+      textShadow: "0 0 25px #0ea5e9"
+    }
+  }, "AQUARIUMMON"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#38bdf8",
+      fontSize: "clamp(30px,6.5vw,58px)",
+      marginBottom: "2px",
+      textShadow: "0 0 35px #0284c7"
+    }
+  }, "BODENSEE"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#7dd3fc",
+      fontSize: F(16),
+      marginBottom: "36px",
+      letterSpacing: "4px",
+      opacity: .75
+    }
+  }, "ABENTEUER"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      AUDIO.unlock();
+      AUDIO.sfx("click");
+      onNewGame();
+    },
+    "data-primary": "",
+    style: {
+      background: "#062040",
+      border: "1px solid #38bdf8",
+      color: "#38bdf8",
+      fontFamily: "'Press Start 2P',monospace",
+      padding: "14px 32px",
+      fontSize: F(14),
+      cursor: "pointer",
+      boxShadow: "0 0 20px #0284c750",
+      opacity: blink ? 1 : .65
+    }
+  }, "▶ NEUES SPIEL"), savedName && /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      AUDIO.unlock();
+      AUDIO.sfx("click");
+      onLoad();
+    },
+    "data-primary": "",
+    "data-autofocus": "",
+    style: {
+      background: "#0a1a10",
+      border: "1px solid #4ade80",
+      color: "#4ade80",
+      fontFamily: "'Press Start 2P',monospace",
+      padding: "10px 24px",
+      fontSize: F(13),
+      cursor: "pointer"
+    }
+  }, "📁 LADEN — ", savedName), React.createElement("button", {
+    onClick: () => {
+      AUDIO.unlock();
+      AUDIO.sfx("click");
+      setTransfer(true);
+    },
+    style: { ...TXT(14), background: "none", border: "1px solid #24425f", borderRadius: 6, color: "#a3b8cc", padding: "6px 14px", marginTop: 6 }
+  }, "🔁 Spielstand übertragen")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#93b4ff",
+      fontFamily: TXT_FONT, fontSize: F(13),
+      marginTop: "16px",
+      opacity: .7
+    }
+  }, "Von Konstanz bis Bregenz · Erkunde den Bodensee! · ", VERSION_LABEL)), transfer && React.createElement(TransferDialog, { onImport, onClose: () => setTransfer(false) }));
+}
+
 /* ═══════════════════════════════════════════════════ DIALOGUE ═══ */
 function DialogueScreen({
   state,
@@ -8854,6 +9102,7 @@ function DialogueScreen({
   const [done, setDone] = useState(false);
   const ico = ev.ico;
   const spkRaw = ev.spk;
+  const me = spkRaw === "PLAYER" || ico === "🎣", who = LOOK.on && lookPersonOf(me ? "PLAYER" : spkRaw, playerGender);
   const spk = spkRaw === "PLAYER" ? playerName || "Du" : spkRaw;
   useEffect(() => {
     setShown("");
@@ -8885,12 +9134,13 @@ function DialogueScreen({
       flexDirection: "column",
       position: "relative",
       isolation: "isolate",
+      background: LOOK.on ? undefined : "linear-gradient(180deg,#020c18,#041624)",
       cursor: "pointer",
       padding: "16px",
       justifyContent: "flex-end",
       userSelect: "none"
     }
-  }, React.createElement("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, zIndex: -1 } }, React.createElement(LookBackdrop)), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on && React.createElement("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, zIndex: -1 } }, React.createElement(LookBackdrop)), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
       display: "flex",
@@ -8899,9 +9149,9 @@ function DialogueScreen({
       flexDirection: "column",
       gap: "10px"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, who ? null : spkRaw === "Walox" && LOOK.on ? React.createElement(MonSprite, { monKey: "walox", size: Math.min(300, window.innerWidth * .6, window.innerHeight * .45), idle: true }) : /*#__PURE__*/React.createElement("div", {
     style: {
-      ...LOOK_PAPER,
+      ...(LOOK.on ? LOOK_PAPER : { filter: "drop-shadow(0 0 15px #0284c7)" }),
       borderRadius: "50%",
       width: "1.9em",
       height: "1.9em",
@@ -8922,17 +9172,18 @@ function DialogueScreen({
     style: {
       ...LOOK_PAPER,
       padding: "16px 20px",
+      position: "relative",
       maxWidth: "680px",
       margin: "0 auto",
       width: "100%"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, who && React.createElement("div", { "aria-hidden": true, style: { position: "absolute", bottom: "100%", marginBottom: -2, [me ? "right" : "left"]: 10, pointerEvents: "none" } }, React.createElement(LookPerson, { key: who, who, bust: true, flip: me, size: Math.round(Math.min(300, window.innerWidth * .62, window.innerHeight * .46)) })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#23709b",
       fontSize: F(13),
       marginBottom: "10px"
     }
-  }, spkRaw === "PLAYER" ? playerGender === "f" ? "👧" : "👦" : ico, " ", spk), /*#__PURE__*/React.createElement("div", {
+  }, who ? null : (spkRaw === "PLAYER" ? playerGender === "f" ? "👧" : "👦" : ico) + " ", spk), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#1d2c4d",
       fontFamily: TXT_FONT,
@@ -9195,7 +9446,6 @@ function OverworldScreen({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
-    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
@@ -9204,6 +9454,7 @@ function OverworldScreen({
     }
   }), React.createElement(HudBox, {
     title: player.name + (titleOf(player) ? " «" + titleOf(player) + "»" : ""),
+    who: lookPersonOf("PLAYER", player.gender),
     titleCol: player.gender === "f" ? "#a8366f" : "#1f6f95",
     team: player.team,
     sky: true
@@ -9400,7 +9651,6 @@ function CityInterior({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
-    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
@@ -9841,7 +10091,6 @@ function UnderwaterScreen2D({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
-    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
@@ -10935,10 +11184,10 @@ function ShopScreen({
 /* ═══════════════════════════════════════════════════ MENU + DEX ═══ */
 const G = (bg, col, x = {}) => ({
   background: bg,
-  border: `2px solid ${col}`,
-  boxShadow: `0 3px 0 ${col}`,
+  border: `${LOOK.on ? 2 : 1}px solid ${col}`,
+  boxShadow: LOOK.on ? `0 3px 0 ${col}` : "none",
   color: col,
-  fontWeight: 600,
+  fontWeight: LOOK.on ? 600 : 400,
   fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
   fontSize: F(12),
   padding: "10px 12px",
@@ -11901,15 +12150,16 @@ function OptionsTab({ player, onImport, set, musicOn, sfxOn, vol, onFast, playJu
   return E("div", { style: { width: "100%", maxWidth: 600 } },
     head("ANZEIGE"),
     row("Schriftgröße", null, ...pick("text", [[1, "Normal"], [1.2, "Groß"], [1.4, "Sehr groß"]])),
+    row("Grafikstil", "Jederzeit umschaltbar. Klassisch ist die Grafik bis Version 0.64.", ...pick("look", [["buch", "Bilderbuch"], ["alt", "Klassisch"]])),
     row("Grafik", "Sparsam: weniger fein, dafür flüssiger auf älteren Geräten.", ...pick("gfx", [["voll", "Voll"], ["sparsam", "Sparsam"]])),
-    canUse3D() && row("Tauchen", null, ...pick("dive", [["2d", "Gemalt"], ["3d", "3D (alter Stil)"]])),
+    LOOK.on && canUse3D() && row("Tauchen", null, ...pick("dive", [["2d", "Gemalt"], ["3d", "3D (alter Stil)"]])),
     head("STEUERUNG"),
     row("Steuerkreuz auf dem Bildschirm", "Automatisch: erscheint, sobald du den Bildschirm berührst.", ...pick("pad", [["auto", "Automatisch"], ["an", "Immer"], ["aus", "Aus"]])),
     row("Seite", null, ...pick("padSide", [["left", "Links"], ["right", "Rechts"]])),
     row("Größe", null, ...pick("padSize", [[1, "Normal"], [1.3, "Groß"]])),
     row("Kampftempo", null, choice(!player.battleFast, "Normal", () => onFast(false)), choice(!!player.battleFast, "Schnell", () => onFast(true))),
     E("div", { style: { ...TXT(13), color: "#56647f", padding: "10px 0" } },
-      E("div", null, "👆 Touch: Steuerkreuz, oder Finger auf die Karte halten – die Figur läuft dorthin."),
+      E("div", null, "👆 Touch: Steuerkreuz. Der Daumen kann liegen bleiben und die Richtung wechseln, auch schräg."),
       E("div", null, "⌨️ Tastatur: Pfeile oder WASD laufen und wählen aus, Enter bestätigt, Esc öffnet das Menü und geht zurück."),
       E("div", null, "🎮 Gamepad: Stick oder Steuerkreuz, A bestätigt, B geht zurück, Start öffnet das Menü, LB/RB wechseln den Reiter.")),
     head("TON"),
@@ -12739,10 +12989,10 @@ const lookMonSize = (kw, kh) => Math.max(80, Math.min(300, window.innerWidth / k
 const LOOK_BTN = { attack: ["#d9f1ff", "#7cc7f2"], buff: ["#efe2ff", "#bd9cf0"], swap: ["#fffdf5", "#e6dcc4"], item: ["#fff1c4", "#f7c64f"], catch: ["#dcf7cf", "#84cf74"] };
 const lookBtn = k => ({ background: `linear-gradient(${LOOK_BTN[k].join(",")})` });
 /* Namensschild mit Lebensbalken */
-function LookCard({ mon, extra, right }) {
+function LookCard({ mon, extra, right, who }) {
   const E = React.createElement, p = Math.round(mon.hp / mon.maxHp * 100);
   return E("div", { style: { ...lookCard, minWidth: "min(42vw,230px)", textAlign: "left" } },
-    extra && E("div", { style: { ...TXT(13), color: "#b23a3a", fontWeight: 600 } }, extra),
+    extra && E("div", { style: { ...TXT(13), color: "#b23a3a", fontWeight: 600, display: "flex", alignItems: "center", gap: 7, marginBottom: who ? 4 : 0 } }, who && E(LookPerson, { who, size: 46 }), extra),
     E("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" } },
       E("span", { style: { ...TXT(17), fontWeight: 700 } }, mon.partner ? "❤️ " : "", mon.shiny ? "✨ " : "", monLabel(mon)),
       E("span", { style: { ...TXT(13), fontWeight: 700, color: "#5a6a8c" } }, "Lv ", mon.level || 1)),
@@ -12750,9 +13000,118 @@ function LookCard({ mon, extra, right }) {
       E("div", { style: { height: "100%", width: p + "%", borderRadius: 5, transition: "width .35s", background: p > 60 ? "linear-gradient(#a6ec7c,#4fb950)" : p > 30 ? "linear-gradient(#ffe07a,#f0a52e)" : "linear-gradient(#ff9d8a,#dc4438)" } })),
     E("div", { style: { ...TXT(13), color: "#4a5a7c", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0 8px" } }, E("span", { className: "amon-type" }, mon.type), E("span", { style: { whiteSpace: "nowrap" } }, right), E("span", { style: { fontWeight: 600 } }, mon.hp, "/", mon.maxHp)));
 }
+/* ═══ NEUER STIL: PERSONEN ═══ Gemalte Porträts (240×260) für Gespräche, Kämpfe und Figurenwahl */
+const LP_LINE = "#2b2340";
+const lpP = (d, fill = "none", w = 3.4, line = LP_LINE, more = "") => `<path d="${d}" fill="${fill}"${w ? ` stroke="${line}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ""} ${more}/>`;
+const lpO = (x, y, rx, ry = rx, fill = "none", w = 0, line = LP_LINE, more = "") => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"${w ? ` stroke="${line}" stroke-width="${w}"` : ""} ${more}/>`;
+/* Verlauf von links oben nach rechts unten aus einer Farbe */
+const lpG = (id, c, hi = .35, lo = .32) => `<linearGradient id="${id}" x1=".1" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="${lookMix(c, "#ffffff", hi)}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${lookMix(c, "#2a1a50", lo)}"/></linearGradient>`;
+const LP_FACE = "M77 98C75 58 165 58 163 98C164 130 146 159 120 161C94 159 76 130 77 98Z";
+const LP_BODY = "M22 264C24 218 58 200 100 188L140 188C182 200 216 218 218 264Z";
+const LP_LIPS = {
+  smile: lpP("M106 140Q120 152 134 140", "none", 3, "#8a3f3c"),
+  grin: lpP("M103 138Q120 141 137 138Q134 154 120 154Q106 154 103 138Z", "#7c2b3a", 2.6) + lpP("M106 140Q120 143 134 140L132.500 145Q120 147 107.500 145Z", "#fff", 0) + lpO(120, 151, 7, 3, "#f0808a"),
+  grim: lpP("M107 145Q120 138 133 145", "none", 3, "#8a3f3c"),
+  smirk: lpP("M107 144Q124 148 136 137", "none", 3, "#8a3f3c") + lpP("M135 134Q139 136 138 140", "none", 2.200, "#8a3f3c"),
+  teeth: lpP("M101 137Q120 143 139 135Q138 154 119 155Q104 153 101 137Z", "#fff", 2.6) + lpP("M108 139.500V152M116 141V155M124 141V155M132 139V151M102 146Q120 149 138 145", "none", 1.5)
+};
+function lpEyes(col, mood) {
+  const angry = mood === "böse", low = angry || mood === "cool";
+  return [101, 139].map((x, i) => {
+    const s = i ? -1 : 1;
+    return lpO(x, 113, 10.5, low ? 10 : 12.500, "#fff", 2.2) + lpO(x + s * 1.200, 114, 7.2, low ? 8.200 : 9.800, col) + lpO(x + s * 1.200, 116, 6, 6, lookMix(col, "#ffffff", .35)) + lpO(x + s * 1.200, 113.500, 3.900, 5.400, "#1c1730") + lpO(x - 1.800, 109.500, 2.900, 3.300, "#fff") + lpO(x + 3.500, 118, 1.500, 1.700, "#fff")
+      + lpP(low ? `M${x - s * 12} 106Q${x + s * 1} ${angry ? 102 : 103} ${x + s * 12} ${angry ? 111 : 107}` : `M${x - s * 12} 109Q${x - s * 3} 98 ${x + s * 11} 105`, "none", 4.200)
+      + (low ? "" : lpP(`M${x - s * 12} 109l${-s * 4} -3`, "none", 2.800));
+  }).join("");
+}
+function lpBrows(col, mood) {
+  const [a, b, w] = { böse: [90, 101, 6.500], cool: [93, 97, 5], froh: [92, 91, 4.600], mild: [94, 90, 6] }[mood];
+  return [101, 139].map((x, i) => { const s = i ? -1 : 1; return lpP(`M${x - s * 12} ${a}Q${x} ${(a + b) / 2 - 5} ${x + s * 11} ${b}`, "none", w + 2.400) + lpP(`M${x - s * 12} ${a}Q${x} ${(a + b) / 2 - 5} ${x + s * 11} ${b}`, "none", w - 1, col); }).join("");
+}
+/* Taucherbrille auf der Stirn */
+const lpMask = (c) => lpP("M74 76Q120 52 166 76", "none", 11) + lpP("M74 76Q120 52 166 76", "none", 6.500, lookMix(c, "#2a1a50", .25)) + lpP("M82 60Q120 44 158 60Q163 78 152 84Q136 86 128 78Q120 72 112 78Q104 86 88 84Q77 78 82 60Z", c, 3.400) + lpP("M89 63Q120 51 151 63Q154 74 148 78Q137 79 130 72Q120 66 110 72Q103 79 92 78Q86 74 89 63Z", "#a9ecff", 2.400) + lpP("M94 65L103 61L97 75Q92 75 92 72ZM109 59L114 58L107 69L103 72Z", "#fff", 0, "", 'opacity=".85"');
+const lpZip = lpP("M120 200V264", "none", 5) + lpP("M120 200V264", "none", 2, "#ffe28a");
+/* Jede Person: Haut, Augen, Stimmung, Mund und eigene Teile hinter (h) und vor (v) dem Gesicht, k = Kleidung */
+const LOOK_PEOPLE = {
+  junge: { skin: "#f6c79c", eye: "#2f7fd0", hair: "#6b3f22", mood: "froh", lips: "grin", bg: ["#bfeaff", "#5fb8e6"],
+    h: lpP("M70 122C56 92 62 46 98 38C140 22 184 50 172 122L162 132L78 132Z", "url(#H)"),
+    k: () => lpP(LP_BODY, "url(#K)") + lpP("M78 196Q84 214 120 224Q156 214 162 196L176 206Q168 238 120 246Q72 238 64 206Z", "url(#B)") + lpZip + lpP("M50 222Q42 240 42 264M190 222Q198 240 198 264", "none", 3) + lpP("M58 246h28v18h-28z", lookMix("#f28a35", "#2a1a50", .2), 2.600),
+    kc: "#f28a35", bc: "#2c5fa8",
+    v: lpP("M80 104C72 92 74 74 84 66C80 82 90 88 88 98C98 92 104 82 104 72C108 84 118 88 122 90C122 82 128 76 134 72C132 84 142 92 152 98C150 88 160 82 156 66C168 76 168 92 160 104C168 100 176 84 168 58C160 30 124 22 104 32C98 26 86 28 82 36C66 42 60 66 66 84C68 94 74 102 80 104Z", "url(#H)") + lpP("M86 48Q98 36 114 36M140 38Q154 44 160 58", "none", 4, "#ffffff", 'opacity=".35"') + lpMask("#e8503f") },
+  maedchen: { skin: "#f8cda6", eye: "#1f9a86", hair: "#b4512a", mood: "froh", lips: "grin", bg: ["#ffe3c4", "#ff9f7c"],
+    h: lpP("M160 62C206 40 224 92 206 132C200 156 212 172 222 176C196 186 172 170 172 140C172 116 164 100 156 92Z", "url(#H)") + lpP("M182 74Q202 96 192 136", "none", 4, "#ffffff", 'opacity=".3"') + lpP("M70 126C56 92 64 44 104 36C146 26 180 56 170 126Z", "url(#H)") + lpP("M156 62Q170 54 178 66Q180 82 166 86Q154 80 156 62Z", "#ffd257"),
+    k: () => lpP(LP_BODY, "url(#K)") + lpP("M80 196Q86 212 120 220Q154 212 160 196L174 205Q166 234 120 242Q74 234 66 205Z", "url(#B)") + lpZip + lpP("M50 222Q42 240 42 264M190 222Q198 240 198 264", "none", 3) + lpP("M150 244l5 9 10 1-7 7 2 10-10-5-10 5 2-10-7-7 10-1z", "#ffd257", 2.400),
+    kc: "#17a08f", bc: "#f0688c",
+    v: lpP("M78 108C66 84 72 54 92 44C120 26 168 42 166 84C166 94 164 102 162 108C158 94 148 84 138 76C128 88 104 94 90 88C84 94 80 100 78 108Z", "url(#H)") + lpP("M76 98Q68 126 78 146Q86 132 84 104Z", "url(#H)") + lpP("M90 56Q106 42 126 44", "none", 4, "#ffffff", 'opacity=".4"') + lpMask("#7a5ad0") },
+  seestern: { skin: "#f3c39a", eye: "#3b78b8", hair: "#e9edf4", mood: "mild", lips: "", bg: ["#d6f3e4", "#6fc5b0"],
+    h: lpP("M74 128C52 130 44 108 56 96C40 84 52 60 68 62C66 40 92 28 104 38C118 22 142 26 146 40C164 32 182 48 174 66C196 70 198 94 184 100C196 114 184 132 166 128Z", "url(#H)"),
+    k: () => lpP(LP_BODY, "url(#K)") + lpP("M98 190L120 232L142 190L132 184H108Z", "#5fb3d9") + lpP("M115 204h10l4 10-9 38-9-38z", "#ee7a3a", 2.800) + lpP("M98 188Q78 200 84 232L112 264H62M142 188Q162 200 156 232L128 264H178", "url(#K)") + lpP("M160 236h28v22h-28z", "#e4eaf4", 2.600) + lpP("M166 240v-14M173 240v-17", "none", 4.500) + lpP("M166 240v-14", "none", 2.200, "#e8503f") + lpP("M173 240v-17", "none", 2.200, "#3b78d0") + lpP("M64 226l5 9 10 1-7 7 2 10-10-5-10 5 2-10-7-7 10-1z", "#ff9a45", 2.600),
+    kc: "#f7f9fd", bc: "#5fb3d9",
+    v: lpP("M80 100C74 84 80 66 98 60C94 68 98 72 104 72C108 60 126 54 142 60C136 64 138 70 146 70C160 74 166 88 160 102C176 84 170 54 146 46C122 34 88 40 78 62C70 76 72 92 80 100Z", "url(#H)") + lpO(101, 113, 18.500, 18.500, "rgba(214,244,255,.28)", 4.200, "#8a5a24") + lpO(139, 113, 18.500, 18.500, "rgba(214,244,255,.28)", 4.200, "#8a5a24") + lpP("M119 111Q120 108 121 111M82 109L76 106M158 109L164 106", "none", 4, "#8a5a24") + lpP("M90 104l8 -5M129 104l8 -5", "none", 3, "#fff") + lpP("M120 136C112 130 98 132 92 142C86 150 78 148 76 144C80 160 104 164 120 152C136 164 160 160 164 144C162 148 154 150 148 142C142 132 128 130 120 136Z", "url(#H)", 3.200) + lpP("M112 156Q120 162 128 156", "none", 2.800, "#8a3f3c") },
+  grunter: { skin: "#eeb088", eye: "#6a8a35", hair: "#a8512a", mood: "böse", lips: "", bg: ["#e3efb8", "#86a850"],
+    h: lpP("M68 134C60 110 66 84 78 76H162C174 84 180 110 172 134Z", "url(#H)"),
+    k: () => lpP("M8 264C10 214 48 196 98 186H142C192 196 230 214 232 264Z", "url(#B)") + lpP("M30 264C32 226 58 206 88 194L104 264ZM210 264C208 226 182 206 152 194L136 264Z", "url(#K)") + lpP("M46 236h30v20h-30zM164 236h30v20h-30z", "#5c7a3c", 2.600) + lpP("M182 214q14 4 8 16q-8 6 -10 -3M182 214v-8", "none", 3) + lpO(182, 204, 3, 3, "#e8503f", 2),
+    kc: "#6f8f45", bc: "#d9583e",
+    v: lpP("M76 116C70 150 82 184 120 188C158 184 170 150 164 116C160 128 152 132 142 130C134 126 126 128 120 132C114 128 106 126 98 130C88 132 80 128 76 116Z", "url(#H)") + lpP("M105 143Q120 135 135 143Q120 152 105 143Z", "#7c2b3a", 2.600) + lpP("M110 143h20", "none", 3, "#fff") + lpP("M88 146q2 16 14 26M152 146q-2 16 -14 26M112 164l8 14l8 -14", "none", 3, "#6d2f1c") + lpP("M80 78C80 34 160 34 160 78Z", "url(#K)") + lpP("M80 66Q120 78 160 66V80Q120 92 80 80Z", "#d9583e", 2.800) + lpP("M50 88Q60 72 84 76Q120 86 156 76Q180 72 190 88Q160 96 120 96Q80 96 50 88Z", "url(#K)") + lpP("M146 62q12 -18 18 -4M150 64q14 -8 18 2", "none", 3, "#ffd257") },
+  hilde: { skin: "#f9d0ae", eye: "#3f8fc9", hair: "#f2c14e", mood: "böse", lips: "grim", bg: ["#ffd9d2", "#e2776c"],
+    h: lpP("M72 100C58 130 56 160 44 188C38 206 52 224 62 214C58 226 72 232 78 218C92 190 92 150 88 120ZM168 100C182 130 184 160 196 188C202 206 188 224 178 214C182 226 168 232 162 218C148 190 148 150 152 120Z", "url(#H)") + lpP("M66 140l20 8M60 160l22 8M54 180l24 8M174 140l-20 8M180 160l-22 8M186 180l-24 8", "none", 3, "#a8752a") + lpP("M46 200l28 10M194 200l-28 10", "none", 8) + lpP("M46 200l28 10M194 200l-28 10", "none", 4.500, "#e2483e"),
+    k: () => lpP(LP_BODY, "url(#K)") + lpP("M96 190Q120 214 144 190L150 196Q146 230 120 234Q94 230 90 196Z", "url(#B)") + lpP("M62 212V264M178 212V264", "none", 13) + lpP("M62 212V264M178 212V264", "none", 8, "#2d6a86") + lpO(62, 238, 5, 5, "#ffd257", 2.200) + lpO(178, 238, 5, 5, "#ffd257", 2.200),
+    kc: "#3a87a8", bc: "#fff1dc",
+    v: lpP("M80 104C76 88 82 76 98 72L120 84L142 72C158 76 164 88 160 104C158 92 148 86 138 86L120 90L102 86C92 86 82 92 80 104Z", "url(#H)") + lpP("M72 88C68 42 172 42 168 88C152 72 136 70 120 74C104 70 88 72 72 88Z", "url(#R)") + lpP("M72 88C88 72 104 70 120 74C136 70 152 72 168 88", "none", 5) + lpP("M166 76Q188 64 192 80Q184 90 168 84ZM166 80Q184 92 178 104Q168 100 164 88Z", "url(#R)") + [[92, 62], [112, 54], [134, 54], [152, 64], [124, 66], [102, 72]].map(([x, y]) => lpO(x, y, 3.600, 3.600, "#fff4dc")).join("") + [[92, 128], [98, 132], [90, 134], [148, 128], [142, 132], [150, 134]].map(([x, y]) => lpO(x, y, 1.700, 1.700, "#c9764a")).join(""), rc: "#e2483e" },
+  wellen: { skin: "#d99a6c", eye: "#6a4326", hair: "#3d2a55", mood: "cool", lips: "smile", bg: ["#dfe6ff", "#8f9fe0"],
+    h: lpP("M72 158C48 146 54 118 60 104C52 62 84 32 122 34C164 34 190 66 180 104C188 122 190 148 168 158C160 150 158 140 160 128H80C82 140 80 150 72 158Z", "url(#H)"),
+    k: () => lpP(LP_BODY, "url(#K)") + lpP("M98 190L120 226L142 190L132 184H108Z", "#fff6ea") + lpP("M98 188Q80 200 88 224L116 264H70M142 188Q160 200 152 224L124 264H170", "url(#K)") + lpP("M66 208Q82 246 120 250Q158 246 174 208", "none", 8.500) + lpP("M66 208Q82 246 120 250Q158 246 174 208", "none", 5, "#ffd257", 'stroke-dasharray="1 8"') + lpO(120, 250, 11, 11, "#ffd257", 3) + lpP("M112 251q4 -5 8 0t8 0", "none", 2.600, "#2c6fb0"),
+    kc: "#3a4f9e", bc: "#fff6ea",
+    v: lpP("M78 116C68 78 84 48 122 46C158 46 172 78 162 116C160 100 150 88 134 76C118 90 92 92 84 98C80 104 78 110 78 116Z", "url(#H)") + lpP("M92 62Q108 50 128 52M150 66Q160 78 162 92", "none", 4, "#ffffff", 'opacity=".28"') + lpP("M110 141Q120 137 130 141Q120 149 110 141Z", "#c2455a", 1.800) + lpO(76, 128, 4.500, 4.500, "#ffd257", 2.200) + lpO(164, 128, 4.500, 4.500, "#ffd257", 2.200) },
+  dorsch: { skin: "#e9b98e", eye: "#d0912a", hair: "#1f8a78", mood: "böse", lips: "smirk", bg: ["#d9d0f4", "#7b63b8"],
+    h: lpP("M74 124C64 90 74 62 92 56H148C166 62 176 90 166 124Z", "#245a5a"),
+    k: () => lpP(LP_BODY, "url(#K)") + lpP("M96 196L58 150C46 170 44 196 60 216L120 238ZM144 196L182 150C194 170 196 196 180 216L120 238Z", "url(#B)") + lpP("M104 214L120 264L136 214L120 222Z", "#e6dcf6") + lpO(120, 224, 9, 9, "#ffd257", 3) + lpP("M113 224q5 -6 11 0q-6 6 -11 0l-3 -3v6z", "#7b4a12", 0),
+    kc: "#5a3f96", bc: "#8a63cc",
+    v: lpP("M96 84C88 52 98 18 132 4C126 14 130 20 140 18C134 26 140 32 150 32C144 40 148 46 156 48C146 56 150 72 144 84C130 72 110 72 96 84Z", "url(#H)") + lpP("M106 74Q104 42 126 18M118 72Q118 48 136 28M130 74Q130 56 144 42", "none", 3, "#0f5a50") + lpP("M80 100C80 86 88 78 98 78M160 100C160 86 152 78 142 78", "none", 5, "#1b4848") + lpP("M150 128l10 12M153 138l8 -8", "none", 2.400, "#a85a4a"), maske: "#2f2352" },
+  dorsch2: { skin: "#e4b084", eye: "#e0482e", hair: "#d63d33", mood: "böse", lips: "teeth", bg: ["#ffd2b8", "#c24a42"],
+    h: lpP("M74 124C64 90 74 62 92 56H148C166 62 176 90 166 124Z", "#5a1f2c"),
+    k: () => lpP("M10 264C12 214 52 200 98 188H142C188 200 228 214 230 264Z", "url(#K)") + lpP("M96 196L54 142C40 168 40 198 58 220L120 240ZM144 196L186 142C200 168 200 198 182 220L120 240Z", "url(#B)") + [[34, 224], [52, 210], [206, 224], [188, 210]].map(([x, y]) => lpP(`M${x - 8} ${y + 6}L${x} ${y - 14}L${x + 8} ${y + 6}Z`, "#ffd257", 2.600)).join("") + lpO(120, 230, 12, 12, "#ffd257", 3) + lpP("M111 230q7 -8 15 0q-8 8 -15 0l-4 -4v8z", "#8a2a1c", 0),
+    kc: "#38304e", bc: "#a82f3a",
+    v: lpP("M92 86C78 50 92 12 134 -4C126 10 132 18 144 14C138 24 146 32 158 30C150 40 156 48 166 50C152 58 154 74 148 86C132 72 108 72 92 86Z", "url(#H)") + lpP("M104 76Q100 42 126 12M118 72Q118 46 140 24M132 74Q132 56 150 42", "none", 3.200, "#8a1f22") + lpP("M80 100C80 86 88 78 98 78M160 100C160 86 152 78 142 78", "none", 5, "#4a1822") + lpP("M146 88L156 132M147 100l9 -3M150 114l9 -3", "none", 3, "#a83f36"), maske: "#241c3a" },
+  haken: { skin: "#e6d0c4", eye: "#a82fd0", hair: "#2f2a44", mood: "böse", lips: "teeth", bg: ["#e2c6f2", "#6b3f94"],
+    h: lpP("M76 124C46 118 36 84 50 58C58 74 68 72 74 62C80 44 96 38 108 40H132C144 38 160 44 166 62C172 72 182 74 190 58C204 84 194 118 164 124Z", "url(#H)"),
+    k: () => lpP(LP_BODY, "url(#K)") + lpP("M98 194L48 140C44 176 52 206 74 224L120 262ZM142 194L192 140C196 176 188 206 166 224L120 262Z", "url(#R)") + lpP("M102 194L120 250L138 194Z", "#f4eef8") + lpP("M108 200l12 8l12 -8v18l-12 -8l-12 8z", "#a81f34", 2.800) + lpP("M196 262V222Q196 208 210 210Q226 214 220 232Q214 242 204 236", "none", 13) + lpP("M196 262V222Q196 208 210 210Q226 214 220 232Q214 242 204 236", "none", 7.500, "#cdd7e6") + lpP("M194 224V258", "none", 2.200, "#fff") + lpP("M182 250h28v14h-28z", "#ffd257", 3),
+    kc: "#352a50", bc: "#f4eef8", rc: "#c22f42",
+    v: lpP("M80 92C82 64 104 50 120 74C136 50 158 64 160 92C168 74 160 44 138 40C128 38 124 44 120 52C116 44 112 38 102 40C80 44 72 74 80 92Z", "url(#H)") + lpP("M100 48Q90 54 86 66", "none", 4, "#ffffff", 'opacity=".3"') + lpO(139, 113, 17.500, 17.500, "rgba(190,240,255,.25)", 4.400, "#d9a531") + lpP("M156 118Q168 140 160 176", "none", 2.200, "#d9a531") + lpP("M130 104l9 -5", "none", 3, "#fff") + lpP("M120 131C110 126 98 128 88 120C92 134 108 138 120 134C132 138 148 134 152 120C142 128 130 126 120 131Z", "url(#H)", 2.600) + lpP("M112 157Q120 162 128 157Q126 176 119 184Q112 176 112 157Z", "url(#H)", 2.600), rcOn: 1 },
+  yuri: { skin: "#f5cfb0", eye: "#7a4fd8", hair: "#5b7cf0", mood: "cool", lips: "smirk", bg: ["#c9d2ff", "#4f57b8"],
+    h: lpP("M78 132C50 134 38 116 30 128C28 104 40 96 48 90C32 90 26 76 22 82C22 58 44 54 58 58C46 44 54 30 52 22C76 26 84 32 94 36C100 18 118 14 124 4C136 16 138 26 142 34C156 24 172 26 184 16C184 36 180 46 178 54C196 50 206 58 218 54C212 76 200 80 192 84C204 90 206 104 214 112C198 116 182 124 162 132Z", "url(#H)"),
+    k: () => lpP(LP_BODY, "url(#K)") + lpP("M58 214L104 264M182 214L136 264", "none", 12) + lpP("M58 214L104 264M182 214L136 264", "none", 7, "#6b55c8") + lpP("M166 196Q204 200 222 232Q226 246 214 250Q190 222 158 220Z", "url(#B)") + lpP("M70 184Q120 208 170 184Q182 200 172 214Q120 240 68 214Q58 200 70 184Z", "url(#B)") + lpP("M80 202Q120 222 160 200M96 218Q120 226 146 216", "none", 3, "#7a1f58"),
+    kc: "#2c3158", bc: "#d8427e",
+    v: lpP("M78 108C66 86 72 58 92 52C88 62 92 68 98 70C104 56 116 50 128 50C122 58 126 66 132 68C140 58 152 58 160 64C172 78 170 96 162 108C162 94 156 84 148 80C146 90 140 96 132 98C134 90 130 84 124 82C118 92 104 98 92 98C94 92 92 88 90 86C82 92 78 100 78 108Z", "url(#H)") + lpP("M54 66Q70 58 84 60M176 40Q164 38 152 46M120 20Q114 30 108 36", "none", 3.400, "#c9d6ff") + lpP("M80 128l14 4M160 126l-10 5", "none", 2.400, "#c98a6a") }
+};
+const LOOK_PERSON_OF = { "Prof. Seestern": "seestern", "Angler Grunter": "grunter", "Angler Hilde": "hilde", "BM Wellen": "wellen", "Boss Dorsch": "dorsch", "Boss Dorsch II": "dorsch2", "Dr. Haken": "haken", "Rivale Yuri": "yuri" };
+const lookPersonOf = (name, gender) => name === "PLAYER" ? gender === "f" || gender === "w" ? "maedchen" : "junge" : LOOK_PERSON_OF[name] || null;
+const lookPersonCache = {};
+function lookPersonSvg(who, bust) {
+  const key = who + (bust ? 1 : 0);
+  if (lookPersonCache[key]) return lookPersonCache[key];
+  const p = LOOK_PEOPLE[who], u = c => `lp-${who}-${bust ? 1 : 0}-${c}`;
+  const defs = lpG("H", p.hair) + lpG("K", p.kc) + lpG("B", p.bc) + (p.rc ? lpG("R", p.rc) : "") + lpG("S", p.skin, .3, .16) + `<clipPath id="F"><path d="${LP_FACE}"/></clipPath><linearGradient id="W" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg[0]}"/><stop offset="1" stop-color="${p.bg[1]}"/></linearGradient>`;
+  const body = (bust ? "" : `<rect width="240" height="260" fill="url(#W)"/>` + lpO(66, 52, 74, 74, "#fff", 0, "", 'opacity=".28"') + lpO(196, 236, 92, 70, "#fff", 0, "", 'opacity=".12"'))
+    + p.h + lpP("M100 146V176Q120 194 140 176V146Z", lookMix(p.skin, "#8a3f5c", .22)) + `<g transform="translate(-9.600 -25) scale(1.080 1)">` + p.k() + "</g>"
+    + lpO(76, 114, 9, 12, "url(#S)", 3.200) + lpO(164, 114, 9, 12, "url(#S)", 3.200)
+    + lpP(LP_FACE, "url(#S)", 3.600)
+    + `<g clip-path="url(#F)">` + lpO(126, 72, 56, 30, lookMix(p.skin, "#7a2f5c", .3), 0, "", 'opacity=".38"') + lpP("M150 80Q160 130 122 162L170 160V80Z", lookMix(p.skin, "#7a2f5c", .35), 0, "", 'opacity=".3"') + lpO(90, 131, 9, 5.500, "#ef6f6a", 0, "", 'opacity=".36"') + lpO(150, 131, 9, 5.500, "#ef6f6a", 0, "", 'opacity=".36"') + `</g>`
+    + (p.maske ? lpP("M76 104Q98 92 120 104Q142 92 164 104Q166 124 150 129Q132 130 120 119Q108 130 90 129Q74 124 76 104Z", p.maske, 3) : "")
+    + lpEyes(p.eye, p.mood) + lpBrows(lookMix(p.hair, "#2b2340", p.mood === "mild" ? .08 : .25), p.mood)
+    + lpP("M118 122Q116 129 122 130", "none", 2.800, lookMix(p.skin, "#8a2f3c", .5)) + (LP_LIPS[p.lips] || "") + p.v;
+  return lookPersonCache[key] = `<defs>${defs}</defs>${body}`.replace(/id="([A-Z])"/g, (m, c) => `id="${u(c)}"`).replace(/url\(#([A-Z])\)/g, (m, c) => `url(#${u(c)})`);
+}
+/* bust = freigestellt ohne Hintergrund, sonst Bild im Rahmen */
+function LookPerson({ who, size = 120, bust, flip, style }) {
+  return React.createElement("svg", { viewBox: bust ? "0 -8 240 246" : "14 8 212 212", width: size, height: bust ? size * 246 / 240 : size, "aria-hidden": true,
+    style: { display: "block", flex: "0 0 auto", overflow: "hidden", transform: flip ? "scaleX(-1)" : undefined, ...(bust ? null : { border: "2px solid #233a63", borderRadius: size > 90 || typeof size === "string" ? 18 : 11 }), ...style },
+    dangerouslySetInnerHTML: { __html: lookPersonSvg(who, bust) } });
+}
 /* ═══ NEUER STIL: SEITEN ═══ Landschaft im Hintergrund, der Inhalt steht auf einer Papierkarte */
 function LookPage({ children, scene, gap = 14, max = 560, ...rest }) {
   const E = React.createElement;
+  if (!LOOK.on) return E("div", { ...rest, style: { width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "safe center", overflowY: "auto", overflowX: "hidden", background: "radial-gradient(ellipse at 50% 60%,#062040,#020c18)", padding: 20, textAlign: "center", gap } }, children);
   return E("div", { ...rest, style: { width: "100%", height: "100%", position: "relative", isolation: "isolate", overflowY: "auto", overflowX: "hidden", display: "flex", padding: 12 } },
     E("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" } }, E(LookBackdrop, { scene })),
     E("div", { className: "lk-page", style: { margin: "auto", width: "fit-content", minWidth: "min(100%, 320px)", maxWidth: max, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap } }, children));
@@ -12760,6 +13119,7 @@ function LookPage({ children, scene, gap = 14, max = 560, ...rest }) {
 /* Kräftige Artfarbe so weit abdunkeln, dass sie auf hellem Papier gut lesbar ist */
 const lookInkCache = {};
 function lookInk(c) {
+  if (!LOOK.on) return c;
   if (typeof c !== "string" || !/^#[0-9a-f]{6}$/i.test(c)) return "#1d2c4d";
   if (lookInkCache[c]) return lookInkCache[c];
   const lum = h => lookRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
@@ -12871,7 +13231,7 @@ function drawLookDive(ctx, view, camX, camY, fr, p, facing, moving, player) {
   const x0 = Math.max(0, Math.floor(camX / S) - 1), x1 = Math.min(UW_W - 1, Math.ceil((camX + W) / S)), bob = Math.sin(fr * .06) * 1.6;
   const me = () => {
     lookShape(ctx, "rgba(22,80,110,.3)", null, 0, lookOval(p.x + 3, p.y + 12, 11, 4));
-    drawLookPlayer(ctx, p.x, p.y + bob, facing, moving, fr, player.gender);
+    drawLookPlayer(ctx, p.x, p.y + bob, facing, moving, fr, player.gender, true);
     lookDiveGear(ctx, p.x, p.y + bob, facing, fr);
   };
   let done = false;
@@ -12936,8 +13296,9 @@ function lookDiveGear(c, x, y, facing, fr) {
   c.globalAlpha = 1;
 }
 /* ═══ GRUNDREGELN FÜR DIE GANZE APP ═══ */
-const APP_CSS = `@font-face{font-family:Fredoka;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/fonts/fredoka-latin-600-normal.woff2) format('woff2')}${LOOK_CSS}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
+const APP_CSS = `@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Fredoka;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/fonts/fredoka-latin-600-normal.woff2) format('woff2')}${LOOK_CSS}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
 html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #f08a2c;outline-offset:2px}
+html[data-look=alt][data-input=keys] :focus,html[data-look=alt][data-input=pad] :focus{outline-color:#fde047}html[data-look=alt] ::-webkit-scrollbar-thumb{background:#0e4a7a}
 .amon-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;max-width:640px}.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-height:600px){.amon-type{display:none}}
 @media (max-width:560px){.amon-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -13322,7 +13683,7 @@ function BattleScreen({
       zIndex: 4,
       pointerEvents: "none"
     }
-  }, "-", anim.dmg), look ? React.createElement(LookCard, { mon: em, extra: data.isTrainer && "⚔️ " + data.trainerName, right: !data.isTrainer && "🎣 " + em.catch + " %" }) : /*#__PURE__*/React.createElement("div", {
+  }, "-", anim.dmg), look ? React.createElement(LookCard, { mon: em, who: data.isTrainer && lookPersonOf(data.trainerName), extra: data.isTrainer && (lookPersonOf(data.trainerName) ? "" : "⚔️ ") + data.trainerName, right: !data.isTrainer && "🎣 " + em.catch + " %" }) : /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "right"
     }
@@ -13965,7 +14326,7 @@ function RivalWinScreen({
     style: {
       fontSize: "3rem"
     }
-  }, "🏆"), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on ? React.createElement(LookPerson, { who: "yuri", size: 124 }) : "🏆"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#a5660c",
       fontSize: F(20)
@@ -14062,7 +14423,7 @@ function ParoleScreen({
     style: {
       fontSize: "clamp(40px,8vw,64px)"
     }
-  }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on ? React.createElement(LookPerson, { who: "seestern", size: 124 }) : "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#23709b",
       fontSize: F(13),
@@ -14183,12 +14544,16 @@ function AquariumMon() {
   const [toast, setToast] = useState("");
   const [evolving, setEvolving] = useState(null); // {loc,idx,fromKey,toKey}
   const evoReturnRef = useRef("overworld");
-  const toastTRef = useRef(null);
-  function showToast(txt, ms = 2600) {
-    setToast(txt);
-    clearTimeout(toastTRef.current);
-    toastTRef.current = setTimeout(() => setToast(""), ms);
-  }
+  const notices = useRef(null);
+  if (!notices.current) notices.current = makeNotices(setToast);
+  const showToast = (txt, ms) => notices.current.say(txt, ms);
+  const showNews = (txt, ms, sound) => notices.current.news(txt, ms, sound && (() => AUDIO.sfx(sound)));
+  const calmRef = useRef(false);
+  useSettings(); // Stilwechsel in den Optionen gilt sofort überall
+  useEffect(() => {
+    const iv = setInterval(() => notices.current.tick(calmRef.current), 200);
+    return () => clearInterval(iv);
+  }, []);
   // XP an alle Team-Mons vergeben, Level-Ups sammeln
   // EP bekommen nur Aquariummon, die am Kampf beteiligt waren – aufgeteilt unter ihnen
   function awardXp(amount, participants, perlen) {
@@ -14201,7 +14566,7 @@ function AquariumMon() {
       const team = p.team.map((m, i) => {
         if (!idx.includes(i)) return m;
         const nm = grantXp({ ...m, wins: (m.wins || 0) + 1 }, m.partner ? Math.round(share * PARTNER_XP) : share);
-        if (vetBadge(nm) !== vetBadge(m)) setTimeout(() => showToast(vetBadge(nm) + " " + monLabel(nm) + " ist jetzt Veteran mit " + nm.wins + " Siegen!", 3600), 2800);
+        if (vetBadge(nm) !== vetBadge(m)) showNews(vetBadge(nm) + " " + monLabel(nm) + " ist jetzt Veteran mit " + nm.wins + " Siegen!", 3600);
         if (nm._leveled) ups.push(`${monLabel(nm)} → Lv${nm.level}!`);
         delete nm._leveled;
         return nm;
@@ -14272,8 +14637,7 @@ function AquariumMon() {
     const fresh = achUnlocked(player).filter(id => !seenA.includes(id));
     if (!fresh.length) return;
     const first = ACHIEVEMENTS.find(a => a.id === fresh[0]);
-    AUDIO.sfx("levelup");
-    setTimeout(() => showToast(fresh.length === 1 ? `🏅 Erfolg: ${first.name}!` : `🏅 ${fresh.length} neue Erfolge! (Menü → 🏅)`, 3600), 0);
+    showNews(fresh.length === 1 ? `🏅 Erfolg: ${first.name}!` : `🏅 ${fresh.length} neue Erfolge! (Menü → 🏅)`, 3600, "levelup");
     setPlayer(p => p ? { ...p, achSeen: [...(p.achSeen || []), ...fresh.filter(id => !(p.achSeen || []).includes(id))] } : p);
   }, [player]);
 
@@ -14303,12 +14667,9 @@ function AquariumMon() {
       if (r.item) items[r.item] = (items[r.item] || 0) + r.n;
       return { ...p, dailyLast: today, dailyStreak: streak, perlen: (p.perlen || 0) + r.perlen, items, playDays: (p.playDays || 0) + 1 };
     });
-    AUDIO.sfx("catch");
     const extra = r.item ? `  +${ITEMS[r.item].ico} ${ITEMS[r.item].name}` : "";
-    setTimeout(() => showToast(`🎁 Tagesgeschenk! Tag ${streak} in Folge: 💰+${r.perlen}${extra}`, 4200), 0);
-    setTimeout(() => showToast("📜 Neuer Tagesauftrag: Fange " + MONS[questTarget(today)].name + "! (Menü → 🎒)", 4200), 4500);
-    if (isWeekend()) setTimeout(() => showToast(weekendText(), 4200), 13500);
-    setTimeout(() => { const dk = dealKey(today); showToast("🏷️ Angebot des Tages in der Seestation: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰", 4200); }, 9000);
+    // Auftrag, Angebot und Wochenend-Glück stehen im Tagesplan und melden sich nicht einzeln
+    showNews(`🎁 Tagesgeschenk! Tag ${streak} in Folge: 💰+${r.perlen}${extra}. Was heute sonst los ist: Menü → 🎒`, 5200, "catch");
   }, [player, scr]);
 
   // Spielzeit-Uhr (v60): jede Minute bei sichtbarem Spiel zählen
@@ -14323,8 +14684,7 @@ function AquariumMon() {
       if (["title", "character", "starter"].includes(scrNow.current)) return;
       sessionMin.current += 1;
       if (sessionMin.current % BREAK_EVERY === 0) {
-        AUDIO.sfx("bell");
-        showToast("🍵 Du spielst seit " + fmtPlay(sessionMin.current) + " – Zeit für eine kleine Pause? Der See wartet auf dich.", 6000);
+        showNews("🍵 Du spielst seit " + fmtPlay(sessionMin.current) + " – Zeit für eine kleine Pause? Der See wartet auf dich.", 6000, "bell");
       }
       setPlayer(p => p ? { ...p, playMinutes: (p.playMinutes || 0) + 1 } : p);
     }, 60000);
@@ -14335,8 +14695,7 @@ function AquariumMon() {
     if (!player || (scr !== "overworld" && scr !== "city")) return;
     const y = nyGiftYear();
     if (!y || player.nyYear === y) return;
-    AUDIO.sfx("levelup");
-    setTimeout(() => showToast("🎆 Frohes neues Jahr " + y + "! Neujahrsgeschenk: 💰+" + NY_PERLEN + "  +🎯 Profi-Köder", 4800), 600);
+    showNews("🎆 Frohes neues Jahr " + y + "! Neujahrsgeschenk: 💰+" + NY_PERLEN + "  +🎯 Profi-Köder", 4800, "levelup");
     setPlayer(p => {
       if (!p || p.nyYear === y) return p;
       const items = { ...(p.items || {}) };
@@ -14364,9 +14723,8 @@ function AquariumMon() {
       });
       return { ...p, perlen, items, dexRewards: [...g, ...d.map(m => m.n)] };
     });
-    AUDIO.sfx("levelup");
     const last = due[due.length - 1];
-    setTimeout(() => showToast("📖 Seebuch-Belohnung! " + last.n + " Arten gefangen: " + dexRewardText(last) + (due.length > 1 ? " (+" + (due.length - 1) + " weitere)" : ""), 4600), 700);
+    showNews("📖 Seebuch-Belohnung! " + last.n + " Arten gefangen: " + dexRewardText(last) + (due.length > 1 ? " (+" + (due.length - 1) + " weitere)" : ""), 4600, "levelup");
   }, [player, scr]);
 
   // Bildschirmwechsel mit Übergang. Der Zielbildschirm wird erst gesetzt,
@@ -14536,6 +14894,7 @@ function AquariumMon() {
     showToast("✓ Spielstand von " + s.name + " geladen", 3600);
   }
   function applySave(s) {
+    notices.current.clear();
     setShowMenu(false);
     setShowShop(false);
     setCurCity(null);
@@ -14580,7 +14939,7 @@ function AquariumMon() {
   }
   // Neues Aquariummon erhalten: ins Team wenn Platz, sonst in die Box.
   function gainMon(mon) {
-    if (player && (player.wishList || []).includes(mon.key)) setTimeout(() => showToast("📌 Wunschfang erfüllt: " + MONS[mon.key].name + "!", 3600), 1500);
+    if (player && (player.wishList || []).includes(mon.key)) showNews("📌 Wunschfang erfüllt: " + MONS[mon.key].name + "!", 3600);
     setPlayer(p => p && (p.wishList || []).includes(mon.key) ? { ...p, wishList: p.wishList.filter(x => x !== mon.key), wishDone: (p.wishDone || 0) + 1 } : p);
     setPlayer(p => {
       if (!p) return p;
@@ -14592,7 +14951,7 @@ function AquariumMon() {
       else np = { ...p, caught, seen };
       if (mon.shiny) {
         np = { ...np, shinyCount: (np.shinyCount || 0) + 1, weekendShiny: (np.weekendShiny || 0) + (isWeekend() ? 1 : 0) };
-        setTimeout(() => { AUDIO.sfx("levelup"); showToast("✨ Schillerndes " + mon.name + " gefangen!", 3600); }, 900);
+        showNews("✨ Schillerndes " + mon.name + " gefangen!", 3600, "levelup");
       }
       if (isMoonNight()) np = { ...np, moonCatch: (np.moonCatch || 0) + 1 };
       np = { ...np, catchTotal: (np.catchTotal || 0) + 1, catchLog: { ...(np.catchLog || {}), [mon.key]: ((np.catchLog || {})[mon.key] || 0) + 1 } };
@@ -14935,8 +15294,8 @@ function AquariumMon() {
       };
     });
     AUDIO.sfx("levelup");
-    setTimeout(() => showToast(`🧭 Wahrzeichen entdeckt: ${label}! 💰+25`, 3200), 0);
-    if (LANDMARK_FACTS[id]) setTimeout(() => showToast("💡 " + LANDMARK_FACTS[id], 6500), 3300);
+    const fact = LANDMARK_FACTS[id];
+    setTimeout(() => showToast(`🧭 Wahrzeichen entdeckt: ${label}! 💰+25${fact ? " · " + fact : ""}`, fact ? 7500 : 3200), 0);
   }
   function centerOpen() {
     centerHeal();
@@ -15265,7 +15624,7 @@ function AquariumMon() {
     if (caughtMon) gainMon(tameMon(caughtMon));
     if (cityId && rematchReady(player, cityId)) {
       const cn = (CITIES.find(c => c.id === cityId) || {}).name || "der Arena";
-      setTimeout(() => showToast("🏟️ Revanche gewonnen in " + cn + "! Bonus 💰+" + REMATCH_BONUS, 3600), 1200);
+      showNews("🏟️ Revanche gewonnen in " + cn + "! Bonus 💰+" + REMATCH_BONUS, 3600);
     }
     if (cityId) setPlayer(p => {
       if (!p) return p;
@@ -15281,7 +15640,7 @@ function AquariumMon() {
       };
       if (bait === "insekt" && !items.tauchmaske) {
         items.tauchmaske = 1;
-        setTimeout(() => showToast("🤿 Tauchmaske erhalten! Der Tauchplatz am Nordufer ist offen.", 4200), 1800);
+        showNews("🤿 Tauchmaske erhalten! Der Tauchplatz am Nordufer ist offen.", 3600);
       }
       return {
         ...p,
@@ -15350,7 +15709,7 @@ function AquariumMon() {
     const have = (player && player.bottles) || [];
     const open = BOTTLE_NOTES.map((_, i) => i).filter(i => !have.includes(i));
     const idx = open.length ? open[Math.floor(Math.random() * open.length)] : -1;
-    setTimeout(() => { AUDIO.sfx("bell"); showToast("🍾 Flaschenpost! 💰+" + BOTTLE_PERLEN + (idx >= 0 ? " · " + BOTTLE_NOTES[idx] : ""), 7000); }, 2600);
+    showNews("🍾 Flaschenpost! 💰+" + BOTTLE_PERLEN + (idx >= 0 ? " · " + BOTTLE_NOTES[idx] : ""), 7000, "bell");
     setPlayer(p => {
       if (!p) return p;
       const b = p.bottles || [];
@@ -15361,8 +15720,8 @@ function AquariumMon() {
     AUDIO.sfx("catch");
     if (player) {
       const ns = perfect ? (player.fishStreak || 0) + 1 : 0;
-      if (perfect) setTimeout(() => showToast("🎯 Fehlerfrei-Serie " + ns + "! 💰+" + streakBonus(ns), 3000), 900);
-      else if ((player.fishStreak || 0) > 0) setTimeout(() => showToast("🎯 Serie beendet (" + player.fishStreak + "). Nächstes Mal ohne Fehlgriff!", 3000), 900);
+      if (perfect) showNews("🎯 Fehlerfrei-Serie " + ns + "! 💰+" + streakBonus(ns), 3600);
+      else if ((player.fishStreak || 0) > 0) showNews("🎯 Serie beendet (" + player.fishStreak + "). Nächstes Mal ohne Fehlgriff!", 3600);
       setPlayer(p => p ? { ...p, fishStreak: ns, fishStreakBest: Math.max(p.fishStreakBest || 0, ns), perlen: (p.perlen || 0) + (perfect ? streakBonus(ns) : 0) } : p);
     }
     gainMon(tameMon(rollShiny(mkMon(k, 2))));
@@ -15426,6 +15785,7 @@ function AquariumMon() {
     go("overworld");
   }
   const baitBonus = (player?.baits || []).reduce((s, bk) => s + (BAITS[bk]?.bonus || 0), 0);
+  calmRef.current = !!player && ["overworld", "city", "underwater"].includes(scr) && !showMenu && !showShop && !trans && !evolving;
   // Bregenz (Finale) erst betretbar, wenn alle 4 anderen Köder gesammelt sind
   function cityEntryGate(city) {
     if (city.id === "bregenz") {

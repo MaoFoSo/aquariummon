@@ -176,7 +176,7 @@ function RivalWinScreen({
     style: {
       fontSize: "3rem"
     }
-  }, "🏆"), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on ? React.createElement(LookPerson, { who: "yuri", size: 124 }) : "🏆"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#a5660c",
       fontSize: F(20)
@@ -273,7 +273,7 @@ function ParoleScreen({
     style: {
       fontSize: "clamp(40px,8vw,64px)"
     }
-  }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on ? React.createElement(LookPerson, { who: "seestern", size: 124 }) : "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#23709b",
       fontSize: F(13),

@@ -376,7 +376,7 @@ function BattleScreen({
       zIndex: 4,
       pointerEvents: "none"
     }
-  }, "-", anim.dmg), look ? React.createElement(LookCard, { mon: em, extra: data.isTrainer && "⚔️ " + data.trainerName, right: !data.isTrainer && "🎣 " + em.catch + " %" }) : /*#__PURE__*/React.createElement("div", {
+  }, "-", anim.dmg), look ? React.createElement(LookCard, { mon: em, who: data.isTrainer && lookPersonOf(data.trainerName), extra: data.isTrainer && (lookPersonOf(data.trainerName) ? "" : "⚔️ ") + data.trainerName, right: !data.isTrainer && "🎣 " + em.catch + " %" }) : /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "right"
     }

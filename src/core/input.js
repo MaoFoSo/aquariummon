@@ -1,6 +1,6 @@
 
 /* ═══════════════════════════════════════════════════ STEUERUNG ═══
-   Eine Stelle für Tastatur, Touch, Maus und Gamepad.
+   Eine Stelle für Tastatur, Steuerkreuz, Maus und Gamepad.
    Auf Karten fragt der Bildschirm INPUT.move() ab. In Menüs und Kämpfen bewegt
    dieselbe Eingabe die Auswahl. Welche Knöpfe gemeint sind, steht am Element:
      data-layer    liegt über allem anderen (Menü, Shop, Auswahl im Kampf)
@@ -15,8 +15,6 @@ const INPUT = {
   keys: new Set(),
   pad: { x: 0, y: 0 },
   stick: { x: 0, y: 0 },
-  point: null, // gedrückte Maus/Finger auf der Karte
-  anchor: null, // Spielfigur auf dem Bildschirm
   walkers: 0, // aktive Kartenbildschirme
   mode: "mouse", // "touch" | "mouse" | "keys" | "pad"
   subs: new Set(),
@@ -42,17 +40,12 @@ const INPUT = {
     this.keys.clear();
     this.pad = { x: 0, y: 0 };
     this.stick = { x: 0, y: 0 };
-    this.point = null;
   },
   /* Laufrichtung als Vektor mit Länge 0 bis 1 */
   move() {
     if (!this.walking()) return { x: 0, y: 0 };
     let x = this.pad.x + this.stick.x, y = this.pad.y + this.stick.y;
     this.keys.forEach(k => { x += DIRS[k][0]; y += DIRS[k][1]; });
-    if (!x && !y && this.point && this.anchor) {
-      const dx = this.point.x - this.anchor.x, dy = this.point.y - this.anchor.y;
-      if (Math.hypot(dx, dy) > 16) { x = dx; y = dy; }
-    }
     const len = Math.hypot(x, y);
     return len > 1 ? { x: x / len, y: y / len } : { x, y };
   },
@@ -257,19 +250,6 @@ function useInputMode() {
   }, []);
   return INPUT.mode;
 }
-/* Gedrückt halten (Maus oder Finger): Figur läuft dorthin */
-const MAP_POINTER = {
-  onPointerDown: e => {
-    if (e.button) return;
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
-    INPUT.point = { x: e.clientX, y: e.clientY, id: e.pointerId };
-  },
-  onPointerMove: e => {
-    if (INPUT.point && INPUT.point.id === e.pointerId) INPUT.point = { x: e.clientX, y: e.clientY, id: e.pointerId };
-  },
-  onPointerUp: () => { INPUT.point = null; },
-  onPointerCancel: () => { INPUT.point = null; }
-};
 /* Tastatur und Gamepad: beim Öffnen eines Bildschirms (oder wenn sich deps ändern) gleich etwas auswählen */
 function useAutoFocus(...deps) {
   useEffect(() => {

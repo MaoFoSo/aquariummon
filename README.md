@@ -17,7 +17,7 @@ Ein Browser-RPG rund um den Bodensee (auf Deutsch): Aquariummon fangen, angeln, 
 
 ## Grafikstil
 
-Das ganze Spiel ist im Stil „Bilderbuch 2D“ gemalt. Die Zeichnungen liegen in `src/look/`: Regeln und Helfer in `look.js`, Städte in `city.js`, Oberwelt in `world.js`, Kämpfe in `battle.js`, Tauchen in `dive.js`, Aquariummon in `mons*.js`. In den Optionen gibt es „Grafik: Sparsam“ für ältere Geräte und das Tauchen in 3D im alten Stil.
+Das ganze Spiel ist im Stil „Bilderbuch 2D“ gemalt. Die Zeichnungen liegen in `src/look/`: Regeln und Helfer in `look.js`, Städte in `city.js`, Oberwelt in `world.js`, Kämpfe in `battle.js`, Tauchen in `dive.js`, Aquariummon in `mons*.js`. Personen sind in `people.js`, die Spielfigur in `player.js`. In den Optionen lässt sich jederzeit auf den klassischen Stil (bis 0.64) umschalten: `LOOK.on` wird dann falsch, die alten Zeichnungen laufen wieder und `classic.js` übersetzt die Menüfarben. Dazu gibt es „Grafik: Sparsam“ für ältere Geräte und das Tauchen in 3D im alten Stil.
 
 ### Für spätere Versionen vorgemerkt
 

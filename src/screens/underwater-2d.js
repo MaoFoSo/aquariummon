@@ -424,7 +424,6 @@ function UnderwaterScreen2D({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
-    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",

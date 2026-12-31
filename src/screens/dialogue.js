@@ -11,6 +11,7 @@ function DialogueScreen({
   const [done, setDone] = useState(false);
   const ico = ev.ico;
   const spkRaw = ev.spk;
+  const me = spkRaw === "PLAYER" || ico === "🎣", who = LOOK.on && lookPersonOf(me ? "PLAYER" : spkRaw, playerGender);
   const spk = spkRaw === "PLAYER" ? playerName || "Du" : spkRaw;
   useEffect(() => {
     setShown("");
@@ -42,12 +43,13 @@ function DialogueScreen({
       flexDirection: "column",
       position: "relative",
       isolation: "isolate",
+      background: LOOK.on ? undefined : "linear-gradient(180deg,#020c18,#041624)",
       cursor: "pointer",
       padding: "16px",
       justifyContent: "flex-end",
       userSelect: "none"
     }
-  }, React.createElement("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, zIndex: -1 } }, React.createElement(LookBackdrop)), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on && React.createElement("div", { "aria-hidden": true, style: { position: "fixed", inset: 0, zIndex: -1 } }, React.createElement(LookBackdrop)), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
       display: "flex",
@@ -56,9 +58,9 @@ function DialogueScreen({
       flexDirection: "column",
       gap: "10px"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, who ? null : spkRaw === "Walox" && LOOK.on ? React.createElement(MonSprite, { monKey: "walox", size: Math.min(300, window.innerWidth * .6, window.innerHeight * .45), idle: true }) : /*#__PURE__*/React.createElement("div", {
     style: {
-      ...LOOK_PAPER,
+      ...(LOOK.on ? LOOK_PAPER : { filter: "drop-shadow(0 0 15px #0284c7)" }),
       borderRadius: "50%",
       width: "1.9em",
       height: "1.9em",
@@ -79,17 +81,18 @@ function DialogueScreen({
     style: {
       ...LOOK_PAPER,
       padding: "16px 20px",
+      position: "relative",
       maxWidth: "680px",
       margin: "0 auto",
       width: "100%"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, who && React.createElement("div", { "aria-hidden": true, style: { position: "absolute", bottom: "100%", marginBottom: -2, [me ? "right" : "left"]: 10, pointerEvents: "none" } }, React.createElement(LookPerson, { key: who, who, bust: true, flip: me, size: Math.round(Math.min(300, window.innerWidth * .62, window.innerHeight * .46)) })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#23709b",
       fontSize: F(13),
       marginBottom: "10px"
     }
-  }, spkRaw === "PLAYER" ? playerGender === "f" ? "👧" : "👦" : ico, " ", spk), /*#__PURE__*/React.createElement("div", {
+  }, who ? null : (spkRaw === "PLAYER" ? playerGender === "f" ? "👧" : "👦" : ico) + " ", spk), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#1d2c4d",
       fontFamily: TXT_FONT,

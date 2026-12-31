@@ -213,10 +213,10 @@ const lookMonSize = (kw, kh) => Math.max(80, Math.min(300, window.innerWidth / k
 const LOOK_BTN = { attack: ["#d9f1ff", "#7cc7f2"], buff: ["#efe2ff", "#bd9cf0"], swap: ["#fffdf5", "#e6dcc4"], item: ["#fff1c4", "#f7c64f"], catch: ["#dcf7cf", "#84cf74"] };
 const lookBtn = k => ({ background: `linear-gradient(${LOOK_BTN[k].join(",")})` });
 /* Namensschild mit Lebensbalken */
-function LookCard({ mon, extra, right }) {
+function LookCard({ mon, extra, right, who }) {
   const E = React.createElement, p = Math.round(mon.hp / mon.maxHp * 100);
   return E("div", { style: { ...lookCard, minWidth: "min(42vw,230px)", textAlign: "left" } },
-    extra && E("div", { style: { ...TXT(13), color: "#b23a3a", fontWeight: 600 } }, extra),
+    extra && E("div", { style: { ...TXT(13), color: "#b23a3a", fontWeight: 600, display: "flex", alignItems: "center", gap: 7, marginBottom: who ? 4 : 0 } }, who && E(LookPerson, { who, size: 46 }), extra),
     E("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" } },
       E("span", { style: { ...TXT(17), fontWeight: 700 } }, mon.partner ? "❤️ " : "", mon.shiny ? "✨ " : "", monLabel(mon)),
       E("span", { style: { ...TXT(13), fontWeight: 700, color: "#5a6a8c" } }, "Lv ", mon.level || 1)),

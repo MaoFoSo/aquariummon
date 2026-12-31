@@ -45,10 +45,6 @@ function makeView(canvas) {
       const top = tall ? 84 * k : 0, bottom = tall ? padHeight() * k : 0;
       const snap = n => Math.round(n * v.s) / v.s;
       const x = snap(camAxis(pos.x, v.worldW, v.W)), y = snap(camAxis(pos.y, v.worldH, v.H - top - bottom) - top);
-      if (INPUT.point) {
-        const r = canvas.getBoundingClientRect();
-        INPUT.anchor = { x: r.left + (pos.x - x) * v.s / dpr, y: r.top + (pos.y - y) * v.s / dpr };
-      }
       return [x, y];
     },
     close() {
@@ -75,6 +71,10 @@ function walkStep(pos, dir, dist, free) {
   if (ok(nx, ny)) return { x: nx, y: ny };
   if (dir.x && ok(nx, pos.y)) return { x: nx, y: pos.y };
   if (dir.y && ok(pos.x, ny)) return { x: pos.x, y: ny };
+  // Knapp an einer Ecke hängen geblieben: seitlich daran vorbeischieben
+  if (!dir.x !== !dir.y) for (let d = 2; d <= 13; d++) for (const s of [-1, 1]) {
+    if (dir.x ? ok(nx, pos.y + s * d) && ok(pos.x, pos.y + s * dist) : ok(pos.x + s * d, ny) && ok(pos.x + s * dist, pos.y)) return dir.x ? { x: pos.x, y: pos.y + s * Math.min(d, dist) } : { x: pos.x + s * Math.min(d, dist), y: pos.y };
+  }
   return null;
 }
 const facingOf = (dir, old) => !dir.x && !dir.y ? old : Math.abs(dir.x) >= Math.abs(dir.y) ? dir.x < 0 ? "left" : "right" : dir.y < 0 ? "up" : "down";

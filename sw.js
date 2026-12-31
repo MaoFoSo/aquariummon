@@ -11,6 +11,7 @@ const FILES = [
   "vendor/react-dom-18.2.0.production.min.js",
   "vendor/three-r128.min.js",
   "vendor/fonts/fredoka-latin-600-normal.woff2",
+  "vendor/fonts/press-start-2p-latin-400-normal.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",
 ];

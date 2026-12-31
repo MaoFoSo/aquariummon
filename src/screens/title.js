@@ -1,6 +1,9 @@
 
 /* ═══════════════════════════════════════════════════ TITLE ═══ */
-function TitleScreen({
+function TitleScreen(props) {
+  return React.createElement(LOOK.on ? LookTitle : ClassicTitle, props);
+}
+function LookTitle({
   onNewGame,
   onLoad,
   onImport,

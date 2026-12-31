@@ -1,7 +1,7 @@
 
 /* ═══════════════════════════════════════════════════ EINSTELLUNGEN ═══
    Gelten für dieses Gerät, nicht für den Spielstand (eigener Speicher-Schlüssel). */
-const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1, dive: "2d", gfx: "voll" };
+const SETTINGS_DEFAULT = { text: 1, pad: "auto", padSide: "left", padSize: 1, dive: "2d", gfx: "voll", look: "buch" };
 const SETTINGS = {
   v: { ...SETTINGS_DEFAULT },
   subs: new Set(),
@@ -15,6 +15,7 @@ const SETTINGS = {
       if ([1, 1.3].includes(s.padSize)) v.padSize = s.padSize;
       if (["2d", "3d"].includes(s.dive)) v.dive = s.dive;
       if (["voll", "sparsam"].includes(s.gfx)) v.gfx = s.gfx;
+      if (["buch", "alt"].includes(s.look)) v.look = s.look;
       this.v = v;
     } catch (e) {}
     this.apply();
@@ -26,6 +27,8 @@ const SETTINGS = {
     this.subs.forEach(f => f());
   },
   apply() {
+    LOOK.on = this.v.look !== "alt";
+    document.documentElement.dataset.look = this.v.look;
     // Auf sehr kleinen Handys passt die größte Schrift nicht neben die Knöpfe
     const max = Math.min(window.innerWidth, window.innerHeight) < 360 ? 1.15 : 1.4;
     document.documentElement.style.setProperty("--ts", Math.min(this.v.text, max));

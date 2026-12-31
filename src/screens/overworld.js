@@ -239,7 +239,6 @@ function OverworldScreen({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
-    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
@@ -248,6 +247,7 @@ function OverworldScreen({
     }
   }), React.createElement(HudBox, {
     title: player.name + (titleOf(player) ? " «" + titleOf(player) + "»" : ""),
+    who: lookPersonOf("PLAYER", player.gender),
     titleCol: player.gender === "f" ? "#a8366f" : "#1f6f95",
     team: player.team,
     sky: true

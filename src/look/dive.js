@@ -100,7 +100,7 @@ function drawLookDive(ctx, view, camX, camY, fr, p, facing, moving, player) {
   const x0 = Math.max(0, Math.floor(camX / S) - 1), x1 = Math.min(UW_W - 1, Math.ceil((camX + W) / S)), bob = Math.sin(fr * .06) * 1.6;
   const me = () => {
     lookShape(ctx, "rgba(22,80,110,.3)", null, 0, lookOval(p.x + 3, p.y + 12, 11, 4));
-    drawLookPlayer(ctx, p.x, p.y + bob, facing, moving, fr, player.gender);
+    drawLookPlayer(ctx, p.x, p.y + bob, facing, moving, fr, player.gender, true);
     lookDiveGear(ctx, p.x, p.y + bob, facing, fr);
   };
   let done = false;

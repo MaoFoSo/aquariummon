@@ -18,11 +18,13 @@ function planItems(p) {
   if (st.show && st.open > 0) { const day = new Date().getDate(); if (day <= 24) extra.push(["🎄", "Adventstürchen " + day + " öffnen", (p.advent || []).includes(st.year + "-" + day), "🎒-Tab"]); }
   if (isWinterMusic()) extra.push(["🌟", "Geschenk am Lichterbaum", p.treeDay === t, "in einer Stadt"]);
   if ((p.beaten || []).some(id => rematchReady(p, id))) extra.push(["🏟️", "Arena-Revanche (Bonus wartet)", false, "🗺️ Atlas zeigt wo"]);
-  return { must, extra };
+  const dk = dealKey(t), info = ["🏷️ Angebot in der Seestation: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰"];
+  if (isWeekend()) info.push(weekendText());
+  return { must, extra, info };
 }
 function planCard(p, onPlan) {
   const E = React.createElement;
-  const { must, extra } = planItems(p);
+  const { must, extra, info } = planItems(p);
   const doneN = must.filter(x => x[2]).length;
   const all = doneN === must.length;
   const claimed = p.planDay === todayStr();
@@ -34,5 +36,6 @@ function planCard(p, onPlan) {
     must.map(row),
     extra.length > 0 && E("div", { style: { color: "#56647f", fontFamily: TXT_FONT, fontSize: FT(13), margin: "5px 0 2px" } }, "Extras:"),
     extra.map((x, i) => row(x, "e" + i)),
+    info.map((x, i) => E("div", { key: "i" + i, style: { color: "#96590c", ...TXT(13), marginTop: 3 } }, x)),
     all && !claimed && onPlan && E("button", { onClick: onPlan, style: { ...G("#fff0c4", "#96590c"), fontSize: F(10), padding: "6px 10px", marginTop: 6 } }, "🎉 Tagesplan-Bonus abholen (💰+", PLAN_BONUS, ")"));
 }

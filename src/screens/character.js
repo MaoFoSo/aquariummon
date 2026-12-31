@@ -18,6 +18,16 @@ function CharacterScreen({
       raf = requestAnimationFrame(loop);
       const fr = clock(now).frame;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (!LOOK.on) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = "#041624";
+        ctx.fillRect(0, 0, 330, 330);
+        ctx.setTransform(4, 0, 0, 4, 0, 0);
+        ctx.fillStyle = "#92400e";
+        ctx.fillRect(18, 62, 46, 4);
+        drawPlayer(ctx, 41, 54, "down", false, 0, gender);
+        return;
+      }
       ctx.fillStyle = lookGrad(ctx, 0, 0, 0, 330, "#bfe6f7", "#e9f7ee", "#9fd47e", "#6fb258");
       ctx.fillRect(0, 0, 330, 330);
       ctx.setTransform(5.6, 0, 0, 5.6, 165, 196);
@@ -42,7 +52,7 @@ function CharacterScreen({
       fontSize: F(17),
       marginBottom: 4
     }
-  }, "CHARAKTER ERSTELLEN"), /*#__PURE__*/React.createElement("canvas", {
+  }, "CHARAKTER ERSTELLEN"), React.createElement("div", { style: { display: "flex", gap: 10, justifyContent: "center" } }, LOOK.on && React.createElement(LookPerson, { who: lookPersonOf("PLAYER", gender), size: "min(150px, 32vh)" }), /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
     style: {
       width: "min(150px, 32vh)",
@@ -50,7 +60,7 @@ function CharacterScreen({
       border: "2px solid #233a63",
       borderRadius: 18
     }
-  }), /*#__PURE__*/React.createElement("div", {
+  })), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       flexWrap: "wrap",

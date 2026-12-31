@@ -300,6 +300,38 @@ const flows = {
     await box.fill("AQM1");
     assert.deepEqual(await box.evaluate((e) => [getComputedStyle(e).userSelect, e.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true })), e.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType: "touch" }))]), ["text", true, true]);
   }, { phone: true }),
+  "Handy: Antippen läuft nicht, Stil umschalten, Meldungen einzeln": Object.assign(async (page) => {
+    await page.goto(game);
+    const mon = (key, name) => ({ key, name, type: "Wasser", color: "#38bdf8", hp: 40, maxHp: 45, atk: 12, def: 15, level: 1, xp: 0, moves: ["Schwanzflosse"] });
+    await page.evaluate((m) => localStorage.setItem("aquamon_save", JSON.stringify({ name: "Kim", gender: "m", caught: ["karpfi"], team: [m] })), mon("karpfi", "Karpfi"));
+    await page.reload();
+    await page.getByRole("button", { name: /LADEN/ }).tap();
+    const menu = page.getByRole("button", { name: /📋 Menü/ });
+    await menu.waitFor();
+    // Beim Start: erst Ruhe, dann höchstens eine Meldung
+    const toast = () => page.evaluate(() => [...document.querySelectorAll("div")].filter((d) => d.style.zIndex === "300").length);
+    await page.waitForTimeout(1500);
+    assert.equal(await toast(), 0, "Meldung direkt beim Start");
+    const a = await dotX(page), cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 350, y: 420 }] });
+    await page.waitForTimeout(600);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    assert.equal(await dotX(page), a, "Figur läuft beim Antippen der Karte");
+    await page.waitForFunction(() => [...document.querySelectorAll("div")].some((d) => d.style.zIndex === "300"));
+    await menu.tap();
+    await page.getByRole("tab", { name: "Optionen" }).tap();
+    const farbe = () => page.evaluate(() => getComputedStyle(document.querySelector("#root > div")).backgroundColor);
+    const neu = await farbe();
+    await page.getByRole("button", { name: "Klassisch" }).tap();
+    assert.notEqual(await farbe(), neu);
+    await page.reload(); // bleibt gemerkt
+    await page.getByText("ABENTEUER", { exact: true }).waitFor();
+    await page.getByRole("button", { name: /LADEN/ }).tap();
+    await menu.tap();
+    await page.getByRole("tab", { name: "Optionen" }).tap();
+    await page.getByRole("button", { name: "Bilderbuch" }).tap();
+    assert.equal(await farbe(), neu);
+  }, { phone: true }),
   "Stilprobe: alle Stile in 2D": Object.assign((page) => stilprobe(page, ".stilprobe-2d", STILE, "2D", async (stil) => {
     if (stil === "Fotorealistisch") return page.locator("canvas[data-pos]").waitFor(); // dort dieselbe 3D-Welt von oben
     for (const zeit of ["Abend", "Nacht", "Tag"]) { await page.getByRole("combobox", { name: "Tageszeit" }).selectOption({ index: ["Tag", "Abend", "Nacht"].indexOf(zeit) }); await page.waitForTimeout(120); }
