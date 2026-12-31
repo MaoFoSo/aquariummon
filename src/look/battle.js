@@ -216,10 +216,10 @@ const lookBtn = k => ({ background: `linear-gradient(${LOOK_BTN[k].join(",")})` 
 function LookCard({ mon, extra, right, who }) {
   const E = React.createElement, p = Math.round(mon.hp / mon.maxHp * 100);
   return E("div", { style: { ...lookCard, minWidth: "min(42vw,230px)", textAlign: "left" } },
-    extra && E("div", { style: { ...TXT(13), color: "#b23a3a", fontWeight: 600, display: "flex", alignItems: "center", gap: 7, marginBottom: who ? 4 : 0 } }, who && E(LookPerson, { who, size: 46 }), extra),
+    extra && E("div", { style: { ...TXT(13), color: "#b23a3a", fontWeight: 600, display: "flex", alignItems: "center", gap: 7, marginBottom: who ? 4 : 0 } }, who && E(LookPerson, { who, size: window.innerHeight < 480 ? 32 : 46 }), extra),
     E("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" } },
       E("span", { style: { ...TXT(17), fontWeight: 700 } }, mon.partner ? "❤️ " : "", mon.shiny ? "✨ " : "", monLabel(mon)),
-      E("span", { style: { ...TXT(13), fontWeight: 700, color: "#5a6a8c" } }, "Lv ", mon.level || 1)),
+      E("span", { style: { ...TXT(13), fontWeight: 700, color: "#5a6a8c", whiteSpace: "nowrap" } }, "Lv ", mon.level || 1)),
     E("div", { style: { height: 13, background: "#cfd6df", border: "2px solid #233a63", borderRadius: 8, overflow: "hidden", margin: "4px 0 3px" } },
       E("div", { style: { height: "100%", width: p + "%", borderRadius: 5, transition: "width .35s", background: p > 60 ? "linear-gradient(#a6ec7c,#4fb950)" : p > 30 ? "linear-gradient(#ffe07a,#f0a52e)" : "linear-gradient(#ff9d8a,#dc4438)" } })),
     E("div", { style: { ...TXT(13), color: "#4a5a7c", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0 8px" } }, E("span", { className: "amon-type" }, mon.type), E("span", { style: { whiteSpace: "nowrap" } }, right), E("span", { style: { fontWeight: 600 } }, mon.hp, "/", mon.maxHp)));

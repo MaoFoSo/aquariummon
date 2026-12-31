@@ -54,7 +54,7 @@ function DialogueScreen({
       flex: 1,
       display: "flex",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: who ? "flex-start" : "center",
       flexDirection: "column",
       gap: "10px"
     }
