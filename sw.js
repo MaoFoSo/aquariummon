@@ -2,7 +2,7 @@
 // Das Spiel selbst kommt immer zuerst frisch aus dem Netz, damit neue Versionen sofort ankommen.
 // Bibliotheken, Schrift und Symbole ändern sich nicht und kommen aus dem Speicher.
 // Archivversionen (versions/) laufen unverändert am Speicher vorbei.
-const CACHE = "aquariummon-1";
+const CACHE = "aquariummon-2";
 const FILES = [
   "./",
   "datenschutz.html",
@@ -10,6 +10,7 @@ const FILES = [
   "vendor/react-18.2.0.production.min.js",
   "vendor/react-dom-18.2.0.production.min.js",
   "vendor/three-r128.min.js",
+  "vendor/fonts/fredoka-latin-600-normal.woff2",
   "vendor/fonts/press-start-2p-latin-400-normal.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",

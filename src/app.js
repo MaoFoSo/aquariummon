@@ -9,12 +9,16 @@ function AquariumMon() {
   const [toast, setToast] = useState("");
   const [evolving, setEvolving] = useState(null); // {loc,idx,fromKey,toKey}
   const evoReturnRef = useRef("overworld");
-  const toastTRef = useRef(null);
-  function showToast(txt, ms = 2600) {
-    setToast(txt);
-    clearTimeout(toastTRef.current);
-    toastTRef.current = setTimeout(() => setToast(""), ms);
-  }
+  const notices = useRef(null);
+  if (!notices.current) notices.current = makeNotices(setToast);
+  const showToast = (txt, ms) => notices.current.say(txt, ms);
+  const showNews = (txt, ms, sound) => notices.current.news(txt, ms, sound && (() => AUDIO.sfx(sound)));
+  const calmRef = useRef(false);
+  useSettings(); // Stilwechsel in den Optionen gilt sofort überall
+  useEffect(() => {
+    const iv = setInterval(() => notices.current.tick(calmRef.current), 200);
+    return () => clearInterval(iv);
+  }, []);
   // XP an alle Team-Mons vergeben, Level-Ups sammeln
   // EP bekommen nur Aquariummon, die am Kampf beteiligt waren – aufgeteilt unter ihnen
   function awardXp(amount, participants, perlen) {
@@ -27,7 +31,7 @@ function AquariumMon() {
       const team = p.team.map((m, i) => {
         if (!idx.includes(i)) return m;
         const nm = grantXp({ ...m, wins: (m.wins || 0) + 1 }, m.partner ? Math.round(share * PARTNER_XP) : share);
-        if (vetBadge(nm) !== vetBadge(m)) setTimeout(() => showToast(vetBadge(nm) + " " + monLabel(nm) + " ist jetzt Veteran mit " + nm.wins + " Siegen!", 3600), 2800);
+        if (vetBadge(nm) !== vetBadge(m)) showNews(vetBadge(nm) + " " + monLabel(nm) + " ist jetzt Veteran mit " + nm.wins + " Siegen!", 3600);
         if (nm._leveled) ups.push(`${monLabel(nm)} → Lv${nm.level}!`);
         delete nm._leveled;
         return nm;
@@ -98,8 +102,7 @@ function AquariumMon() {
     const fresh = achUnlocked(player).filter(id => !seenA.includes(id));
     if (!fresh.length) return;
     const first = ACHIEVEMENTS.find(a => a.id === fresh[0]);
-    AUDIO.sfx("levelup");
-    setTimeout(() => showToast(fresh.length === 1 ? `🏅 Erfolg: ${first.name}!` : `🏅 ${fresh.length} neue Erfolge! (Menü → 🏅)`, 3600), 0);
+    showNews(fresh.length === 1 ? `🏅 Erfolg: ${first.name}!` : `🏅 ${fresh.length} neue Erfolge! (Menü → 🏅)`, 3600, "levelup");
     setPlayer(p => p ? { ...p, achSeen: [...(p.achSeen || []), ...fresh.filter(id => !(p.achSeen || []).includes(id))] } : p);
   }, [player]);
 
@@ -129,12 +132,9 @@ function AquariumMon() {
       if (r.item) items[r.item] = (items[r.item] || 0) + r.n;
       return { ...p, dailyLast: today, dailyStreak: streak, perlen: (p.perlen || 0) + r.perlen, items, playDays: (p.playDays || 0) + 1 };
     });
-    AUDIO.sfx("catch");
     const extra = r.item ? `  +${ITEMS[r.item].ico} ${ITEMS[r.item].name}` : "";
-    setTimeout(() => showToast(`🎁 Tagesgeschenk! Tag ${streak} in Folge: 💰+${r.perlen}${extra}`, 4200), 0);
-    setTimeout(() => showToast("📜 Neuer Tagesauftrag: Fange " + MONS[questTarget(today)].name + "! (Menü → 🎒)", 4200), 4500);
-    if (isWeekend()) setTimeout(() => showToast(weekendText(), 4200), 13500);
-    setTimeout(() => { const dk = dealKey(today); showToast("🏷️ Angebot des Tages in der Seestation: " + ITEMS[dk].ico + " " + ITEMS[dk].name + " für " + dealPrice(dk) + " 💰", 4200); }, 9000);
+    // Auftrag, Angebot und Wochenend-Glück stehen im Tagesplan und melden sich nicht einzeln
+    showNews(`🎁 Tagesgeschenk! Tag ${streak} in Folge: 💰+${r.perlen}${extra}. Was heute sonst los ist: Menü → 🎒`, 5200, "catch");
   }, [player, scr]);
 
   // Spielzeit-Uhr (v60): jede Minute bei sichtbarem Spiel zählen
@@ -149,8 +149,7 @@ function AquariumMon() {
       if (["title", "character", "starter"].includes(scrNow.current)) return;
       sessionMin.current += 1;
       if (sessionMin.current % BREAK_EVERY === 0) {
-        AUDIO.sfx("bell");
-        showToast("🍵 Du spielst seit " + fmtPlay(sessionMin.current) + " – Zeit für eine kleine Pause? Der See wartet auf dich.", 6000);
+        showNews("🍵 Du spielst seit " + fmtPlay(sessionMin.current) + " – Zeit für eine kleine Pause? Der See wartet auf dich.", 6000, "bell");
       }
       setPlayer(p => p ? { ...p, playMinutes: (p.playMinutes || 0) + 1 } : p);
     }, 60000);
@@ -161,8 +160,7 @@ function AquariumMon() {
     if (!player || (scr !== "overworld" && scr !== "city")) return;
     const y = nyGiftYear();
     if (!y || player.nyYear === y) return;
-    AUDIO.sfx("levelup");
-    setTimeout(() => showToast("🎆 Frohes neues Jahr " + y + "! Neujahrsgeschenk: 💰+" + NY_PERLEN + "  +🎯 Profi-Köder", 4800), 600);
+    showNews("🎆 Frohes neues Jahr " + y + "! Neujahrsgeschenk: 💰+" + NY_PERLEN + "  +🎯 Profi-Köder", 4800, "levelup");
     setPlayer(p => {
       if (!p || p.nyYear === y) return p;
       const items = { ...(p.items || {}) };
@@ -190,9 +188,8 @@ function AquariumMon() {
       });
       return { ...p, perlen, items, dexRewards: [...g, ...d.map(m => m.n)] };
     });
-    AUDIO.sfx("levelup");
     const last = due[due.length - 1];
-    setTimeout(() => showToast("📖 Seebuch-Belohnung! " + last.n + " Arten gefangen: " + dexRewardText(last) + (due.length > 1 ? " (+" + (due.length - 1) + " weitere)" : ""), 4600), 700);
+    showNews("📖 Seebuch-Belohnung! " + last.n + " Arten gefangen: " + dexRewardText(last) + (due.length > 1 ? " (+" + (due.length - 1) + " weitere)" : ""), 4600, "levelup");
   }, [player, scr]);
 
   // Bildschirmwechsel mit Übergang. Der Zielbildschirm wird erst gesetzt,
@@ -362,6 +359,7 @@ function AquariumMon() {
     showToast("✓ Spielstand von " + s.name + " geladen", 3600);
   }
   function applySave(s) {
+    notices.current.clear();
     setShowMenu(false);
     setShowShop(false);
     setCurCity(null);
@@ -406,7 +404,7 @@ function AquariumMon() {
   }
   // Neues Aquariummon erhalten: ins Team wenn Platz, sonst in die Box.
   function gainMon(mon) {
-    if (player && (player.wishList || []).includes(mon.key)) setTimeout(() => showToast("📌 Wunschfang erfüllt: " + MONS[mon.key].name + "!", 3600), 1500);
+    if (player && (player.wishList || []).includes(mon.key)) showNews("📌 Wunschfang erfüllt: " + MONS[mon.key].name + "!", 3600);
     setPlayer(p => p && (p.wishList || []).includes(mon.key) ? { ...p, wishList: p.wishList.filter(x => x !== mon.key), wishDone: (p.wishDone || 0) + 1 } : p);
     setPlayer(p => {
       if (!p) return p;
@@ -418,7 +416,7 @@ function AquariumMon() {
       else np = { ...p, caught, seen };
       if (mon.shiny) {
         np = { ...np, shinyCount: (np.shinyCount || 0) + 1, weekendShiny: (np.weekendShiny || 0) + (isWeekend() ? 1 : 0) };
-        setTimeout(() => { AUDIO.sfx("levelup"); showToast("✨ Schillerndes " + mon.name + " gefangen!", 3600); }, 900);
+        showNews("✨ Schillerndes " + mon.name + " gefangen!", 3600, "levelup");
       }
       if (isMoonNight()) np = { ...np, moonCatch: (np.moonCatch || 0) + 1 };
       np = { ...np, catchTotal: (np.catchTotal || 0) + 1, catchLog: { ...(np.catchLog || {}), [mon.key]: ((np.catchLog || {})[mon.key] || 0) + 1 } };
@@ -761,8 +759,8 @@ function AquariumMon() {
       };
     });
     AUDIO.sfx("levelup");
-    setTimeout(() => showToast(`🧭 Wahrzeichen entdeckt: ${label}! 💰+25`, 3200), 0);
-    if (LANDMARK_FACTS[id]) setTimeout(() => showToast("💡 " + LANDMARK_FACTS[id], 6500), 3300);
+    const fact = LANDMARK_FACTS[id];
+    setTimeout(() => showToast(`🧭 Wahrzeichen entdeckt: ${label}! 💰+25${fact ? " · " + fact : ""}`, fact ? 7500 : 3200), 0);
   }
   function centerOpen() {
     centerHeal();
@@ -1091,7 +1089,7 @@ function AquariumMon() {
     if (caughtMon) gainMon(tameMon(caughtMon));
     if (cityId && rematchReady(player, cityId)) {
       const cn = (CITIES.find(c => c.id === cityId) || {}).name || "der Arena";
-      setTimeout(() => showToast("🏟️ Revanche gewonnen in " + cn + "! Bonus 💰+" + REMATCH_BONUS, 3600), 1200);
+      showNews("🏟️ Revanche gewonnen in " + cn + "! Bonus 💰+" + REMATCH_BONUS, 3600);
     }
     if (cityId) setPlayer(p => {
       if (!p) return p;
@@ -1107,7 +1105,7 @@ function AquariumMon() {
       };
       if (bait === "insekt" && !items.tauchmaske) {
         items.tauchmaske = 1;
-        setTimeout(() => showToast("🤿 Tauchmaske erhalten! Der Tauchplatz am Nordufer ist offen.", 4200), 1800);
+        showNews("🤿 Tauchmaske erhalten! Der Tauchplatz am Nordufer ist offen.", 3600);
       }
       return {
         ...p,
@@ -1176,7 +1174,7 @@ function AquariumMon() {
     const have = (player && player.bottles) || [];
     const open = BOTTLE_NOTES.map((_, i) => i).filter(i => !have.includes(i));
     const idx = open.length ? open[Math.floor(Math.random() * open.length)] : -1;
-    setTimeout(() => { AUDIO.sfx("bell"); showToast("🍾 Flaschenpost! 💰+" + BOTTLE_PERLEN + (idx >= 0 ? " · " + BOTTLE_NOTES[idx] : ""), 7000); }, 2600);
+    showNews("🍾 Flaschenpost! 💰+" + BOTTLE_PERLEN + (idx >= 0 ? " · " + BOTTLE_NOTES[idx] : ""), 7000, "bell");
     setPlayer(p => {
       if (!p) return p;
       const b = p.bottles || [];
@@ -1187,8 +1185,8 @@ function AquariumMon() {
     AUDIO.sfx("catch");
     if (player) {
       const ns = perfect ? (player.fishStreak || 0) + 1 : 0;
-      if (perfect) setTimeout(() => showToast("🎯 Fehlerfrei-Serie " + ns + "! 💰+" + streakBonus(ns), 3000), 900);
-      else if ((player.fishStreak || 0) > 0) setTimeout(() => showToast("🎯 Serie beendet (" + player.fishStreak + "). Nächstes Mal ohne Fehlgriff!", 3000), 900);
+      if (perfect) showNews("🎯 Fehlerfrei-Serie " + ns + "! 💰+" + streakBonus(ns), 3600);
+      else if ((player.fishStreak || 0) > 0) showNews("🎯 Serie beendet (" + player.fishStreak + "). Nächstes Mal ohne Fehlgriff!", 3600);
       setPlayer(p => p ? { ...p, fishStreak: ns, fishStreakBest: Math.max(p.fishStreakBest || 0, ns), perlen: (p.perlen || 0) + (perfect ? streakBonus(ns) : 0) } : p);
     }
     gainMon(tameMon(rollShiny(mkMon(k, 2))));
@@ -1252,6 +1250,10 @@ function AquariumMon() {
     go("overworld");
   }
   const baitBonus = (player?.baits || []).reduce((s, bk) => s + (BAITS[bk]?.bonus || 0), 0);
+  // Meldungen nur, wo nichts gelesen oder gekämpft wird (nicht in Gesprächen, Kämpfen, Entwicklung, Abspann)
+  const free = x => ["title", "overworld", "city", "underwater", "fishing"].includes(x), busy = !free(scr) || !!trans && !free(trans.to) || !!evolving;
+  useEffect(() => { notices.current.setBusy(busy); }, [busy]);
+  calmRef.current = !!player && ["overworld", "city", "underwater"].includes(scr) && !showMenu && !showShop && !trans && !evolving;
   // Bregenz (Finale) erst betretbar, wenn alle 4 anderen Köder gesammelt sind
   function cityEntryGate(city) {
     if (city.id === "bregenz") {
@@ -1272,16 +1274,11 @@ function AquariumMon() {
       overflow: "hidden",
       // Karten füllen den ganzen Bildschirm, alles andere bleibt neben Kamera-Aussparung und Gestenleiste
       padding: ["overworld", "city", "underwater"].includes(scr) ? 0 : `${safe("top", 0)} ${safe("right", 0)} ${safe("bottom", 0)} ${safe("left", 0)}`,
-      fontFamily: "'Press Start 2P',monospace",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       lineHeight: 1.4,
-      background: "#020c18"
+      background: "#f6edd8"
     }
-  }, /*#__PURE__*/React.createElement("style", null, `@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}*{box-sizing:border-box;margin:0;padding:0}button{cursor:pointer;min-height:34px;touch-action:manipulation}html[data-input=touch] button{min-height:40px}
-html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde047;outline-offset:2px}
-.amon-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;max-width:640px}.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (max-height:600px){.amon-type{display:none}}
-@media (max-width:560px){.amon-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-height:480px) and (min-width:561px){.amon-moves button{overflow-wrap:anywhere}.amon-moves{grid-template-columns:repeat(4,minmax(0,1fr))}}::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0e4a7a}@keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}`), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
+  }, /*#__PURE__*/React.createElement("style", null, APP_CSS), scr === "title" && /*#__PURE__*/React.createElement(TitleScreen, {
     onNewGame: startNew,
     onLoad: loadGame,
     onImport: importSave,
@@ -1408,7 +1405,7 @@ html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde0
     onClose: () => setShowShop(false),
     onSpin: spinWheel,
     onBank: bankOp
-  }), toast && /*#__PURE__*/React.createElement("div", {
+  }), toast && !busy && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
       // Karte: unter der Anzeige. Sonst unten, damit Kopfzeile und Reiter frei bleiben
@@ -1418,18 +1415,15 @@ html[data-input=keys] :focus,html[data-input=pad] :focus{outline:3px solid #fde0
       margin: "0 auto",
       width: "fit-content",
       zIndex: 300,
-      background: "rgba(2,12,24,.95)",
-      border: "1px solid #a78bfa",
-      color: "#ddd6fe",
+      ...LOOK_PAPER,
+      color: "#1d2c4d",
       ...TXT(15),
       pointerEvents: "none",
       padding: "8px 14px",
-      borderRadius: 6,
       whiteSpace: "normal",
       maxWidth: "92vw",
       textAlign: "center",
-      lineHeight: 1.6,
-      boxShadow: "0 0 18px #7c3aed55"
+      lineHeight: 1.6
     }
   }, toast), trans && /*#__PURE__*/React.createElement(ScreenTransition, {
     trans: trans,

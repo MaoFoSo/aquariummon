@@ -31,10 +31,10 @@ const BOTTLE_NOTES = [
 ];
 function bottleCard(p) {
   const E = React.createElement, got = (p.bottles || []).filter(i => BOTTLE_NOTES[i]);
-  return E("div", { style: { padding: 8, marginBottom: 8, background: "#0b1a24", border: "1px solid #5eead466", borderRadius: 5 } },
-    E("div", { style: { color: "#5eead4", fontSize: F(11), marginBottom: 5 } }, "🍾 Flaschenpost: ", got.length, "/", BOTTLE_NOTES.length, " Notizen"),
-    got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#cbd5e1", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
-      E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
+  return E("div", { style: { padding: 8, marginBottom: 8, background: "#e2f1fa", border: "1px solid #187a8c66", borderRadius: 12 } },
+    E("div", { style: { color: "#187a8c", fontSize: F(11), marginBottom: 5 } }, "🍾 Flaschenpost: ", got.length, "/", BOTTLE_NOTES.length, " Notizen"),
+    got.length ? got.slice().sort((a, b) => a - b).map(i => E("div", { key: i, style: { color: "#3f4d6b", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginTop: 2 } }, "📜 " + BOTTLE_NOTES[i])) :
+      E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8 } }, "Noch keine gefunden. Beim Angeln treibt ab und zu eine Flasche an – jede bringt 💰" + BOTTLE_PERLEN + "."));
 }
 /* ABENTEUER-TAGEBUCH (v45): Ereignisse aus dem Vergleich alter/neuer Spielstand */
 const JOURNAL_MAX = 40;

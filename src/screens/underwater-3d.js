@@ -876,19 +876,19 @@ function Underwater3D({
   }, [shadows, pixel]);
   const small = {
     background: HUD_TONES.water.bg,
-    border: "1px solid #0e7490",
-    color: "#67e8f9",
+    border: "2px solid #3a93a8",
+    color: "#187a8c",
     fontSize: F(10),
     fontFamily: "inherit",
     minHeight: 40,
     padding: "6px 10px",
-    borderRadius: 6
+    borderRadius: 13
   };
   const turnBtn = { ...small, fontSize: 22, width: 52, height: 52, padding: 0 };
   const on = {
-    background: "#06303f",
-    color: "#fde047",
-    borderColor: "#a16207"
+    background: "#ffe9a8",
+    color: "#96590c",
+    borderColor: "#d08a1c"
   };
   const side = useSettings().padSide === "right" ? "left" : "right";
   return /*#__PURE__*/React.createElement("div", {
@@ -906,8 +906,8 @@ function Underwater3D({
       inset: 0
     }
   }), React.createElement(HudBox, {
-    title: "UNTERWASSERWELT",
-    titleCol: "#a5f3fc",
+    title: "Unterwasserwelt",
+    titleCol: "#187a8c",
     team: player.team,
     extra: "🎁 " + (player.chests || []).length + "/" + UW_CHESTS.length,
     tone: "water"
@@ -942,5 +942,5 @@ function Underwater3D({
 
 // Automatische Wahl: 3D wenn möglich, sonst die bewährte 2D-Unterwasserwelt
 function UnderwaterScreen(props) {
-  return canUse3D() ? /*#__PURE__*/React.createElement(Underwater3D, props) : /*#__PURE__*/React.createElement(UnderwaterScreen2D, props);
+  return (!LOOK.on || SETTINGS.v.dive === "3d") && canUse3D() ? /*#__PURE__*/React.createElement(Underwater3D, props) : /*#__PURE__*/React.createElement(UnderwaterScreen2D, props);
 }

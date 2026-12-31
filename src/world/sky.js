@@ -1,6 +1,6 @@
 /* ───── TAGESZEIT (v3): Färbung nach der echten Uhrzeit des Geräts ───── */
 function dayPhase(d) {
-  const h = (d || new Date()).getHours();
+  const h = !d && LOOK.hour !== null ? LOOK.hour : (d || new Date()).getHours();
   if (h >= 22 || h < 5) return { name: "Nacht", ico: "🌙", rgb: "6,12,48", a: .5 };
   if (h < 8) return { name: "Morgenrot", ico: "🌅", rgb: "251,146,60", a: .16 };
   if (h < 17) return { name: "Tag", ico: "☀️", rgb: "0,0,0", a: 0 };

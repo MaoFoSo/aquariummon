@@ -3,33 +3,23 @@
 function GameOverScreen({
   onBack
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "#020c18",
-      gap: 16
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 16
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#ef4444",
+      color: "#b8362f",
       fontSize: F(26)
     }
   }, "GAME OVER"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#a3b3c7",
+      color: "#56647f",
       fontSize: F(12)
     }
   }, "Deine Aquariummon erschöpft..."), /*#__PURE__*/React.createElement("button", {
     onClick: onBack,
     "data-primary": "",
     style: {
-      ...G("#041624", "#38bdf8"),
+      ...G("#fffaf0", "#23709b"),
       marginTop: 8
     }
   }, "→ Weiter"));
@@ -37,32 +27,20 @@ function GameOverScreen({
 function CreditsScreen({
   onRestart
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(#041a2e,#020c18)",
-      gap: 12,
-      padding: 24,
-      textAlign: "center"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 12
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "3rem"
     }
   }, "🏆"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fbbf24",
+      color: "#96590c",
       fontSize: F(18)
     }
   }, "TEAM ANGLER BESIEGT!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(13),
       lineHeight: 2.2
     }
@@ -77,7 +55,7 @@ function CreditsScreen({
   }, BASE_KEYS.map((k, i) => /*#__PURE__*/React.createElement("div", {
     key: k,
     style: {
-      filter: `drop-shadow(0 0 8px ${MONS[k].color})`,
+      filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`,
       animation: "monIdle 2s ease-in-out infinite alternate",
       animationDelay: `${i * .3}s`
     }
@@ -86,7 +64,7 @@ function CreditsScreen({
     size: 44
   })))), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#22d3ee",
+      color: "#187a8c",
       fontSize: F(12),
       lineHeight: 1.9,
       marginTop: 6,
@@ -94,15 +72,15 @@ function CreditsScreen({
     }
   }, "🌊 Doch in der Mitte des Sees regt sich etwas Gewaltiges... Ein legendärer Schatten ist erwacht!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#5a6a8c",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       lineHeight: 1.7
     }
   }, "Vollende das Seebuch und gehe zum Steg in der Seemitte."), /*#__PURE__*/React.createElement("button", {
     onClick: onRestart,
     "data-primary": "",
     style: {
-      ...G("#041624", "#38bdf8"),
+      ...G("#fffaf0", "#23709b"),
       marginTop: 12
     }
   }, "→ Weiter erkunden"));
@@ -111,24 +89,11 @@ function LegendScreen({
   onRestart,
   onContinue
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 45%,#06303a,#020c18)",
-      gap: 14,
-      padding: 24,
-      textAlign: "center",
-      position: "relative"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      filter: "drop-shadow(0 0 24px #22d3ee)",
+      filter: "drop-shadow(0 3px 3px rgba(48,40,92,.22))",
       animation: "monIdle 2.4s ease-in-out infinite alternate"
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
@@ -136,19 +101,17 @@ function LegendScreen({
     size: 130
   })), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#22d3ee",
-      fontSize: F(22),
-      textShadow: "0 0 24px #0891b2"
+      color: "#187a8c",
+      fontSize: F(22)
     }
   }, "DER BESTE ANGLER"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fde047",
-      fontSize: F(17),
-      textShadow: "0 0 16px #ca8a04"
+      color: "#a5660c",
+      fontSize: F(17)
     }
   }, "🏅 DU BIST DER BESTE ANGLER", /*#__PURE__*/React.createElement("br", null), "AM BODENSEE!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(13),
       lineHeight: 2,
       maxWidth: 420
@@ -165,45 +128,32 @@ function LegendScreen({
     onClick: onContinue,
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80")
+      ...G("#e4f6d8", "#2c7a45")
     }
   }, "↩ Weiterspielen"), /*#__PURE__*/React.createElement("button", {
     onClick: onRestart,
     style: {
-      ...G("#041624", "#22d3ee")
+      ...G("#fffaf0", "#187a8c")
     }
   }, "↺ Neues Spiel")));
 }
 function RivalEndScreen({
   onContinue
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 45%,#241033,#020c18)",
-      gap: 14,
-      padding: 24,
-      textAlign: "center"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "3rem"
     }
   }, "🥷"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#c084fc",
-      fontSize: F(20),
-      textShadow: "0 0 20px #7c3aed"
+      color: "#7040b4",
+      fontSize: F(20)
     }
   }, "RIVALE YURI"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#e9d5ff",
+      color: "#7040b4",
       fontSize: F(13),
       lineHeight: 2,
       maxWidth: 440
@@ -212,7 +162,7 @@ function RivalEndScreen({
     onClick: onContinue,
     "data-primary": "",
     style: {
-      ...G("#041624", "#c084fc"),
+      ...G("#fffaf0", "#7040b4"),
       marginTop: 10
     }
   }, "↩ Weiterspielen"));
@@ -220,40 +170,27 @@ function RivalEndScreen({
 function RivalWinScreen({
   onContinue
 }) {
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 45%,#0a2a1a,#020c18)",
-      gap: 14,
-      padding: 24,
-      textAlign: "center"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "3rem"
     }
-  }, "🏆"), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on ? React.createElement(LookPerson, { who: "yuri", size: 124 }) : "🏆"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fde047",
-      fontSize: F(20),
-      textShadow: "0 0 22px #ca8a04"
+      color: "#a5660c",
+      fontSize: F(20)
     }
   }, "RIVALE YURI BEZWUNGEN!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#e9d5ff",
+      color: "#7040b4",
       fontSize: F(13),
       lineHeight: 2,
       maxWidth: 440
     }
   }, "Yuri: „Unglaublich... du bist der wahre Champion des Bodensees!\""), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#a3e635",
+      color: "#4f7a1c",
       fontSize: F(13),
       lineHeight: 1.9,
       maxWidth: 440,
@@ -263,7 +200,7 @@ function RivalWinScreen({
     onClick: onContinue,
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80"),
+      ...G("#e4f6d8", "#2c7a45"),
       marginTop: 10
     }
   }, "↩ Weiterspielen"));
@@ -283,43 +220,29 @@ function EvolveScreen({
     };
   }, []);
   const key = phase < 2 ? fromKey : toKey;
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 45%,#0b1e3a,#020c18)",
-      gap: 16,
-      padding: 24,
-      textAlign: "center",
-      overflow: "hidden"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 16
   }, /*#__PURE__*/React.createElement("style", null, `@keyframes evoFlash{0%{filter:brightness(1)}50%{filter:brightness(6) saturate(0)}100%{filter:brightness(1)}}@keyframes evoSpin{0%{transform:scale(1) rotate(0)}100%{transform:scale(1.08) rotate(360deg)}}`), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#a5b4fc",
+      color: "#5a4ab8",
       fontSize: F(15)
     }
   }, phase < 2 ? "⭐ Entwicklung..." : "✨ Entwicklung abgeschlossen!"), /*#__PURE__*/React.createElement("div", {
     style: {
       animation: phase === 1 ? "evoFlash .5s linear infinite, evoSpin 1s linear infinite" : "monIdle 2s ease-in-out infinite alternate",
-      filter: `drop-shadow(0 0 ${phase < 2 ? 18 : 26}px ${MONS[key].color})`
+      filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
     monKey: key,
     size: 140
   })), phase === 2 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: MONS[toKey].color,
-      fontSize: F(17),
-      textShadow: `0 0 14px ${MONS[toKey].color}`
+      color: lookInk(MONS[toKey].color),
+      fontSize: F(17)
     }
   }, MONS[fromKey].name, " → ", MONS[toKey].name, "!"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(11),
       lineHeight: 1.8
     }
@@ -327,7 +250,7 @@ function EvolveScreen({
     onClick: onDone,
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80"),
+      ...G("#e4f6d8", "#2c7a45"),
       marginTop: 6
     }
   }, "Weiter")));
@@ -344,27 +267,15 @@ function ParoleScreen({
       setVal("");
     }
   }
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      background: "radial-gradient(ellipse at 50% 55%,#062040,#020c18)",
-      gap: 14,
-      padding: 22,
-      textAlign: "center"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: "clamp(40px,8vw,64px)"
     }
-  }, "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
+  }, LOOK.on ? React.createElement(LookPerson, { who: "seestern", size: 124 }) : "🧑‍🔬"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(13),
       lineHeight: 1.9,
       maxWidth: 400
@@ -376,22 +287,22 @@ function ParoleScreen({
     placeholder: "Parole...",
     autoFocus: true,
     style: {
-      background: "#041624",
-      border: "2px solid #1e5a8a",
-      color: "#e0f2fe",
-      fontFamily: "'Press Start 2P',monospace",
+      background: "#fffaf0",
+      border: "2px solid #233a63",
+      color: "#1d2c4d",
+      fontFamily: "Fredoka,ui-rounded,system-ui,sans-serif",
       fontSize: 16,
       padding: "10px 16px",
       outline: "none",
       width: 220,
       textAlign: "center",
-      borderRadius: 2,
+      borderRadius: 12,
       textTransform: "uppercase"
     }
   }), err && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#f87171",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#b8362f",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, err), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -401,10 +312,10 @@ function ParoleScreen({
   }, /*#__PURE__*/React.createElement("button", {
     onClick: go,
     "data-primary": "",
-    style: G("#041a0c", "#4ade80")
+    style: G("#e4f6d8", "#2c7a45")
   }, "▶ Bestätigen"), /*#__PURE__*/React.createElement("button", {
     onClick: onCancel,
     "data-back": "",
-    style: G("#0a0a14", "#94a3b8")
+    style: G("#efe6d2", "#5a6a8c")
   }, "← Zurück")));
 }

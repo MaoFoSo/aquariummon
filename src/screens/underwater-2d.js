@@ -375,6 +375,11 @@ function UnderwaterScreen2D({
         }
       }
       view.begin(UW_W * UTS, UW_H * UTS);
+      if (LOOK.on) {
+        drawLookDive(ctx, view, ...view.cam(posRef.current), frame, posRef.current, facingRef.current, moving, liveRef.current);
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
       const { W, H } = view;
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, "#0b4a6b");
@@ -419,7 +424,6 @@ function UnderwaterScreen2D({
     }
   }, /*#__PURE__*/React.createElement("canvas", {
     ref: canvasRef,
-    ...MAP_POINTER,
     style: {
       display: "block",
       width: "100%",
@@ -427,8 +431,8 @@ function UnderwaterScreen2D({
       touchAction: "none"
     }
   }), React.createElement(HudBox, {
-    title: "UNTERWASSERWELT",
-    titleCol: "#a5f3fc",
+    title: "Unterwasserwelt",
+    titleCol: "#187a8c",
     team: player.team,
     extra: "🎁 " + (player.chests || []).length + "/" + UW_CHESTS.length,
     tone: "water"

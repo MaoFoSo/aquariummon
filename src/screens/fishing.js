@@ -100,38 +100,26 @@ function FishingScreen({
       }
     }
   }
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: "100%",
-      height: "100%",
-      background: "linear-gradient(180deg,#020c18,#041a2e 60%,#031220)",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "safe center",
-      overflowY: "auto",
-      padding: "20px",
-      textAlign: "center",
-      gap: "14px"
-    }
+  return /*#__PURE__*/React.createElement(LookPage, {
+    gap: 14
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#38bdf8",
+      color: "#23709b",
       fontSize: F(15)
     }
   }, "🎣 ANGELN — ", city.name.toUpperCase()), baitBonus > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#a3e635",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#4f7a1c",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "🪝 Köder aktiv: +", Math.round(baitBonus * 0.35), "% Fangzone"), weatherNow().id !== "klar" && /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#93c5fd",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#2f5fae",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, weatherNow().ico, " ", weatherNow().name, weatherNow().id === "regen" ? ": Fangzone +6 %, Wetter-Gäste beißen" : weatherNow().id === "nebel" ? ": Wetter-Gäste beißen" : weatherNow().id === "schnee" ? ": Winterfische – Fänge 10 % größer" : ""), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(13),
       textAlign: "center",
       minHeight: "22px"
@@ -145,10 +133,10 @@ function FishingScreen({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
-      height: 30,
-      background: "#020c18",
-      border: "1px solid #0e4a7a",
-      borderRadius: 4,
+      height: 40,
+      background: "linear-gradient(#a7e3ea,#3fa3cf 60%,#2b83b8)",
+      border: "2px solid #233a63",
+      borderRadius: 14,
       position: "relative",
       overflow: "hidden"
     }
@@ -159,35 +147,35 @@ function FishingScreen({
       bottom: 0,
       left: `${zoneS}%`,
       width: `${zoneE - zoneS}%`,
-      background: "rgba(0,230,118,.22)",
-      borderLeft: "2px solid #00e676",
-      borderRight: "2px solid #00e676"
+      background: "linear-gradient(#c9f59a,#6cc24a)",
+      borderLeft: "2px solid #2c7a45",
+      borderRight: "2px solid #2c7a45"
     }
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: 3,
       bottom: 3,
-      width: 6,
-      marginLeft: -3,
+      width: 12,
+      marginLeft: -6,
       left: `${pos}%`,
-      background: "#fbbf24",
-      borderRadius: 2,
-      boxShadow: "0 0 8px #f59e0b"
+      background: "#fffdf5",
+      border: "2px solid #233a63",
+      borderRadius: 5
     }
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       justifyContent: "space-between",
       marginTop: 3,
-      color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#66748f",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, /*#__PURE__*/React.createElement("span", null, "Treffer:", hits, "/2"), /*#__PURE__*/React.createElement("span", null, "Versuche:", misses, "/3"))), phase === "idle" && /*#__PURE__*/React.createElement("button", {
     onClick: cast,
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80", {
+      ...G("#e4f6d8", "#2c7a45", {
         padding: "12px 24px",
         fontSize: F(13)
       })
@@ -196,10 +184,10 @@ function FishingScreen({
     onClick: pull,
     "data-primary": "",
     style: {
-      ...G("#041a10", "#00e676", {
+      ...G("#e4f6d8", "#2c7a45", {
         padding: "12px 24px",
         fontSize: F(13),
-        boxShadow: "0 0 12px #00e67640"
+        boxShadow: "0 0 12px #2c7a4540"
       })
     }
   }, "⚡ JETZT ZIEHEN!"), phase === "result" && caught && /*#__PURE__*/React.createElement("div", {
@@ -212,7 +200,7 @@ function FishingScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      filter: `drop-shadow(0 0 20px ${MONS[caught].color})`,
+      filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`,
       animation: "monIdle 1.5s ease-in-out infinite alternate"
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
@@ -220,25 +208,25 @@ function FishingScreen({
     size: 110
   })), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#4ade80",
+      color: "#2c7a45",
       fontSize: F(15)
     }
   }, MONS[caught].name, " gefangen!"), (() => {
     const old = records[caught] || 0, isRec = size > old;
     return /*#__PURE__*/React.createElement("div", {
       style: {
-        color: isRec ? "#fbbf24" : "#94a3b8",
+        color: isRec ? "#96590c" : "#5a6a8c",
         fontSize: F(11),
         lineHeight: 1.8
       }
     }, "📏 ", fmtCm(size), isRec ? (old ? " · 🏆 NEUER REKORD! (vorher " + fmtCm(old) + ")" : " · 🏆 Erster Rekord!") : " · Rekord: " + fmtCm(old), misses === 0 ? /*#__PURE__*/React.createElement("div", {
-      style: { color: "#4ade80", fontFamily: TXT_FONT, fontSize: F(13) }
+      style: { color: "#2c7a45", fontFamily: TXT_FONT, fontSize: FT(13) }
     }, "Fehlerfrei gezogen: Größenbonus!") : null);
   })(), /*#__PURE__*/React.createElement("button", {
     onClick: () => onCaught(caught, size, misses === 0),
     "data-primary": "",
     style: {
-      ...G("#041a0c", "#4ade80"),
+      ...G("#e4f6d8", "#2c7a45"),
       marginTop: 6
     }
   }, "→ Zum Team")), phase === "result" && !caught && /*#__PURE__*/React.createElement("div", {
@@ -255,16 +243,16 @@ function FishingScreen({
   }, "🌊"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setPhase("idle"),
     "data-primary": "",
-    style: G("#041624", "#38bdf8")
+    style: G("#fffaf0", "#23709b")
   }, "↺ Nochmal")), phase === "idle" && React.createElement("div", {
-    style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", lineHeight: 1.9, maxWidth: 420 }
+    style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", lineHeight: 1.9, maxWidth: 420 }
   }, "🎣 Hier beißen gerade: ", [...new Set(fishPoolFor(city))].map(k => caughtKeys.includes(k) ? "✓ " + MONS[k].name : seenKeys.includes(k) ? "👁 " + MONS[k].name : "❓ ???").join("  ·  ")), (phase === "idle" || phase === "result") && React.createElement("div", {
-    style: { color: streak > 0 ? "#4ade80" : "#a3b3c7", fontFamily: TXT_FONT, fontSize: F(13), textAlign: "center", lineHeight: 1.8 }
+    style: { color: streak > 0 ? "#2c7a45" : "#56647f", fontFamily: TXT_FONT, fontSize: FT(13), textAlign: "center", lineHeight: 1.8 }
   }, "🎯 Fehlerfrei-Serie: ", streak, " · Rekord: ", streakBest, phase === "idle" ? " · nächster fehlerfreier Fang: 💰+" + streakBonus(streak + 1) : ""), phase !== "result" && /*#__PURE__*/React.createElement("button", {
     onClick: onBack,
     "data-back": "",
     style: {
-      ...G("#0a0a14", "#8fa1b8"),
+      ...G("#efe6d2", "#66748f"),
       marginTop: "auto"
     }
   }, "← Zurück"));

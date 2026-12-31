@@ -10,6 +10,17 @@ Format jeder Überschrift: `## vN · JJJJ-MM-TT · Titel` (wird von `scripts/arc
 
 <!-- NEUE EINTRÄGE HIER OBEN EINFÜGEN -->
 
+## v65 · 2026-12-31 · Neuer Grafikstil: Bilderbuch
+
+**Version 0.65.** Das ganze Spiel ist neu gemalt. Wer den bisherigen Stil lieber mag, schaltet jederzeit zurück.
+
+- Neu gezeichnet: alle Aquariummon mit ihren Entwicklungen, Oberwelt, Städte, Wahrzeichen, Kämpfe, Tauchplatz, Menüs und Startbild. Dazu eine runde, gut lesbare Schrift.
+- Spielfigur, Prof. Seestern und alle Gegner haben gemalte Porträts in Gesprächen und Kämpfen.
+- Menü → Optionen → „Grafikstil“ wechselt zwischen Bilderbuch und Klassisch. Oder auf dem Startbild einen Fisch antippen.
+- Neue Optionen: „Grafik: Sparsam“ für ältere Geräte und „Tauchen: 3D“ für die bisherige Unterwasserwelt.
+- Neues Steuerkreuz, das leichter zu treffen ist und die Richtung ruhiger hält. Tippen auf die Karte bewegt die Figur nicht mehr. An Ecken rutscht sie vorbei.
+- Meldungen kommen einzeln mit Pause dazwischen und nie, während jemand spricht oder gekämpft wird. Tagesauftrag und Angebot des Tages stehen im Tagesplan.
+
 ## v64 · 2026-12-30 · Kein Textmenü beim langen Drücken
 
 **Version 0.64.** Wer auf dem Handy den Finger länger auf Karte, Steuerkreuz oder Texte hält, soll kein Menü zum Kopieren oder Einfügen mehr sehen.

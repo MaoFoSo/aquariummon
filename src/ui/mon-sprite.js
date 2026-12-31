@@ -6,6 +6,7 @@ function MonSprite({
   flip = false,
   idle = false
 }) {
+  if (LOOK.on && MON_ART[monKey]) return React.createElement(LookMon, { monKey, size, flip, idle });
   const EB = MONS[monKey]?.base;
   if (EB) {
     return /*#__PURE__*/React.createElement("div", {

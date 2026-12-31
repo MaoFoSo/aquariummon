@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Spielt die wichtigsten Abläufe in einem echten Browser durch:
-// neues Spiel, alter Spielstand, Kampf, Angeln, Tastatur, Gamepad und Touch. Alle laufen gleichzeitig.
+// neues Spiel, alter Spielstand, Kampf, Angeln, Tastatur, Gamepad und Touch. Alle bis auf 3D laufen gleichzeitig.
 // Aufruf: node tests/browser.mjs [ordner-für-screenshots]
+// Nur einzelne Abläufe: NUR="Kampf|Angeln" node tests/browser.mjs
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
+import { execFileSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
@@ -25,7 +27,7 @@ const html = readFileSync(join(root, "index.html"), "utf8");
 // Testseite: gleiches Spiel, aber statt der App werden einzelne Bildschirme bereitgestellt.
 const mount = "ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(AquariumMon));";
 assert.equal(html.split(mount).length, 2, "Startzeile der App nicht gefunden");
-const benchFile = join(root, ".test-bench.html");
+const benchFile = join(root, `.test-bench-${process.pid}.html`);
 writeFileSync(benchFile, html.replace(mount, () =>
   "window.T = { INPUT, BattleScreen, FishingScreen, CityInterior, CITIES, mkMon, show: (C, p) => ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(C, p)) };"));
 
@@ -36,6 +38,7 @@ const waitSave = (page) => page.waitForFunction(() => { const s = JSON.parse(loc
 // Punkt auf der Minikarte: waagerechte Position der Figur in Prozent
 const dotX = (page) => page.evaluate(() => parseFloat([...document.querySelectorAll("div")].find((d) => d.style.left.endsWith("%") && d.style.top.endsWith("%")).style.left));
 
+const STILE = ["Bisher", "Bilderbuch", "Anime", "Naturverbunden", "Düster", "Noir", "Schwarzweiß-Comic", "Fotorealistisch", "Pixel", "Schwäbischer Bodensee"];
 const flows = {
   async "neues Spiel bis zur Oberwelt"(page) {
     await page.goto(game);
@@ -48,7 +51,7 @@ const flows = {
     for (let i = 0; i < 60 && !(await pick.count()); i++) { await page.mouse.click(450, 300); await page.waitForTimeout(80); }
     await pick.click();
     await page.getByRole("button", { name: /Barschi wählen/ }).click();
-    const menu = page.getByRole("button", { name: /MENÜ/ });
+    const menu = page.getByRole("button", { name: /📋 Menü/ });
     for (let i = 0; i < 60 && !(await menu.count()); i++) { await page.mouse.click(450, 300); await page.waitForTimeout(80); }
     await menu.waitFor();
     await waitSave(page);
@@ -64,7 +67,7 @@ const flows = {
     })));
     await page.reload();
     await page.getByRole("button", { name: /LADEN — Altstand/ }).click();
-    const menu = page.getByRole("button", { name: /MENÜ/ });
+    const menu = page.getByRole("button", { name: /📋 Menü/ });
     await menu.waitFor();
     await waitSave(page);
     const s = await readSave(page);
@@ -110,7 +113,7 @@ const flows = {
         if (!btn) armed = true;
         else if (armed) {
           const bars = [...document.querySelectorAll("div")].filter((d) => d.style.left.endsWith("%") && d.style.top !== "" && d.style.bottom !== "");
-          const zone = bars.find((d) => d.style.width.endsWith("%")), hand = bars.find((d) => d.style.width === "6px");
+          const zone = bars.find((d) => d.style.width.endsWith("%")), hand = bars.find((d) => d.style.width === "12px");
           const s = parseFloat(zone.style.left), w = parseFloat(zone.style.width), p = parseFloat(hand.style.left);
           if (p > s + 5 && p < s + w - 5) { armed = false; btn.click(); setTimeout(() => { armed = true; }, 700); }
         }
@@ -141,7 +144,7 @@ const flows = {
     await other.evaluate((m) => localStorage.setItem("aquamon_save", JSON.stringify({ name: "Ziel", gender: "f", caught: ["barschi"], perlen: 5, team: [m] })), mon("barschi", "Barschi"));
     await other.reload();
     await other.getByRole("button", { name: /LADEN/ }).click();
-    await other.getByRole("button", { name: /MENÜ/ }).click();
+    await other.getByRole("button", { name: /📋 Menü/ }).click();
     await other.getByRole("tab", { name: "Optionen" }).click();
     await other.getByRole("button", { name: /Code einfügen/ }).click();
     const box = other.getByRole("textbox", { name: "Spielstand-Code" });
@@ -155,7 +158,7 @@ const flows = {
     await other.waitForFunction(() => JSON.parse(localStorage.getItem("aquamon_save")).name === "Quelle");
     assert.ok((await readSave(other)).perlen >= 4321);
     // und wieder zurück
-    await other.getByRole("button", { name: /MENÜ/ }).click();
+    await other.getByRole("button", { name: /📋 Menü/ }).click();
     await other.getByRole("tab", { name: "Optionen" }).click();
     await other.getByRole("button", { name: /Vorheriger Spielstand/ }).click();
     await other.getByRole("button", { name: "✓ Laden" }).click();
@@ -188,7 +191,7 @@ const flows = {
       assert.equal(await page.evaluate(() => window.NEU), 1);
       await page.getByRole("button", { name: /NEUES SPIEL/ }).click();
       await page.locator("input").waitFor();
-      assert.ok(await page.evaluate(() => typeof THREE === "object" && document.fonts.load("12px 'Press Start 2P'").then((f) => f.length > 0)));
+      assert.ok(await page.evaluate(() => typeof THREE === "object" && document.fonts.load("12px Fredoka").then((f) => f.length > 0)));
       await page.goto(page.url() + "datenschutz.html");
       await page.getByRole("heading", { name: "Datenschutz" }).waitFor();
     } finally { server.closeAllConnections(); server.close(); }
@@ -207,7 +210,7 @@ const flows = {
     await key("Enter");
     await key("ArrowDown");
     await key("Enter");
-    const menu = page.getByRole("button", { name: /MENÜ/ });
+    const menu = page.getByRole("button", { name: /📋 Menü/ });
     for (let i = 0; i < 60 && !(await menu.count()); i++) await key("Enter");
     await waitSave(page);
     assert.equal((await readSave(page)).name, "Wasd");
@@ -242,7 +245,7 @@ const flows = {
     await page.reload();
     await page.getByRole("button", { name: /LADEN/ }).waitFor();
     await press(0); // A lädt den Spielstand
-    await page.getByRole("button", { name: /MENÜ/ }).waitFor();
+    await page.getByRole("button", { name: /📋 Menü/ }).waitFor();
     await page.waitForTimeout(700);
     const x = await dotX(page);
     await page.evaluate(() => { pad.axes[0] = 1; }); await page.waitForTimeout(500); await page.evaluate(() => { pad.axes[0] = 0; });
@@ -276,7 +279,7 @@ const flows = {
     }, touch), [], where);
     await blocked("Titelbild", []);
     await page.getByRole("button", { name: /LADEN/ }).tap();
-    await page.getByRole("button", { name: /MENÜ/ }).waitFor();
+    await page.getByRole("button", { name: /📋 Menü/ }).waitFor();
     await blocked("Karte", ["canvas[style*='touch-action']", "[data-pad]"]);
     // Finger halten: laufen geht weiter
     const before = await readSave(page);
@@ -285,7 +288,7 @@ const flows = {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height - 10 }] });
     await page.waitForTimeout(700);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await page.getByRole("button", { name: /MENÜ/ }).tap();
+    await page.getByRole("button", { name: /📋 Menü/ }).tap();
     await page.getByRole("button", { name: /Speichern/ }).tap();
     const after = await readSave(page);
     assert.ok(after.owX !== before.owX || after.owY !== before.owY, "Figur lief nicht");
@@ -297,6 +300,72 @@ const flows = {
     await box.fill("AQM1");
     assert.deepEqual(await box.evaluate((e) => [getComputedStyle(e).userSelect, e.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true })), e.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType: "touch" }))]), ["text", true, true]);
   }, { phone: true }),
+  "Handy: Antippen läuft nicht, Stil umschalten, Meldungen einzeln": Object.assign(async (page) => {
+    await page.goto(game);
+    const mon = (key, name) => ({ key, name, type: "Wasser", color: "#38bdf8", hp: 40, maxHp: 45, atk: 12, def: 15, level: 1, xp: 0, moves: ["Schwanzflosse"] });
+    await page.evaluate((m) => localStorage.setItem("aquamon_save", JSON.stringify({ name: "Kim", gender: "m", caught: ["karpfi"], team: [m] })), mon("karpfi", "Karpfi"));
+    await page.reload();
+    await page.getByRole("button", { name: /LADEN/ }).tap();
+    const menu = page.getByRole("button", { name: /📋 Menü/ });
+    await menu.waitFor();
+    // Beim Start: erst Ruhe, dann höchstens eine Meldung
+    const toast = () => page.evaluate(() => [...document.querySelectorAll("div")].filter((d) => d.style.zIndex === "300").length);
+    await page.waitForTimeout(1500);
+    assert.equal(await toast(), 0, "Meldung direkt beim Start");
+    const a = await dotX(page), cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 350, y: 420 }] });
+    await page.waitForTimeout(600);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    assert.equal(await dotX(page), a, "Figur läuft beim Antippen der Karte");
+    await page.waitForFunction(() => [...document.querySelectorAll("div")].some((d) => d.style.zIndex === "300"));
+    await menu.tap();
+    await page.getByRole("tab", { name: "Optionen" }).tap();
+    const farbe = () => page.evaluate(() => getComputedStyle(document.querySelector("#root > div")).backgroundColor);
+    const neu = await farbe();
+    await page.getByRole("button", { name: "Klassisch" }).tap();
+    assert.notEqual(await farbe(), neu);
+    await page.reload(); // bleibt gemerkt
+    await page.getByText("ABENTEUER", { exact: true }).waitFor();
+    await page.getByRole("button", { name: /LADEN/ }).tap();
+    await menu.tap();
+    await page.getByRole("tab", { name: "Optionen" }).tap();
+    await page.getByRole("button", { name: "Bilderbuch" }).tap();
+    assert.equal(await farbe(), neu);
+  }, { phone: true }),
+  async "Startbild: Fisch antippen wechselt den Stil"(page) {
+    await page.goto(game);
+    await page.getByRole("button", { name: "Karpfi antippen: klassischer Stil" }).click();
+    await page.getByText("ABENTEUER", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Karpfi antippen: Bilderbuchstil" }).dispatchEvent("click");
+    await page.getByText("AquariumMon", { exact: true }).waitFor();
+    assert.equal(await page.getByText(/Bodensee/).count(), 0);
+  },
+  "Stilprobe: alle Stile in 2D": Object.assign((page) => stilprobe(page, ".stilprobe-2d", STILE, "2D", async (stil) => {
+    if (stil === "Fotorealistisch") return page.locator("canvas[data-pos]").waitFor(); // dort dieselbe 3D-Welt von oben
+    for (const zeit of ["Abend", "Nacht", "Tag"]) { await page.getByRole("combobox", { name: "Tageszeit" }).selectOption({ index: ["Tag", "Abend", "Nacht"].indexOf(zeit) }); await page.waitForTimeout(120); }
+    assert.ok(await farben(page, page.locator("canvas").first()) > 30, "Stadt leer: " + stil);
+  }), { solo: true, size: { width: 480, height: 460 } }),
+  "Stilprobe: alle Stile in 3D": Object.assign((page) => stilprobe(page, ".stilprobe-3d", STILE.slice(1), "3D", async (stil) => {
+    const welt = page.locator("canvas[data-pos]");
+    await welt.waitFor();
+    assert.ok(await farben(page, welt) > 90, stil + ": Bild fast leer");
+  }), { solo: true, size: { width: 480, height: 460 } }),
+  "Stilprobe: laufen und Kamera drehen in 3D": Object.assign(async (page) => {
+    const dir = join(root, ".stilprobe-kamera");
+    execFileSync(process.execPath, [join(root, "scripts/stilprobe.mjs"), dir]);
+    try {
+      await page.goto(pathToFileURL(join(dir, "index.html")).href + "?t=stadt&s=buch&w=3d");
+      const welt = page.locator("canvas[data-pos]"), pos = async () => (await welt.getAttribute("data-pos")).split(",").map(Number);
+      await welt.waitFor();
+      const go = async (key) => { const a = await pos(); await page.keyboard.down(key); await page.waitForFunction(([x, y]) => { const p = document.querySelector("canvas[data-pos]").dataset.pos.split(",").map(Number); return Math.hypot(p[0] - x, p[1] - y) > 20; }, a); await page.keyboard.up(key); const b = await pos(); return [b[0] - a[0], b[1] - a[1]]; };
+      const up = await go("ArrowUp");
+      assert.ok(up[1] < -15 && Math.abs(up[0]) < 5, "nach Norden " + up);
+      const r = await welt.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * .3; // Vierteldrehung: "hoch" führt jetzt nach Westen
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - Math.PI / 2 / .007, y, { steps: 4 }); await page.mouse.up();
+      const west = await go("ArrowUp");
+      assert.ok(west[0] < -15 && Math.abs(west[1]) < 5, "nach dem Drehen " + west);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }, { solo: true, size: { width: 640, height: 460 } }),
   "Handy: Steuerkreuz, Drehen, nichts ragt hinaus": Object.assign(async (page) => {
     await page.goto(bench);
     await page.evaluate(() => { T.INPUT.init(); T.show(T.CityInterior, { city: T.CITIES[0], player: { team: [T.mkMon("karpfi")], landmarks: [], items: {}, gender: "w" }, beaten: false,
@@ -333,12 +402,38 @@ const flows = {
   },
 };
 
+/* Baut die Stilprobe und geht je Stil durch Stadt, Kampf und Aquariummon; die Figuren wechseln reihum */
+async function stilprobe(page, dir, stile, welt, stadt) {
+  dir = join(root, dir);
+  execFileSync(process.execPath, [join(root, "scripts/stilprobe.mjs"), dir]);
+  const wahl = (name, o) => page.getByRole("combobox", { name, exact: true }).selectOption(o), knopf = (name) => page.getByRole("button", { name, exact: true }).click();
+  try {
+    await page.goto(pathToFileURL(join(dir, "index.html")).href);
+    for (const [i, stil] of stile.entries()) {
+      await knopf("Aquariummon"); // hier lädt der Wechsel keine Stadt
+      await wahl("Stil", { index: STILE.indexOf(stil) });
+      if (stil !== "Bisher") { await knopf(welt); await wahl("Figuren", { index: i % 3 }); }
+      await page.getByText("Eisvogi").waitFor();
+      await knopf("Stadt");
+      await stadt(stil);
+      await knopf("Kampf");
+      await page.getByRole("button", { name: /Schwanzfloss/ }).click();
+      await page.getByText(/→ Schwanzfloss[ea]: \d+ Schad/).first().waitFor();
+      await page.getByText(/^Hechtus → /).first().waitFor(); // der Gegner lebt noch und schlägt zurück
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+/* Zahl der Farben im sichtbaren Bild eines Elements */
+async function farben(page, el) {
+  const png = (await el.screenshot()).toString("base64");
+  return page.evaluate(async (b) => { const im = new Image(); im.src = "data:image/png;base64," + b; await im.decode(); const c = document.createElement("canvas"); c.width = 90; c.height = 60; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 90, 60); return new Set(new Uint32Array(x.getImageData(0, 0, 90, 60).data.buffer)).size; }, png);
+}
 const browser = await chromium.launch();
 let failed = 0;
 try {
-  await Promise.all(Object.entries(flows).map(async ([name, flow], i) => {
-    const page = await (await browser.newContext(flow.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 900, height: 600 } })).newPage();
-    page.setDefaultTimeout(15000);
+  const run = async ([name, flow], i) => {
+    const page = await (await browser.newContext(flow.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: flow.size || { width: 900, height: 600 } })).newPage();
+    page.setDefaultTimeout(flow.solo ? 40000 : 15000);
     const errors = [], external = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url()) && !(flow.local && r.url().startsWith("http://localhost:"))) external.push(r.url()); });
@@ -354,7 +449,11 @@ try {
       console.error("✗ " + name + "\n  " + e.message + (errors.length ? "\n  JS-Fehler: " + errors.join("; ") : ""));
     }
     if (shots) await page.screenshot({ path: join(shots, `ablauf-${i}.png`) }).catch(() => {});
-  }));
+  };
+  // 3D ohne Grafikkarte belegt den ganzen Rechner: läuft danach allein, sonst verpassen die anderen ihre Tastendrücke
+  const list = Object.entries(flows).filter(([n]) => !process.env.NUR || new RegExp(process.env.NUR).test(n)), last = ([, flow]) => flow.solo;
+  await Promise.all(list.map((f, i) => last(f) || run(f, i)));
+  for (const f of list.filter(last)) await run(f, list.indexOf(f));
 } finally {
   await browser.close();
   rmSync(benchFile, { force: true });

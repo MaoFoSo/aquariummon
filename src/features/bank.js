@@ -13,10 +13,10 @@ function BankCard({ player, onBank }) {
   const { bal, gain } = bankAccrue(player);
   const purse = player.perlen || 0;
   const tomorrow = Math.min(BANK_DAYCAP, Math.floor(bal * BANK_RATE));
-  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#04201a" : "#0a0a14", ok ? "#34d399" : "#8fa1b8"), fontSize: F(10), padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
-  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#04140f", border: "1px solid #34d39966", borderRadius: 5 } },
-    E("div", { style: { color: "#6ee7b7", fontSize: F(11), marginBottom: 5 } }, "🏦 Perlen-Sparbuch: ", bal, " 💰"),
-    E("div", { style: { color: "#94a3b8", fontFamily: TXT_FONT, fontSize: F(13), lineHeight: 1.8, marginBottom: 6 } },
+  const btn = (lbl, ok, fn) => E("button", { disabled: !ok, onClick: () => { AUDIO.sfx("click"); fn(); }, style: { ...G(ok ? "#e2f1fa" : "#efe6d2", ok ? "#2c7a45" : "#66748f"), fontSize: F(10), padding: "5px 7px", opacity: ok ? 1 : .5 } }, lbl);
+  return E("div", { style: { width: "100%", maxWidth: 600, padding: 8, background: "#e4f6d8", border: "1px solid #34d39966", borderRadius: 12 } },
+    E("div", { style: { color: "#2c7a45", fontSize: F(11), marginBottom: 5 } }, "🏦 Perlen-Sparbuch: ", bal, " 💰"),
+    E("div", { style: { color: "#5a6a8c", fontFamily: TXT_FONT, fontSize: FT(13), lineHeight: 1.8, marginBottom: 6 } },
       gain > 0 ? "Seit deinem letzten Besuch: +" + gain + " Perlen Zinsen! " : "",
       bal > 0 ? "Morgen kommen " + tomorrow + " Perlen dazu." : "Zahl Perlen ein – das Guthaben wächst jeden Tag um 2 % (max. " + BANK_DAYCAP + " pro Tag)."),
     E("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } },

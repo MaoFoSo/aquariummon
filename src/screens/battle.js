@@ -81,7 +81,7 @@ function BattleScreen({
       side: "e",
       moveName: mv,
       dmg,
-      color: ce.color,
+      color: lookInk(ce.color),
       isBuff: false
     });
     addLog(`${ce.name} → ${mv}: ${dmg} Schaden!`);
@@ -126,7 +126,7 @@ function BattleScreen({
         side: "p",
         moveName: mv,
         dmg: 0,
-        color: cp.color,
+        color: lookInk(cp.color),
         isBuff: true
       });
       const k = `${move.buff}Mod`;
@@ -143,7 +143,7 @@ function BattleScreen({
       side: "p",
       moveName: mv,
       dmg,
-      color: cp.color,
+      color: lookInk(cp.color),
       isBuff: false
     });
     addLog(`${monLabel(cp)} → ${mv}: ${dmg} Schaden!`);
@@ -295,6 +295,8 @@ function BattleScreen({
   useAutoFocus(dis, showItems, showSwitch);
   // Kulisse passend zum Anlass
   const scene = data.walox || data.underwater ? "deep" : data.rival ? "night" : data.isTrainer ? "arena" : "lake";
+  const look = LOOK.on;
+  const eSize = look ? lookMonSize(2.5, 4) : 0, pSize = look ? lookMonSize(2.4, 4.2) : 0;
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: "100%",
@@ -308,9 +310,9 @@ function BattleScreen({
       overflow: "hidden"
     },
     className: "amon-battle"
-  }, /*#__PURE__*/React.createElement(BattleBackdrop, {
+  }, /*#__PURE__*/(look ? React.createElement(LookBackdrop, { scene }) : React.createElement(BattleBackdrop, {
     scene: scene
-  }), /*#__PURE__*/React.createElement("style", null, `
+  })), /*#__PURE__*/React.createElement("style", null, `
         @keyframes monIdle{from{transform:translateY(0)}to{transform:translateY(-5px)}}
         @keyframes floatDmg{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-48px);opacity:0}}
         @keyframes atkBounce{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-4deg)}100%{transform:scale(1) rotate(0deg)}}
@@ -332,11 +334,12 @@ function BattleScreen({
       backdropFilter: "blur(1px)",
       zIndex: 1,
       padding: "4px 14px",
-      borderRadius: 4,
+      borderRadius: 11,
       position: "relative",
-      overflow: "hidden"
+      overflow: "hidden",
+      ...(look ? lookPanel : null)
     }
-  }, anim?.side === "p" && anim?.phase === 2 && /*#__PURE__*/React.createElement("div", {
+  }, !look && anim?.side === "p" && anim?.phase === 2 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       inset: 0,
@@ -346,7 +349,7 @@ function BattleScreen({
       pointerEvents: "none",
       zIndex: 2
     }
-  }), anim?.side === "p" && anim?.phase === 1 && !anim?.isBuff && /*#__PURE__*/React.createElement("div", {
+  }), !(look && LOOK.fx) && anim?.side === "p" && anim?.phase === 1 && !anim?.isBuff && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "30%",
@@ -355,12 +358,12 @@ function BattleScreen({
       height: 5,
       background: `linear-gradient(90deg,transparent,${anim.color},white)`,
       transform: "rotate(-18deg)",
-      borderRadius: 3,
+      borderRadius: 10,
       boxShadow: `0 0 10px ${anim.color}`,
       animation: "slashFade .35s ease-out forwards",
       zIndex: 3
     }
-  }), anim?.side === "p" && anim?.phase === 2 && anim?.dmg > 0 && /*#__PURE__*/React.createElement("div", {
+  }), !(look && LOOK.fx) && anim?.side === "p" && anim?.phase === 2 && anim?.dmg > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "10%",
@@ -373,33 +376,33 @@ function BattleScreen({
       zIndex: 4,
       pointerEvents: "none"
     }
-  }, "-", anim.dmg), /*#__PURE__*/React.createElement("div", {
+  }, "-", anim.dmg), look ? React.createElement(LookCard, { mon: em, who: data.isTrainer && lookPersonOf(data.trainerName), extra: data.isTrainer && (lookPersonOf(data.trainerName) ? "" : "⚔️ ") + data.trainerName, right: !data.isTrainer && "🎣 " + em.catch + " %" }) : /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "right"
     }
   }, data.isTrainer && /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#f87171",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      fontFamily: TXT_FONT, fontSize: FT(13),
       marginBottom: 3
     }
   }, "⚔️ ", data.trainerName), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: em.color,
+      color: lookInk(em.color),
       fontSize: F(13)
     }
   }, em.shiny ? "✨ " : "", em.name, em.level ? ` Lv${em.level}` : ""), /*#__PURE__*/React.createElement("div", {
     className: "amon-type",
     style: {
       color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "[", em.type, "] 🎣", em.catch, "%"), /*#__PURE__*/React.createElement("div", {
     style: {
       width: "min(38vw, 220px)",
       height: 10,
       background: "#0e1a2a",
-      borderRadius: 4,
+      borderRadius: 11,
       margin: "4px 0 2px",
       overflow: "hidden"
     }
@@ -413,33 +416,31 @@ function BattleScreen({
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, em.hp, "/", em.maxHp, " HP")), /*#__PURE__*/React.createElement("div", {
     style: {
       transform: bs.shakeE ? "translateX(14px)" : "none",
       transition: "transform .08s",
-      filter: (em.shiny ? SHINY_FILTER : "") + `drop-shadow(0 0 12px ${em.color}70)`,
+      filter: (em.shiny ? SHINY_FILTER : "") + (look ? anim?.side === "p" && anim?.phase === 2 ? " brightness(1.7)" : " brightness(1)" : `drop-shadow(0 2px 2px rgba(48,40,92,.22))`),
+      position: "relative",
       animation: anim?.side === "p" && anim?.phase === 1 && !anim?.isBuff ? "atkBounce .35s ease-out" : "monIdle 2s ease-in-out infinite alternate"
     }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
+  }, look && React.createElement(LookStand, { size: eSize }), /*#__PURE__*/React.createElement(MonSprite, {
     monKey: em.key,
-    size: Math.min(190, Math.max(56, typeof window !== "undefined" ? Math.min(window.innerWidth / 5, window.innerHeight / 5) : 80)),
-    flip: true,
+    size: look ? eSize : Math.min(190, Math.max(56, typeof window !== "undefined" ? Math.min(window.innerWidth / 5, window.innerHeight / 5) : 80)),
+    flip: !look, // im neuen Stil sehen sich beide an
     idle: !(anim?.side === "p" && anim?.phase === 1)
-  }))), anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
+  }))), look && LOOK.fx && React.createElement(LOOK.fx, { anim, pm, em }), !(look && LOOK.fx) && anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "28%",
       left: "50%",
       transform: "translateX(-50%)",
-      color: anim.color,
-      fontSize: F(13),
-      textShadow: `0 0 12px ${anim.color},0 0 24px ${anim.color}`,
-      background: "rgba(2,12,24,.88)",
-      padding: "5px 12px",
-      border: `1px solid ${anim.color}40`,
-      borderRadius: 3,
+      ...LOOK_PAPER,
+      color: lookInk(anim.color),
+      fontSize: F(15),
+      padding: "7px 16px",
       animation: anim.side === "p" ? "slideInR .25s ease-out" : "slideInL .25s ease-out",
       zIndex: 10,
       whiteSpace: "nowrap"
@@ -456,11 +457,12 @@ function BattleScreen({
       backdropFilter: "blur(1px)",
       zIndex: 1,
       padding: "4px 14px",
-      borderRadius: 4,
+      borderRadius: 11,
       position: "relative",
-      overflow: "hidden"
+      overflow: "hidden",
+      ...(look ? lookPanel : null)
     }
-  }, anim?.side === "e" && anim?.phase === 2 && /*#__PURE__*/React.createElement("div", {
+  }, !look && anim?.side === "e" && anim?.phase === 2 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       inset: 0,
@@ -470,7 +472,7 @@ function BattleScreen({
       pointerEvents: "none",
       zIndex: 2
     }
-  }), anim?.side === "e" && anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
+  }), !(look && LOOK.fx) && anim?.side === "e" && anim?.phase === 1 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "25%",
@@ -479,12 +481,12 @@ function BattleScreen({
       height: 5,
       background: `linear-gradient(270deg,transparent,${anim.color},white)`,
       transform: "rotate(18deg)",
-      borderRadius: 3,
+      borderRadius: 10,
       boxShadow: `0 0 10px ${anim.color}`,
       animation: "slashFade .35s ease-out forwards",
       zIndex: 3
     }
-  }), anim?.side === "e" && anim?.phase === 2 && anim?.dmg > 0 && /*#__PURE__*/React.createElement("div", {
+  }), !(look && LOOK.fx) && anim?.side === "e" && anim?.phase === 2 && anim?.dmg > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "absolute",
       top: "8%",
@@ -510,34 +512,36 @@ function BattleScreen({
     style: {
       transform: `${bs.shakeP ? "translateX(-14px)" : "none"} ${anim?.side === "e" && anim?.phase === 1 ? "rotate(2deg)" : ""}`,
       transition: "transform .08s",
-      filter: (pm.shiny ? SHINY_FILTER : "") + `drop-shadow(0 0 10px ${pm.color}70)`,
+      filter: (pm.shiny ? SHINY_FILTER : "") + (look ? anim?.side === "e" && anim?.phase === 2 ? " brightness(1.7)" : " brightness(1)" : `drop-shadow(0 2px 2px rgba(48,40,92,.22))`),
+      position: "relative",
       animation: "monIdle 2.4s ease-in-out infinite alternate"
     }
-  }, /*#__PURE__*/React.createElement(MonSprite, {
+  }, look && React.createElement(LookStand, { size: pSize }), /*#__PURE__*/React.createElement(MonSprite, {
     monKey: pm.key,
-    size: Math.min(150, Math.max(44, typeof window !== "undefined" ? Math.min(window.innerWidth / 6, window.innerHeight / 7) : 70)),
+    flip: look,
+    size: look ? pSize : Math.min(150, Math.max(44, typeof window !== "undefined" ? Math.min(window.innerWidth / 6, window.innerHeight / 7) : 70)),
     idle: true
-  })), /*#__PURE__*/React.createElement("div", {
+  })), look ? React.createElement("div", { style: { flex: 1, display: "flex", justifyContent: "flex-end" } }, React.createElement(LookCard, { mon: pm })) : /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: pm.color,
+      color: lookInk(pm.color),
       fontSize: F(13)
     }
   }, pm.partner ? "❤️ " : "", pm.shiny ? "✨ " : "", monLabel(pm), pm.level ? ` Lv${pm.level}` : ""), /*#__PURE__*/React.createElement("div", {
     className: "amon-type",
     style: {
       color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "[", pm.type, "]"), /*#__PURE__*/React.createElement("div", {
     style: {
       width: "min(38vw, 220px)",
       height: 10,
       background: "#0e1a2a",
-      borderRadius: 4,
+      borderRadius: 11,
       margin: "4px 0 2px",
       overflow: "hidden"
     }
@@ -551,16 +555,16 @@ function BattleScreen({
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
-  }, pm.hp, "/", pm.maxHp, " HP")), /*#__PURE__*/React.createElement("div", {
+  }, pm.hp, "/", pm.maxHp, " HP")), !look && /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "center"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: "#8fa1b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      fontFamily: TXT_FONT, fontSize: FT(13),
       marginBottom: 3
     }
   }, "Team"), /*#__PURE__*/React.createElement("div", {
@@ -572,7 +576,7 @@ function BattleScreen({
     key: i,
     style: {
       opacity: i === bs.pIdx ? 1 : .28,
-      filter: `drop-shadow(0 0 3px ${m.color})`
+      filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
     }
   }, /*#__PURE__*/React.createElement(MonSprite, {
     monKey: m.key,
@@ -585,20 +589,20 @@ function BattleScreen({
       minHeight: 46,
       zIndex: 1,
       display: "flex",
-      gap: 8
+      gap: 8,
+      ...(look ? lookCard : null)
     }
   }, React.createElement("div", { style: { flex: 1, minWidth: 0 } }, bs.log.slice(-2).map((l, i, arr) => /*#__PURE__*/React.createElement("div", {
     key: i,
     style: {
-      color: i === arr.length - 1 ? "#e0f2fe" : "#8fa1b8",
-      fontSize: F(12),
-      lineHeight: 1.7
+      color: look ? i === arr.length - 1 ? "#1d2c4d" : "#6b7893" : i === arr.length - 1 ? "#e0f2fe" : "#8fa1b8",
+      ...(look ? { ...TXT(15), fontWeight: i === arr.length - 1 ? 600 : 400 } : { fontSize: F(12), lineHeight: 1.7 })
     }
   }, l))), React.createElement("button", {
     onClick: toggleFast,
     title: fast ? "Kampftempo: schnell (antippen für normal)" : "Kampftempo: normal (antippen für schnell)",
     "aria-label": "Kampftempo umschalten",
-    style: { flex: "0 0 auto", alignSelf: "center", background: fast ? "#1f1405" : "rgba(2,12,24,.85)", border: "1px solid " + (fast ? "#fbbf24" : "#334155"), color: fast ? "#fbbf24" : "#94a3b8", fontFamily: "inherit", fontSize: F(10), padding: "4px 6px", borderRadius: 4, cursor: "pointer" }
+    style: look ? { ...TXT(13), fontWeight: 600, flex: "0 0 auto", alignSelf: "center", background: fast ? "#f7c64f" : "#fffdf5", border: "2px solid #233a63", borderRadius: 10, color: "#1d2c4d", padding: "4px 8px" } : { flex: "0 0 auto", alignSelf: "center", background: fast ? "#1f1405" : "rgba(2,12,24,.85)", border: "1px solid " + (fast ? "#fbbf24" : "#334155"), color: fast ? "#fbbf24" : "#94a3b8", fontFamily: "inherit", fontSize: F(10), padding: "4px 6px", borderRadius: 11, cursor: "pointer" }
   }, fast ? "⏩ 2×" : "▶ 1×")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
@@ -614,8 +618,10 @@ function BattleScreen({
     style: {
       ...G(MOVES[mv]?.buff ? "#0d0a20" : "#020a1a", MOVES[mv]?.buff ? "#c084fc" : "#38bdf8"),
       ...BATTLE_BTN,
-      opacity: dis ? .38 : 1
-    }
+      opacity: dis ? .38 : 1,
+      ...(look ? { ...lookBtn(MOVES[mv]?.buff ? "buff" : "attack"), border: undefined, color: undefined, fontFamily: undefined, fontSize: undefined, padding: undefined, borderRadius: undefined, lineHeight: undefined, opacity: 1 } : null)
+    },
+    className: look ? "lk-btn" : undefined
   }, MOVES[mv]?.buff ? "✨" : "⚡", " ", mv, MOVES[mv]?.p > 0 && ` (${MOVES[mv].p})`))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
@@ -632,8 +638,10 @@ function BattleScreen({
         flex: 1,
         ...BATTLE_BTN
       }),
-      opacity: dis ? .38 : 1
-    }
+      opacity: dis ? .38 : 1,
+      ...(look ? { ...lookBtn("swap"), border: undefined, color: undefined, fontFamily: undefined, fontSize: undefined, padding: undefined, borderRadius: undefined, lineHeight: undefined, opacity: 1 } : null)
+    },
+    className: look ? "lk-btn" : undefined
   }, "🔄 Wechseln"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowItems(true),
     disabled: dis || !battleItems.length,
@@ -643,8 +651,10 @@ function BattleScreen({
         flex: 1,
         ...BATTLE_BTN
       }),
-      opacity: dis || !battleItems.length ? .38 : 1
-    }
+      opacity: dis || !battleItems.length ? .38 : 1,
+      ...(look ? { ...lookBtn("item"), border: undefined, color: undefined, fontFamily: undefined, fontSize: undefined, padding: undefined, borderRadius: undefined, lineHeight: undefined, opacity: 1 } : null)
+    },
+    className: look ? "lk-btn" : undefined
   }, "🎒 Items"), !data.isTrainer && /*#__PURE__*/React.createElement("button", {
     onClick: tryCatch,
     disabled: dis || catchNoRoom,
@@ -654,14 +664,16 @@ function BattleScreen({
         flex: 1,
         ...BATTLE_BTN
       }),
-      opacity: dis || catchNoRoom ? .38 : 1
-    }
+      opacity: dis || catchNoRoom ? .38 : 1,
+      ...(look ? { ...lookBtn("catch"), border: undefined, color: undefined, fontFamily: undefined, fontSize: undefined, padding: undefined, borderRadius: undefined, lineHeight: undefined, opacity: 1 } : null)
+    },
+    className: look ? "lk-btn" : undefined
   }, catchNoRoom ? "🎣 Box voll" : "🎣 Fangen")), showItems && /*#__PURE__*/React.createElement("div", {
     "data-layer": "",
     style: {
       position: "absolute",
       inset: 0,
-      background: "rgba(2,12,24,.95)",
+      background: "rgba(255,250,236,.98)",
       zIndex: 30,
       display: "flex",
       flexDirection: "column",
@@ -674,13 +686,13 @@ function BattleScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#fbbf24",
+      color: "#96590c",
       fontSize: F(13)
     }
   }, "🎒 ITEM EINSETZEN"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#5a6a8c",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, "Ein Item kostet einen Zug."), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -694,7 +706,7 @@ function BattleScreen({
     key: k,
     onClick: () => useItem(k),
     style: {
-      ...G("#141004", "#fbbf24"),
+      ...G("#fff3cf", "#96590c"),
       display: "flex",
       alignItems: "center",
       gap: 10,
@@ -710,14 +722,14 @@ function BattleScreen({
     }
   }, ITEMS[k].name, /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#b5aea9",
-      fontFamily: TXT_FONT, fontSize: F(13)
+      color: "#66748f",
+      fontFamily: TXT_FONT, fontSize: FT(13)
     }
   }, ITEMS[k].desc)), /*#__PURE__*/React.createElement("span", null, "×", bs.items[k])))), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowItems(false),
     "data-back": "",
     style: {
-      ...G("#0a0a14", "#94a3b8"),
+      ...G("#efe6d2", "#5a6a8c"),
       marginTop: 4
     }
   }, "← Zurück")), showSwitch && /*#__PURE__*/React.createElement("div", {
@@ -725,7 +737,7 @@ function BattleScreen({
     style: {
       position: "absolute",
       inset: 0,
-      background: "rgba(2,12,24,.94)",
+      background: "rgba(255,250,236,.97)",
       zIndex: 30,
       display: "flex",
       flexDirection: "column",
@@ -738,13 +750,13 @@ function BattleScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#7dd3fc",
+      color: "#1f6f95",
       fontSize: F(13)
     }
   }, "🔄 AQUARIUMMON WECHSELN"), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#94a3b8",
-      fontFamily: TXT_FONT, fontSize: F(13),
+      color: "#5a6a8c",
+      fontFamily: TXT_FONT, fontSize: FT(13),
       textAlign: "center",
       marginBottom: 4
     }
@@ -769,16 +781,16 @@ function BattleScreen({
         alignItems: "center",
         gap: 10,
         padding: 8,
-        background: active ? "#062040" : canPick ? "#041624" : "#0a0a14",
-        border: `1px solid ${active ? m.color : canPick ? "#1e5a8a" : "#1e293b"}`,
-        borderRadius: 5,
+        background: active ? "#d6eefb" : canPick ? "#fffaf0" : "#efe6d2",
+        border: `1px solid ${active ? m.color : canPick ? "#233a63" : "#d9d2c2"}`,
+        borderRadius: 12,
         cursor: canPick ? "pointer" : "default",
         opacity: fainted ? .4 : 1,
         fontFamily: "inherit"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        filter: `drop-shadow(0 0 4px ${m.color})`
+        filter: `drop-shadow(0 2px 2px rgba(48,40,92,.22))`
       }
     }, /*#__PURE__*/React.createElement(MonSprite, {
       monKey: m.key,
@@ -790,15 +802,15 @@ function BattleScreen({
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: m.color,
+        color: lookInk(m.color),
         fontSize: F(11)
       }
     }, monLabel(m), active ? " (aktiv)" : fainted ? " (K.O.)" : ""), /*#__PURE__*/React.createElement("div", {
       style: {
         width: 90,
         height: 5,
-        background: "#0e1a2a",
-        borderRadius: 3,
+        background: "#d9d2c2",
+        borderRadius: 10,
         marginTop: 3,
         overflow: "hidden"
       }
@@ -810,13 +822,13 @@ function BattleScreen({
       }
     })), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: "#94a3b8",
-        fontFamily: TXT_FONT, fontSize: F(13),
+        color: "#5a6a8c",
+        fontFamily: TXT_FONT, fontSize: FT(13),
         marginTop: 2
       }
     }, m.hp, "/", m.maxHp, " HP")), canPick && /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#7dd3fc",
+        color: "#1f6f95",
         fontSize: F(12)
       }
     }, "►"));
@@ -824,7 +836,7 @@ function BattleScreen({
     onClick: () => setShowSwitch(false),
     "data-back": "",
     style: {
-      ...G("#0a0a14", "#94a3b8"),
+      ...G("#efe6d2", "#5a6a8c"),
       marginTop: 6
     }
   }, "← Abbrechen")));

@@ -15,6 +15,22 @@ Ein Browser-RPG rund um den Bodensee (auf Deutsch): Aquariummon fangen, angeln, 
 - `sw.js` hält das Spiel offline bereit. Die Spielseite kommt immer zuerst aus dem Netz, neue Versionen sind also sofort da. Kommt eine Datei in `vendor/` dazu oder ändert sie sich, muss sie in die Liste `FILES` und `CACHE` eine neue Nummer bekommen.
 - `src/core/transfer.js` macht aus einem Spielstand einen Textcode und prüft ihn beim Übernehmen.
 
+## Grafikstil
+
+Das ganze Spiel ist im Stil „Bilderbuch 2D“ gemalt. Die Zeichnungen liegen in `src/look/`: Regeln und Helfer in `look.js`, Städte in `city.js`, Oberwelt in `world.js`, Kämpfe in `battle.js`, Tauchen in `dive.js`, Aquariummon in `mons*.js`. Personen sind in `people.js`, die Spielfigur in `player.js`. In den Optionen lässt sich jederzeit auf den klassischen Stil (bis 0.64) umschalten: `LOOK.on` wird dann falsch, die alten Zeichnungen laufen wieder und `classic.js` übersetzt die Menüfarben. Dazu gibt es „Grafik: Sparsam“ für ältere Geräte und das Tauchen in 3D im alten Stil.
+
+### Für spätere Versionen vorgemerkt
+
+Diese Stile sind ausprobiert und bleiben in `scripts/stilprobe/` erhalten, sie sind nicht Teil des Spiels:
+
+- **Welt in 3D** mit drehbarer Kamera
+- **Anime**, auch mit übertriebenen Angriffseffekten im Kampf
+- **Naturverbunden**, **Düster**, **Noir**, **Schwarzweiß-Comic**, **Fotorealistisch**, **Pixel**
+- **Schwäbischer Bodensee** mit Details aus der Region
+- **Figuren** im Anime-Stil oder als 3D-Modelle
+
+`node scripts/stilprobe.mjs <ordner>` baut eine Probeseite mit einer Stadt, einem Kampf und drei Aquariummon. Dort sind Stil, Welt (2D oder 3D) und Figuren frei kombinierbar.
+
 ## Wie die tägliche Weiterentwicklung abläuft
 
 Jeden Morgen kommt **ein** neues Feature dazu, jede Woche zusätzlich ein neues Aquariummon:
@@ -75,6 +91,6 @@ scripts/archive.mjs      Archivkopie + Übersicht erzeugen
 
 ## Datenschutz & Lizenzen
 
-Das Spiel lädt nichts von fremden Servern: Schrift (Press Start 2P, SIL Open Font License), React 18 (MIT), three.js r128 (MIT) und für v0 Babel Standalone (MIT) liegen unter `vendor/`, die Lizenztexte unter `vendor/licenses/`. Der Spielstand wird nur im eigenen Browser gespeichert (localStorage). `scripts/check.mjs` und der Browser-Test schlagen fehl, sobald eine externe Ressource auftaucht.
+Das Spiel lädt nichts von fremden Servern: Schriften (Fredoka, für ältere Versionen Press Start 2P, beide SIL Open Font License), React 18 (MIT), three.js r128 (MIT) und für v0 Babel Standalone (MIT) liegen unter `vendor/`, die Lizenztexte unter `vendor/licenses/`. Der Spielstand wird nur im eigenen Browser gespeichert (localStorage). `scripts/check.mjs` und der Browser-Test schlagen fehl, sobald eine externe Ressource auftaucht.
 
 AquariumMon ist ein privates, nicht-kommerzielles Spiel und steht in keiner Verbindung zu anderen Spielen oder Marken. Orte und die meisten Wahrzeichen sind dem echten Bodensee nachempfunden; Figuren, Namen und Grafiken sind eigene Erfindungen. Näheres zum Datenschutz steht in [datenschutz.html](datenschutz.html).
